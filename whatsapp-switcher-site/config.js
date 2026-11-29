@@ -7,7 +7,7 @@
  */
 window.SWITCHER_CONFIG = {
   // 1. Your Website Brand Name (Change this anytime!)
-  brandName: 'WhatsApp AI Agent Switcher',
+  brandName: 'WhatsApp Assistant',
   brandSubtitle: 'Live WhatsApp Multi-Agent Switcher & Control Deck',
   brandShortCode: 'WA',
 
