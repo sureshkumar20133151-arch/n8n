@@ -29,6 +29,7 @@ const instagramService = require('./instagramService');
 const channelControls = require('./channelControls');
 const MultiSessionManager = require('./multiSessionManager');
 const solodevPa = require('./solodevPersonalAssistant');
+const telegramPa = require('./telegramPaService');
 
 const gemini = new GeminiService();
 const multiSession = new MultiSessionManager(gemini);
@@ -935,6 +936,16 @@ const server = http.createServer(async (req, res) => {
   // 2. Meta Webhook Event Dispatcher (POST /webhook/instagram)
   if (req.method === 'POST' && req.url.startsWith('/webhook/instagram')) {
     return instagramService.handleWebhookEvent(req, res, sock);
+  }
+
+  // Telegram Personal Assistant Webhook & Status
+  if (req.method === 'POST' && req.url.startsWith('/webhook/telegram')) {
+    return telegramPa.handleWebhook(req, res);
+  }
+
+  if (req.method === 'GET' && req.url === '/api/telegram/status') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+    return res.end(JSON.stringify({ success: true, ...telegramPa.getStatus() }));
   }
 
   // 3. Instagram Service Status Endpoint
@@ -1845,6 +1856,11 @@ server.listen(PORT, '0.0.0.0', () => {
     await sendBotMessage(sock, jid, { text: messageText });
     gemini.recordOutboundMessage(jid, messageText);
     return { success: true, jid };
+  });
+
+  // Start Telegram Personal Assistant (Webhook on Render / Long Polling locally)
+  telegramPa.start(gemini).catch(err => {
+    console.error('⚠️ [TelegramPA Startup Error]:', err.message);
   });
 
   // 24/7 Keep-Alive Self-Ping (Prevents Render Free Tier from going to sleep after 15m)

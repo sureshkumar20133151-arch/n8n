@@ -1,0 +1,428 @@
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  SoloDeveloper Super PA - Telegram Bot Service (Zero-Dependency HTTPS Bridge)
+ *  Connects Suresh's 26-tool Super PA (Todoist + Budget Tracker + 432-Lead Sheet
+ *  + Outreach Controller + Invoices + Notes) directly to Telegram 24/7.
+ *  - Zero QR disconnects, Official Bot API, Inline Action Buttons, Voice & GPay!
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
+
+const DATA_DIR = path.resolve(__dirname, 'data');
+const AUTH_STORE_PATH = path.join(DATA_DIR, 'telegram_pa_auth.json');
+
+const MAIN_MENU_KEYBOARD = {
+  inline_keyboard: [
+    [
+      { text: '📋 Todoist Tasks', callback_data: 'cmd:todoist' },
+      { text: '💰 Budget Balance', callback_data: 'cmd:balance' }
+    ],
+    [
+      { text: '📊 Leads Summary', callback_data: 'cmd:leads' },
+      { text: '🚀 Daily Briefing', callback_data: 'cmd:briefing' }
+    ],
+    [
+      { text: '📤 Send 5 Outreach', callback_data: 'cmd:outreach5' },
+      { text: '⏸️ Pause Outreach', callback_data: 'cmd:pause_outreach' }
+    ],
+    [
+      { text: '▶️ Activate Outreach', callback_data: 'cmd:activate_outreach' },
+      { text: '🔄 Reset Chat', callback_data: 'cmd:reset' }
+    ]
+  ]
+};
+
+class TelegramPaService {
+  constructor() {
+    this.gemini = null;
+    this.pollingOffset = 0;
+    this.isPolling = false;
+    this.activeChatLocks = new Set();
+    this.botInfo = null;
+    this.mode = 'inactive'; // 'webhook' | 'polling' | 'inactive'
+  }
+
+  getToken() {
+    return (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  }
+
+  isConfigured() {
+    return Boolean(this.getToken());
+  }
+
+  loadAuthorizedChats() {
+    const allowed = new Set();
+    const envIds = (process.env.TELEGRAM_ALLOWED_CHAT_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
+    envIds.forEach(id => allowed.add(String(id)));
+
+    try {
+      if (fs.existsSync(AUTH_STORE_PATH)) {
+        const parsed = JSON.parse(fs.readFileSync(AUTH_STORE_PATH, 'utf-8'));
+        (parsed.chatIds || []).forEach(id => allowed.add(String(id)));
+      }
+    } catch (e) {
+      console.warn('[TelegramPA] Auth load error:', e.message);
+    }
+    return allowed;
+  }
+
+  saveAuthorizedChat(chatId) {
+    try {
+      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      const existing = Array.from(this.loadAuthorizedChats());
+      if (!existing.includes(String(chatId))) existing.push(String(chatId));
+      fs.writeFileSync(AUTH_STORE_PATH, JSON.stringify({ chatIds: existing, updatedAt: new Date().toISOString() }, null, 2), 'utf-8');
+      return true;
+    } catch (e) {
+      console.error('[TelegramPA] Auth save error:', e.message);
+      return false;
+    }
+  }
+
+  isAuthorized(chatId) {
+    return this.loadAuthorizedChats().has(String(chatId));
+  }
+
+  apiCall(method, body = null) {
+    const token = this.getToken();
+    if (!token) return Promise.resolve({ ok: false, description: 'TELEGRAM_BOT_TOKEN not set' });
+
+    return new Promise((resolve, reject) => {
+      const payload = body ? JSON.stringify(body) : null;
+      const headers = { 'User-Agent': 'SoloDev-Telegram-PA/1.0' };
+      if (payload) {
+        headers['Content-Type'] = 'application/json';
+        headers['Content-Length'] = Buffer.byteLength(payload);
+      }
+
+      const req = https.request(`https://api.telegram.org/bot${token}/${method}`, {
+        method: payload ? 'POST' : 'GET',
+        headers,
+        timeout: 35000
+      }, (res) => {
+        let data = '';
+        res.on('data', c => { data += c; });
+        res.on('end', () => {
+          try {
+            resolve(JSON.parse(data || '{}'));
+          } catch {
+            resolve({ ok: false, raw: data });
+          }
+        });
+      });
+
+      req.on('error', reject);
+      req.on('timeout', () => req.destroy(new Error('Telegram API timeout')));
+      if (payload) req.write(payload);
+      req.end();
+    });
+  }
+
+  downloadFileBuffer(fileId) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const fileRes = await this.apiCall('getFile', { file_id: fileId });
+        if (!fileRes.ok || !fileRes.result?.file_path) {
+          return reject(new Error(fileRes.description || 'Failed to get Telegram file path'));
+        }
+        const token = this.getToken();
+        const fileUrl = `https://api.telegram.org/file/bot${token}/${fileRes.result.file_path}`;
+        https.get(fileUrl, { timeout: 20000 }, (res) => {
+          const chunks = [];
+          res.on('data', d => chunks.push(d));
+          res.on('end', () => resolve({ buffer: Buffer.concat(chunks), filePath: fileRes.result.file_path }));
+        }).on('error', reject);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async sendMessage(chatId, text, extra = {}) {
+    const cleanText = (text || '').toString().trim();
+    if (!cleanText) return { ok: false };
+
+    // Split long messages cleanly under Telegram's 4096-char limit
+    const chunks = [];
+    for (let i = 0; i < cleanText.length; i += 3900) {
+      chunks.push(cleanText.slice(i, i + 3900));
+    }
+
+    let lastRes = null;
+    for (let idx = 0; idx < chunks.length; idx++) {
+      const isLast = idx === chunks.length - 1;
+      const body = {
+        chat_id: chatId,
+        text: chunks[idx],
+        parse_mode: 'Markdown',
+        disable_web_page_preview: true,
+        ...(isLast ? extra : {})
+      };
+      let res = await this.apiCall('sendMessage', body).catch(e => ({ ok: false, description: e.message }));
+      // If Markdown fails due to unmatched * or _, retry cleanly as plain text
+      if (!res.ok && /parse entities|can't parse/i.test(res.description || '')) {
+        delete body.parse_mode;
+        res = await this.apiCall('sendMessage', body).catch(e => ({ ok: false, description: e.message }));
+      }
+      lastRes = res;
+    }
+    return lastRes;
+  }
+
+  async sendTyping(chatId) {
+    await this.apiCall('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
+  }
+
+  async notifyAuthorizedUsers(text) {
+    if (!this.isConfigured()) return;
+    const ids = Array.from(this.loadAuthorizedChats());
+    for (const id of ids) {
+      await this.sendMessage(id, text).catch(() => {});
+    }
+  }
+
+  async start(geminiService) {
+    this.gemini = geminiService;
+    if (!this.isConfigured()) {
+      console.log('ℹ️ [TelegramPA] TELEGRAM_BOT_TOKEN not set — Telegram PA disabled.');
+      this.mode = 'inactive';
+      return;
+    }
+
+    const me = await this.apiCall('getMe').catch(e => ({ ok: false, description: e.message }));
+    if (!me.ok) {
+      console.error('❌ [TelegramPA] Invalid TELEGRAM_BOT_TOKEN:', me.description || me);
+      return;
+    }
+    this.botInfo = me.result;
+    console.log(`🤖 [TelegramPA] Bot verified: @${this.botInfo.username} (${this.botInfo.first_name})`);
+
+    const isRender = Boolean(process.env.RENDER === 'true' || process.env.RENDER_EXTERNAL_URL);
+    const webhookBase = (process.env.TELEGRAM_WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL || (isRender ? 'https://whatsapp-assistant-iqpi.onrender.com' : '')).replace(/\/+$/, '');
+
+    if (webhookBase && process.env.TELEGRAM_POLLING !== 'true') {
+      const webhookUrl = `${webhookBase}/webhook/telegram`;
+      const hookPayload = {
+        url: webhookUrl,
+        allowed_updates: ['message', 'callback_query']
+      };
+      if (process.env.TELEGRAM_WEBHOOK_SECRET) {
+        hookPayload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
+      }
+      const setRes = await this.apiCall('setWebhook', hookPayload).catch(e => ({ ok: false, description: e.message }));
+      if (setRes.ok) {
+        this.mode = 'webhook';
+        console.log(`📡 [TelegramPA] Webhook registered: ${webhookUrl}`);
+      } else {
+        console.warn('⚠️ [TelegramPA] setWebhook failed, falling back to polling:', setRes.description);
+        this.startPolling();
+      }
+    } else {
+      await this.apiCall('deleteWebhook', { drop_pending_updates: false }).catch(() => {});
+      this.startPolling();
+    }
+  }
+
+  startPolling() {
+    if (this.isPolling || !this.isConfigured()) return;
+    this.isPolling = true;
+    this.mode = 'polling';
+    console.log('🔄 [TelegramPA] Long polling started...');
+
+    const poll = async () => {
+      while (this.isPolling) {
+        try {
+          const res = await this.apiCall('getUpdates', {
+            offset: this.pollingOffset,
+            timeout: 25,
+            allowed_updates: ['message', 'callback_query']
+          });
+          if (res.ok && Array.isArray(res.result)) {
+            for (const upd of res.result) {
+              this.pollingOffset = Math.max(this.pollingOffset, (upd.update_id || 0) + 1);
+              this.processUpdate(upd).catch(err => console.error('[TelegramPA Poll Error]:', err.message));
+            }
+          } else if (res.error_code === 409) {
+            console.warn('⚠️ [TelegramPA] 409 Conflict (another instance active) — pausing local polling.');
+            this.isPolling = false;
+            break;
+          }
+        } catch (err) {
+          await new Promise(r => setTimeout(r, 3000));
+        }
+      }
+    };
+    poll();
+  }
+
+  handleWebhook(req, res) {
+    if (process.env.TELEGRAM_WEBHOOK_SECRET) {
+      const hdr = req.headers['x-telegram-bot-api-secret-token'] || '';
+      if (hdr !== process.env.TELEGRAM_WEBHOOK_SECRET) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'Invalid Telegram secret token' }));
+      }
+    }
+
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+      try {
+        const update = JSON.parse(body || '{}');
+        this.processUpdate(update).catch(err => console.error('[TelegramPA Webhook Error]:', err.message));
+      } catch (e) {
+        console.warn('[TelegramPA Webhook Parse Error]:', e.message);
+      }
+    });
+  }
+
+  async processUpdate(update) {
+    if (!update || !this.gemini) return;
+
+    // 1. Handle Inline Button Clicks
+    if (update.callback_query) {
+      const cq = update.callback_query;
+      const chatId = cq.message?.chat?.id;
+      await this.apiCall('answerCallbackQuery', { callback_query_id: cq.id }).catch(() => {});
+      if (!chatId) return;
+
+      if (!this.isAuthorized(chatId)) {
+        return this.sendMessage(chatId, '🔒 Unauthorized. Send `/pair <last 4 digits of owner phone>` to authorize.');
+      }
+
+      const cmdMap = {
+        'cmd:todoist': 'Show all my active Todoist tasks',
+        'cmd:balance': 'Check my Budget Tracker balance and monthly summary',
+        'cmd:leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
+        'cmd:briefing': 'Give me my full daily briefing',
+        'cmd:outreach5': 'Send outreach to the next 5 Pending leads from solo dev lead gen sheet',
+        'cmd:pause_outreach': 'Pause outreach workflow',
+        'cmd:activate_outreach': 'Activate outreach workflow'
+      };
+
+      if (cq.data === 'cmd:reset') {
+        this.gemini.resetHistory(`tg_${chatId}`);
+        return this.sendMessage(chatId, '🔄 Telegram PA conversation memory cleared!', { reply_markup: MAIN_MENU_KEYBOARD });
+      }
+
+      const promptText = cmdMap[cq.data];
+      if (promptText) {
+        return this.runAiTurn(chatId, promptText, null);
+      }
+      return;
+    }
+
+    // 2. Handle Standard Messages (Text, Voice, Photo)
+    const msg = update.message;
+    if (!msg || !msg.chat?.id) return;
+
+    const chatId = msg.chat.id;
+    const text = (msg.text || msg.caption || '').trim();
+
+    // Pairing command: `/pair 9097` or `/start 9097` (last 4 digits of OWNER_PHONE)
+    const ownerPhone = (process.env.OWNER_PHONE || '919361599097').replace(/\D/g, '');
+    const expectedCode = ownerPhone.slice(-4);
+    const pairMatch = text.match(/^\/(?:pair|start)\s+(\d{4})$/i);
+    if (pairMatch) {
+      if (pairMatch[1] === expectedCode) {
+        this.saveAuthorizedChat(chatId);
+        return this.sendMessage(
+          chatId,
+          `✅ *Authorized, Suresh!*\n\nYour *SoloDeveloper Super PA + Budget Tracker* is now connected 24/7 on Telegram (Zero QR disconnects!).\n\nTap any quick action below or send text, voice notes, or GPay/bill photos:`,
+          { reply_markup: MAIN_MENU_KEYBOARD }
+        );
+      }
+      return this.sendMessage(chatId, '❌ Invalid pairing code.');
+    }
+
+    if (!this.isAuthorized(chatId)) {
+      return this.sendMessage(
+        chatId,
+        '🔒 *SoloDeveloper Private Personal Assistant*\n\nSend `/pair <last 4 digits of owner phone>` to authorize this Telegram account.'
+      );
+    }
+
+    // Quick slash commands
+    if (/^\/(start|menu|help)$/i.test(text)) {
+      return this.sendMessage(
+        chatId,
+        '🧠 *SoloDeveloper Super PA + Budget Tracker*\n\nSend any text, voice note, or GPay/bill photo — or use a quick action below:',
+        { reply_markup: MAIN_MENU_KEYBOARD }
+      );
+    }
+
+    if (/^\/reset$/i.test(text)) {
+      this.gemini.resetHistory(`tg_${chatId}`);
+      return this.sendMessage(chatId, '🔄 Conversation memory cleared!', { reply_markup: MAIN_MENU_KEYBOARD });
+    }
+
+    const slashAlias = {
+      '/todoist': 'Show all my active Todoist tasks',
+      '/balance': 'Check my Budget Tracker balance and monthly summary',
+      '/leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
+      '/briefing': 'Give me my full daily briefing'
+    }[text.toLowerCase()];
+
+    // Handle Voice / Audio / Photo downloads
+    let mediaPayload = null;
+    try {
+      if (msg.voice) {
+        const { buffer } = await this.downloadFileBuffer(msg.voice.file_id);
+        mediaPayload = { mimetype: msg.voice.mime_type || 'audio/ogg', data: buffer.toString('base64'), isAudio: true };
+      } else if (msg.audio) {
+        const { buffer } = await this.downloadFileBuffer(msg.audio.file_id);
+        mediaPayload = { mimetype: msg.audio.mime_type || 'audio/mpeg', data: buffer.toString('base64'), isAudio: true };
+      } else if (Array.isArray(msg.photo) && msg.photo.length > 0) {
+        const largest = msg.photo[msg.photo.length - 1];
+        const { buffer } = await this.downloadFileBuffer(largest.file_id);
+        mediaPayload = { mimetype: 'image/jpeg', data: buffer.toString('base64'), isImage: true };
+      }
+    } catch (dlErr) {
+      console.warn('[TelegramPA Media Download Error]:', dlErr.message);
+    }
+
+    const finalPrompt = slashAlias || text;
+    if (!finalPrompt && !mediaPayload) return;
+
+    return this.runAiTurn(chatId, finalPrompt, mediaPayload);
+  }
+
+  async runAiTurn(chatId, promptText, mediaPayload) {
+    const lockKey = String(chatId);
+    if (this.activeChatLocks.has(lockKey)) {
+      return this.sendMessage(chatId, '⏳ Processing your previous command...');
+    }
+
+    this.activeChatLocks.add(lockKey);
+    try {
+      await this.sendTyping(chatId);
+      const reply = await this.gemini.generateResponse(`tg_${chatId}`, promptText, mediaPayload, {
+        isOwner: true,
+        overrideMode: 'solodev_pa',
+        platform: 'telegram'
+      });
+      await this.sendMessage(chatId, reply || '✅ Done!');
+    } catch (err) {
+      console.error('[TelegramPA AI Error]:', err.message);
+      await this.sendMessage(chatId, `⚠️ Error: ${err.message}`);
+    } finally {
+      this.activeChatLocks.delete(lockKey);
+    }
+  }
+
+  getStatus() {
+    return {
+      configured: this.isConfigured(),
+      mode: this.mode,
+      botUsername: this.botInfo?.username || null,
+      authorizedChatsCount: this.loadAuthorizedChats().size
+    };
+  }
+}
+
+module.exports = new TelegramPaService();
