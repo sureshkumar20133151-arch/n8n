@@ -24,6 +24,8 @@ const FINANCE_TOOL_NAMES = new Set(
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.join(DATA_DIR, 'solodev_pa_store.json');
+const WA_CONTACTS_PATH = path.join(DATA_DIR, 'whatsapp_contacts_cache.json');
+const todoistProjectIdCache = {};
 
 const LEAD_GEN_SPREADSHEET_ID = process.env.SOLODEV_LEAD_GEN_SHEET_ID || '1dQF6zWA3NrOt21gRQnDcCR6eKsGFZCvz3WEx80uLdrw';
 const LEAD_GEN_TAB = process.env.SOLODEV_LEAD_GEN_TAB || 'Prospects';
@@ -66,13 +68,15 @@ function loadStore() {
         projects: Array.isArray(parsed.projects) ? parsed.projects : [],
         invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
         notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+        contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+        personalWorks: Array.isArray(parsed.personalWorks) ? parsed.personalWorks : [],
         outreachPaused: Boolean(parsed.outreachPaused)
       };
     }
   } catch (err) {
     console.warn('[SoloDev PA] Store load error:', err.message);
   }
-  return { tasks: [], projects: [], invoices: [], notes: [], outreachPaused: false };
+  return { tasks: [], projects: [], invoices: [], notes: [], contacts: [], personalWorks: [], outreachPaused: false };
 }
 
 function saveStore(store) {
@@ -162,6 +166,87 @@ async function todoistRequest(method, endpoint, body = null) {
     }
   }
   return { configured: true, ...(lastRes || { ok: false, status: 500 }) };
+}
+
+async function getOrCreateTodoistProject(projectName) {
+  const key = (projectName || '').trim().toLowerCase();
+  if (!key) return null;
+  if (todoistProjectIdCache[key]) return todoistProjectIdCache[key];
+
+  const hasTodoist = Boolean((process.env.TODOIST_API_TOKEN || process.env.TODOIST_API_KEY || '').trim());
+  if (!hasTodoist) return null;
+
+  const listRes = await todoistRequest('GET', '/projects');
+  if (listRes.ok) {
+    const projects = Array.isArray(listRes.data) ? listRes.data : (listRes.data?.results || []);
+    const existing = projects.find(p => (p.name || '').trim().toLowerCase() === key);
+    if (existing?.id) {
+      todoistProjectIdCache[key] = String(existing.id);
+      return todoistProjectIdCache[key];
+    }
+  }
+
+  const createRes = await todoistRequest('POST', '/projects', { name: projectName.trim() });
+  if (createRes.ok && createRes.data?.id) {
+    todoistProjectIdCache[key] = String(createRes.data.id);
+    return todoistProjectIdCache[key];
+  }
+  return null;
+}
+
+// -----------------------------------------------------------------------------
+// 0.5 WHATSAPP CONTACTS CACHE (Auto-populated by Baileys socket events)
+// -----------------------------------------------------------------------------
+function loadWaContactsCache() {
+  try {
+    if (fs.existsSync(WA_CONTACTS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(WA_CONTACTS_PATH, 'utf-8'));
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    }
+  } catch {}
+  return {};
+}
+
+function saveWaContactsCache(map) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(WA_CONTACTS_PATH, JSON.stringify(map, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[SoloDev PA] WA contacts cache save error:', err.message);
+  }
+}
+
+function upsertWhatsAppContacts(rawContacts = []) {
+  if (!Array.isArray(rawContacts) || rawContacts.length === 0) return 0;
+  const cache = loadWaContactsCache();
+  let changed = 0;
+
+  for (const c of rawContacts) {
+    const jid = c?.id || c?.jid || '';
+    if (!jid || jid.endsWith('@g.us') || jid === 'status@broadcast') continue;
+    // Only index real phone numbers (skip pure @lid unless phoneNumber field exists)
+    const rawDigits = c?.phoneNumber ? String(c.phoneNumber) : (jid.endsWith('@s.whatsapp.net') ? jid.split('@')[0] : '');
+    const phone = normalizePhone(rawDigits);
+    if (!phone || phone.length < 10 || phone.length > 15) continue;
+
+    const displayName = (c.name || c.verifiedName || c.notify || c.pushName || '').toString().trim();
+    if (!displayName) continue;
+
+    const key = phone.slice(-10);
+    const prev = cache[key];
+    if (!prev || prev.name !== displayName || prev.phone !== phone) {
+      cache[key] = {
+        name: c.name ? String(c.name).trim() : (prev?.name && !c.name ? prev.name : displayName),
+        notify: (c.notify || c.pushName || prev?.notify || '').toString().trim(),
+        phone,
+        updatedAt: new Date().toISOString()
+      };
+      changed++;
+    }
+  }
+
+  if (changed > 0) saveWaContactsCache(cache);
+  return changed;
 }
 
 async function handleTasksCrud(args = {}) {
@@ -951,9 +1036,404 @@ function handleNotesCrud(args = {}) {
   return { success: false, error: `Unsupported note operation: ${op}` };
 }
 
+// -----------------------------------------------------------------------------
+// 6. PERSONAL CONTACTS ADDRESS BOOK (Cloud Todoist "Personal Contacts" + WA Cache)
+// -----------------------------------------------------------------------------
+async function fetchCloudPersonalContacts() {
+  const store = loadStore();
+  const byLast10 = new Map();
+
+  for (const c of store.contacts) {
+    const p = normalizePhone(c.phone);
+    if (!p) continue;
+    byLast10.set(p.slice(-10), { ...c, phone: p, source: 'local_saved' });
+  }
+
+  const projectId = await getOrCreateTodoistProject('Personal Contacts').catch(() => null);
+  if (projectId) {
+    const res = await todoistRequest('GET', `/tasks?project_id=${encodeURIComponent(projectId)}`);
+    if (res.ok) {
+      const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+      for (const t of items) {
+        const parts = (t.content || '').split('|').map(s => s.trim());
+        const name = parts[0] || '';
+        const phone = normalizePhone(parts[1] || t.content || '');
+        if (!name || !phone || phone.length < 10) continue;
+        const metaLines = (t.description || '').split('|').map(s => s.trim());
+        const key = phone.slice(-10);
+        const existing = byLast10.get(key) || {};
+        byLast10.set(key, {
+          ...existing,
+          id: existing.id || `CON-${t.id}`,
+          todoistId: String(t.id),
+          name,
+          phone,
+          nickname: metaLines[0] || existing.nickname || '',
+          category: metaLines[1] || existing.category || 'Personal',
+          notes: metaLines[2] || existing.notes || '',
+          source: 'cloud_personal_contacts'
+        });
+      }
+    }
+  }
+
+  return Array.from(byLast10.values());
+}
+
+async function handlePersonalContactsCrud(args = {}) {
+  const store = loadStore();
+  const op = (args.operation || 'read').toLowerCase();
+
+  if (op === 'create' || op === 'upsert' || op === 'update') {
+    const cleanPhone = normalizePhone(args.phone);
+    const cleanName = (args.name || '').trim();
+    if (!cleanName || !cleanPhone || cleanPhone.length < 10) {
+      return { success: false, error: 'Both contact name and a valid 10+ digit phone number are required.' };
+    }
+
+    const last10 = cleanPhone.slice(-10);
+    let idx = store.contacts.findIndex(c => normalizePhone(c.phone).slice(-10) === last10 || (c.name || '').toLowerCase() === cleanName.toLowerCase());
+    const entry = {
+      id: idx >= 0 ? store.contacts[idx].id : nextId('CON', store.contacts),
+      todoistId: idx >= 0 ? (store.contacts[idx].todoistId || null) : null,
+      name: cleanName,
+      nickname: (args.nickname || (idx >= 0 ? store.contacts[idx].nickname : '') || '').trim(),
+      phone: cleanPhone,
+      category: args.category || (idx >= 0 ? store.contacts[idx].category : 'Personal'),
+      notes: args.notes !== undefined ? args.notes : (idx >= 0 ? store.contacts[idx].notes : ''),
+      updatedAt: new Date().toISOString()
+    };
+
+    // Sync to Todoist "Personal Contacts" project for permanent cloud persistence
+    const projectId = await getOrCreateTodoistProject('Personal Contacts').catch(() => null);
+    if (projectId) {
+      const content = `${entry.name} | ${entry.phone}`;
+      const description = `${entry.nickname} | ${entry.category} | ${entry.notes}`.trim();
+      if (entry.todoistId) {
+        await todoistRequest('POST', `/tasks/${entry.todoistId}`, { content, description }).catch(() => {});
+      } else {
+        const createRes = await todoistRequest('POST', '/tasks', { project_id: projectId, content, description });
+        if (createRes.ok && createRes.data?.id) {
+          entry.todoistId = String(createRes.data.id);
+        }
+      }
+    }
+
+    if (idx >= 0) store.contacts[idx] = entry;
+    else store.contacts.push(entry);
+    saveStore(store);
+
+    return { success: true, action: idx >= 0 ? 'updated' : 'created', cloudSynced: Boolean(entry.todoistId), contact: entry };
+  }
+
+  if (op === 'read' || op === 'search') {
+    const saved = await fetchCloudPersonalContacts();
+    const waCache = loadWaContactsCache();
+    const seen = new Set(saved.map(c => c.phone.slice(-10)));
+    const combined = [...saved];
+
+    for (const c of store.projects) {
+      const p = normalizePhone(c.phone);
+      if (p && !seen.has(p.slice(-10))) {
+        seen.add(p.slice(-10));
+        combined.push({ id: c.id, name: c.clientName, phone: p, category: 'Client', source: 'client_projects' });
+      }
+    }
+
+    for (const [k, wc] of Object.entries(waCache)) {
+      if (!seen.has(k)) {
+        seen.add(k);
+        combined.push({ name: wc.name || wc.notify, nickname: wc.notify || '', phone: wc.phone, category: 'WhatsApp', source: 'whatsapp_synced' });
+      }
+    }
+
+    const q = (args.searchText || args.name || '').trim().toLowerCase();
+    const filtered = q
+      ? combined.filter(c =>
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.nickname || '').toLowerCase().includes(q) ||
+          (c.phone || '').includes(q.replace(/\D/g, '') || '__none__') ||
+          (c.category || '').toLowerCase().includes(q)
+        )
+      : combined;
+
+    return {
+      success: true,
+      count: filtered.length,
+      totalSyncedWaContacts: Object.keys(waCache).length,
+      contacts: filtered.slice(0, 40)
+    };
+  }
+
+  if (op === 'delete') {
+    const q = (args.name || args.searchText || '').trim().toLowerCase();
+    const cleanPhone = normalizePhone(args.phone || '');
+    const match = store.contacts.find(c =>
+      (args.contactId && c.id.toLowerCase() === args.contactId.toLowerCase()) ||
+      (cleanPhone && normalizePhone(c.phone).slice(-10) === cleanPhone.slice(-10)) ||
+      (q && (c.name || '').toLowerCase() === q)
+    );
+    if (!match) return { success: false, error: 'Saved contact not found to delete' };
+    if (match.todoistId) {
+      await todoistRequest('DELETE', `/tasks/${match.todoistId}`).catch(() => {});
+    }
+    store.contacts = store.contacts.filter(c => c.id !== match.id);
+    saveStore(store);
+    return { success: true, action: 'deleted', deletedContact: match };
+  }
+
+  return { success: false, error: `Unsupported contact operation: ${op}` };
+}
+
+async function resolveRecipientContact(recipientName = '', rawPhone = '') {
+  const directPhone = normalizePhone(rawPhone);
+  if (directPhone && directPhone.length >= 10) {
+    return { status: 'resolved', match: { name: recipientName || directPhone, phone: directPhone, source: 'direct_phone' } };
+  }
+
+  const query = (recipientName || '').trim().toLowerCase();
+  if (!query) return { status: 'not_found', candidates: [] };
+
+  const store = loadStore();
+  const saved = await fetchCloudPersonalContacts();
+  const waCache = loadWaContactsCache();
+  const pool = [...saved];
+
+  for (const c of store.projects) {
+    const p = normalizePhone(c.phone);
+    if (p) pool.push({ name: c.clientName, phone: p, category: 'Client', source: 'client_projects' });
+  }
+  for (const wc of Object.values(waCache)) {
+    pool.push({ name: wc.name || wc.notify, nickname: wc.notify || '', phone: wc.phone, category: 'WhatsApp', source: 'whatsapp_synced' });
+  }
+
+  const scored = [];
+  const seenPhones = new Set();
+
+  const addCandidate = (c, basePriority) => {
+    const phone = normalizePhone(c.phone);
+    if (!phone || phone.length < 10) return;
+    const nameL = (c.name || '').toLowerCase().trim();
+    const nickL = (c.nickname || '').toLowerCase().trim();
+    let score = 0;
+    if (nameL === query || nickL === query) score = 100 + basePriority;
+    else if (nameL.startsWith(query) || nickL.startsWith(query)) score = 70 + basePriority;
+    else if (nameL.includes(query) || nickL.includes(query)) score = 40 + basePriority;
+    if (score === 0) return;
+
+    const last10 = phone.slice(-10);
+    if (seenPhones.has(last10)) return;
+    seenPhones.add(last10);
+    scored.push({ ...c, phone, score });
+  };
+
+  pool.forEach(c => addCandidate(c, c.source?.includes('personal') ? 20 : 10));
+
+  // Fallback to Google Sheet Leads only if nothing matched in personal/WhatsApp/projects
+  if (scored.length === 0) {
+    const sheetData = await readProspectsSheet().catch(() => ({ success: false }));
+    if (sheetData.success) {
+      for (const l of sheetData.leads) {
+        addCandidate({ name: l['Business Name'] || l['Owner Name'] || '', phone: l['Phone'] || '', source: 'lead_gen_sheet' }, 0);
+      }
+    }
+  }
+
+  if (scored.length === 0) return { status: 'not_found', candidates: [] };
+  scored.sort((a, b) => b.score - a.score);
+
+  const top = scored[0];
+  if (top.score >= 110 || scored.length === 1) {
+    return { status: 'resolved', match: top };
+  }
+  if (scored[0].score - scored[1].score >= 25) {
+    return { status: 'resolved', match: top };
+  }
+  return { status: 'ambiguous', candidates: scored.slice(0, 6) };
+}
+
+async function handleSendWhatsAppToContact(args = {}) {
+  const messageText = (args.messageText || '').toString().trim();
+  if (!messageText) return { success: false, error: 'messageText is required' };
+  if (!whatsAppSenderFn) return { success: false, error: 'WhatsApp sender is not connected yet' };
+
+  const resolution = await resolveRecipientContact(args.recipientName, args.phone);
+  if (resolution.status === 'not_found') {
+    return {
+      success: false,
+      notFound: true,
+      error: `Contact "${args.recipientName || args.phone}" not found in Personal Contacts, WhatsApp synced contacts, or Projects. Ask Suresh for their 10-digit WhatsApp number so you can save & message them.`
+    };
+  }
+  if (resolution.status === 'ambiguous') {
+    return {
+      success: false,
+      ambiguous: true,
+      message: 'Multiple matching contacts found. Ask Suresh which contact number to send to:',
+      candidates: resolution.candidates.map(c => ({ name: c.name, nickname: c.nickname || '', phone: c.phone, source: c.source }))
+    };
+  }
+
+  const target = resolution.match;
+  const delayMin = Math.min(Math.max(Number(args.delayMinutes) || 0, 0), 1440);
+
+  if (delayMin > 0) {
+    setTimeout(() => {
+      whatsAppSenderFn(target.phone, messageText).catch(err => {
+        console.error('[SoloDev PA] Scheduled WhatsApp send error:', err.message);
+      });
+    }, delayMin * 60 * 1000);
+
+    return {
+      success: true,
+      scheduled: true,
+      delayMinutes: delayMin,
+      recipientName: target.name,
+      phone: target.phone,
+      source: target.source,
+      messagePreview: messageText
+    };
+  }
+
+  const sendRes = await whatsAppSenderFn(target.phone, messageText);
+  return {
+    success: Boolean(sendRes?.success),
+    recipientName: target.name,
+    phone: target.phone,
+    source: target.source,
+    sentMessage: messageText,
+    sendRes
+  };
+}
+
+// -----------------------------------------------------------------------------
+// 7. PERSONAL WORKS WORKFLOW (Dedicated Todoist "Personal Works" + Local Store)
+// -----------------------------------------------------------------------------
+async function handlePersonalWorksCrud(args = {}) {
+  const store = loadStore();
+  const op = (args.operation || 'read').toLowerCase();
+  const projectId = await getOrCreateTodoistProject('Personal Works').catch(() => null);
+  const priorityMap = { Low: 1, Medium: 2, High: 3, Urgent: 4 };
+
+  if (op === 'create') {
+    const title = (args.title || 'Untitled Personal Work').trim();
+    const category = args.category || 'Personal';
+    const content = `[${category}] ${title}`;
+    let todoistId = null;
+
+    if (projectId) {
+      const payload = {
+        project_id: projectId,
+        content,
+        description: [args.personName ? `Person: ${args.personName}` : '', args.notes || ''].filter(Boolean).join(' | '),
+        priority: priorityMap[args.priority] || 2
+      };
+      if (args.dueDate && args.dueTime) payload.due_string = `${args.dueDate} ${args.dueTime}`;
+      else if (args.dueDate) payload.due_date = args.dueDate;
+
+      const apiRes = await todoistRequest('POST', '/tasks', payload);
+      if (apiRes.ok && apiRes.data?.id) todoistId = String(apiRes.data.id);
+    }
+
+    const item = {
+      id: nextId('PWK', store.personalWorks),
+      todoistId,
+      title,
+      category,
+      personName: args.personName || '',
+      dueDate: args.dueDate || new Date().toISOString().split('T')[0],
+      dueTime: args.dueTime || '',
+      priority: args.priority || 'Medium',
+      status: args.status || 'Pending',
+      notes: args.notes || '',
+      createdAt: new Date().toISOString()
+    };
+    store.personalWorks.push(item);
+    saveStore(store);
+    return { success: true, action: 'created', cloudSynced: Boolean(todoistId), personalWork: item };
+  }
+
+  if (op === 'read') {
+    let cloudWorks = null;
+    if (projectId) {
+      const apiRes = await todoistRequest('GET', `/tasks?project_id=${encodeURIComponent(projectId)}`);
+      if (apiRes.ok) {
+        const rawList = Array.isArray(apiRes.data) ? apiRes.data : (apiRes.data?.results || []);
+        cloudWorks = rawList.map(t => ({
+          todoistId: String(t.id),
+          title: t.content,
+          due: t.due?.string || t.due?.date || '',
+          priority: t.priority,
+          notes: t.description || ''
+        }));
+      }
+    }
+
+    let list = store.personalWorks;
+    if (args.category) list = list.filter(w => (w.category || '').toLowerCase() === args.category.toLowerCase());
+    if (args.status) list = list.filter(w => (w.status || '').toLowerCase() === args.status.toLowerCase());
+    if (args.searchText) {
+      const q = args.searchText.toLowerCase();
+      list = list.filter(w => (w.title || '').toLowerCase().includes(q) || (w.personName || '').toLowerCase().includes(q) || (w.notes || '').toLowerCase().includes(q));
+    }
+
+    return {
+      success: true,
+      projectName: 'Personal Works',
+      cloudSynced: Boolean(cloudWorks !== null),
+      cloudCount: cloudWorks ? cloudWorks.length : undefined,
+      cloudWorks: cloudWorks || [],
+      localWorks: list
+    };
+  }
+
+  if (op === 'update') {
+    let idx = -1;
+    if (args.workId) idx = store.personalWorks.findIndex(w => w.id.toLowerCase() === args.workId.toLowerCase() || w.todoistId === String(args.workId));
+    if (idx === -1 && args.searchText) {
+      const q = args.searchText.toLowerCase();
+      idx = store.personalWorks.findIndex(w => (w.title || '').toLowerCase().includes(q));
+    }
+
+    const todoistId = (idx >= 0 ? store.personalWorks[idx].todoistId : null) || args.todoistId;
+    if (projectId && todoistId && args.status === 'Done') {
+      await todoistRequest('POST', `/tasks/${todoistId}/close`).catch(() => {});
+    }
+
+    if (idx === -1 && todoistId && args.status === 'Done') {
+      return { success: true, action: 'completed_in_todoist', todoistId };
+    }
+    if (idx === -1) return { success: false, error: 'Personal Work item not found' };
+
+    const item = store.personalWorks[idx];
+    if (args.title) item.title = args.title;
+    if (args.category) item.category = args.category;
+    if (args.status) item.status = args.status;
+    if (args.dueDate) item.dueDate = args.dueDate;
+    if (args.dueTime !== undefined) item.dueTime = args.dueTime;
+    if (args.notes !== undefined) item.notes = args.notes;
+    item.updatedAt = new Date().toISOString();
+    saveStore(store);
+    return { success: true, action: 'updated', personalWork: item };
+  }
+
+  if (op === 'delete') {
+    const target = store.personalWorks.find(w => args.workId && (w.id.toLowerCase() === args.workId.toLowerCase() || w.todoistId === String(args.workId)));
+    const todoistId = target?.todoistId || args.todoistId;
+    if (todoistId) await todoistRequest('DELETE', `/tasks/${todoistId}`).catch(() => {});
+    const before = store.personalWorks.length;
+    store.personalWorks = store.personalWorks.filter(w => !(args.workId && (w.id.toLowerCase() === args.workId.toLowerCase() || w.todoistId === String(args.workId))));
+    saveStore(store);
+    return { success: store.personalWorks.length < before || Boolean(todoistId), action: 'deleted', deletedId: args.workId || todoistId };
+  }
+
+  return { success: false, error: `Unsupported personal work operation: ${op}` };
+}
+
 function getDailyBriefingSummary() {
   const store = loadStore();
   const pendingTasks = store.tasks.filter(t => t.status !== 'Done');
+  const pendingPersonalWorks = store.personalWorks.filter(w => w.status !== 'Done');
   const activeProjects = store.projects.filter(p => p.status !== 'Completed');
   const pendingInvoices = store.invoices.filter(i => i.status === 'Pending');
   const totalReceivable = pendingInvoices.reduce((s, i) => s + (Number(i.amount) || 0), 0);
@@ -965,12 +1445,15 @@ function getDailyBriefingSummary() {
     activeOutreachBatch,
     counts: {
       pendingTasks: pendingTasks.length,
+      pendingPersonalWorks: pendingPersonalWorks.length,
+      savedPersonalContacts: store.contacts.length,
       activeProjects: activeProjects.length,
       pendingInvoices: pendingInvoices.length,
       totalReceivableINR: totalReceivable,
       notes: store.notes.length
     },
     pendingTasks: pendingTasks.slice(0, 10),
+    pendingPersonalWorks: pendingPersonalWorks.slice(0, 10),
     activeProjects: activeProjects.slice(0, 10),
     pendingInvoices: pendingInvoices.slice(0, 10),
     recentNotes: store.notes.slice(-5),
@@ -1141,6 +1624,60 @@ const SOLODEV_PA_TOOLS = [{
       }
     },
     {
+      name: 'managePersonalContacts',
+      description: 'Save, search, list, update, or delete Suresh\'s personal contacts (Family, Friends, Personal, Vendors). Searches saved cloud contacts + synced WhatsApp contacts + client projects.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['create', 'upsert', 'read', 'search', 'update', 'delete'] },
+          contactId: { type: 'STRING' },
+          name: { type: 'STRING', description: 'Contact name e.g. Ramesh, Amma, Ravi Electrician' },
+          nickname: { type: 'STRING', description: 'Optional relation or alias e.g. Amma, Mom, Anna, Plumber' },
+          phone: { type: 'STRING', description: '10-digit Indian or E.164 mobile number' },
+          category: { type: 'STRING', enum: ['Family', 'Friend', 'Personal', 'Vendor', 'Client', 'Other'] },
+          notes: { type: 'STRING' },
+          searchText: { type: 'STRING' }
+        },
+        required: ['operation']
+      }
+    },
+    {
+      name: 'sendWhatsAppToContact',
+      description: 'Send ANY personal or custom WhatsApp message on Suresh\'s behalf to a saved contact by name/nickname OR phone number (supports optional delayMinutes scheduling). If contact is not found or multiple contacts match, asks Suresh cleanly instead of guessing.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          recipientName: { type: 'STRING', description: 'Name or nickname of the contact e.g. Amma, Ramesh, Ravi' },
+          phone: { type: 'STRING', description: 'Optional direct 10-digit or E.164 phone number if explicitly given' },
+          messageText: { type: 'STRING', description: 'Exact message text to send to them on WhatsApp' },
+          delayMinutes: { type: 'NUMBER', description: 'Optional delay in minutes (e.g. 15 or 60) before sending' }
+        },
+        required: ['messageText']
+      }
+    },
+    {
+      name: 'managePersonalWorks',
+      description: 'Dedicated Personal Works Workflow (separate from business/client tasks): create, read, complete, update, or delete personal chores, family tasks, home/bike maintenance, bills/EMI, shopping, and health errands (synced with Todoist "Personal Works" project).',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['create', 'read', 'update', 'delete'] },
+          workId: { type: 'STRING', description: 'Local ID (PWK-001) or Todoist ID' },
+          todoistId: { type: 'STRING' },
+          title: { type: 'STRING', description: 'Personal work / errand title' },
+          category: { type: 'STRING', enum: ['Family', 'Home', 'Health', 'Bills/EMI', 'Shopping', 'Vehicle', 'Travel', 'Documents', 'Personal'] },
+          personName: { type: 'STRING', description: 'Optional family/person involved' },
+          dueDate: { type: 'STRING', description: 'YYYY-MM-DD' },
+          dueTime: { type: 'STRING', description: 'Optional time e.g. 6:00 PM' },
+          priority: { type: 'STRING', enum: ['Low', 'Medium', 'High', 'Urgent'] },
+          status: { type: 'STRING', enum: ['Pending', 'In Progress', 'Done'] },
+          notes: { type: 'STRING' },
+          searchText: { type: 'STRING' }
+        },
+        required: ['operation']
+      }
+    },
+    {
       name: 'manageLiveBehaviorRule',
       description: 'Add, list, or delete live AI prompt behavior directives.',
       parameters: {
@@ -1183,6 +1720,11 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
 5. **Client Projects & 7-Day Sprints (\`manageClientProjectsCrud\`):** Track Starter (₹9,999), Pro (₹24,999), Enterprise (₹49,999), and Monthly Care Plan (₹1,999/mo) projects.
 6. **Customer Payment Invoices & WhatsApp Reminders (\`managePaymentInvoices\`):** Create invoices, check pending collections, mark paid, and send Customer Payment Invoices / Payment Reminders via WhatsApp.
 7. **Quick Voice/Text Notes (\`manageNotesCrud\`) & Daily Briefing (\`getDailyBriefing\`).**
+8. **Personal Contacts & WhatsApp Messenger (\`managePersonalContacts\`, \`sendWhatsAppToContact\`):**
+   - Look up any saved Personal Contact, WhatsApp synced contact, or client by name/nickname and send custom WhatsApp messages on Suresh's behalf (or schedule with \`delayMinutes\`).
+   - If the contact isn't saved yet, ask Suresh for their 10-digit WhatsApp number and save it via \`managePersonalContacts\` (cloud-persisted in Todoist "Personal Contacts" project) before sending!
+   - If multiple contacts match (ambiguous), list the candidates with numbers and confirm which one before sending.
+9. **Dedicated Personal Works Workflow (\`managePersonalWorks\`):** Separate Home, Family, Health, Bills/EMI, Vehicle, Shopping, and Errands into the dedicated **"Personal Works"** Todoist project so personal life stays organized apart from business sprints.
 
 ### Reference Links & Pricing:
 • **Website Demo (ABC Builders Madurai):** https://abc-builders-madurai.vercel.app/
@@ -1219,6 +1761,9 @@ async function executeSolodevPaToolCall(fnCall, chatId, isOwner = false, options
   if (fnName === 'manageClientProjectsCrud') return handleProjectsCrud(args);
   if (fnName === 'managePaymentInvoices') return await handleInvoicesAndReminders(args);
   if (fnName === 'manageNotesCrud') return handleNotesCrud(args);
+  if (fnName === 'managePersonalContacts') return await handlePersonalContactsCrud(args);
+  if (fnName === 'sendWhatsAppToContact') return await handleSendWhatsAppToContact(args);
+  if (fnName === 'managePersonalWorks') return await handlePersonalWorksCrud(args);
   if (fnName === 'getDailyBriefing') return getDailyBriefingSummary();
 
   if (fnName === 'sendOutreachOrFollowUp') {
@@ -1288,5 +1833,9 @@ module.exports = {
   handleProjectsCrud,
   handleInvoicesAndReminders,
   handleNotesCrud,
+  handlePersonalContactsCrud,
+  handleSendWhatsAppToContact,
+  handlePersonalWorksCrud,
+  upsertWhatsAppContacts,
   getDailyBriefingSummary
 };

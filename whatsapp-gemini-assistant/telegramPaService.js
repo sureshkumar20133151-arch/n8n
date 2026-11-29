@@ -18,7 +18,11 @@ const MAIN_MENU_KEYBOARD = {
   inline_keyboard: [
     [
       { text: '📋 Todoist Tasks', callback_data: 'cmd:todoist' },
-      { text: '💰 Budget Balance', callback_data: 'cmd:balance' }
+      { text: '👤 Personal Works', callback_data: 'cmd:personal_works' }
+    ],
+    [
+      { text: '💰 Budget Balance', callback_data: 'cmd:balance' },
+      { text: '📇 My Contacts', callback_data: 'cmd:contacts' }
     ],
     [
       { text: '📊 Leads Summary', callback_data: 'cmd:leads' },
@@ -311,7 +315,9 @@ class TelegramPaService {
 
       const cmdMap = {
         'cmd:todoist': 'Show all my active Todoist tasks',
+        'cmd:personal_works': 'Show all my pending Personal Works from Personal Works workflow',
         'cmd:balance': 'Check my Budget Tracker balance and monthly summary',
+        'cmd:contacts': 'List my saved Personal Contacts and total synced WhatsApp contacts count',
         'cmd:leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
         'cmd:briefing': 'Give me my full daily briefing',
         'cmd:outreach5': 'Send outreach to the next 5 Pending leads from solo dev lead gen sheet',
@@ -377,6 +383,8 @@ class TelegramPaService {
 
     const slashAlias = {
       '/todoist': 'Show all my active Todoist tasks',
+      '/personal': 'Show all my pending Personal Works from Personal Works workflow',
+      '/contacts': 'List my saved Personal Contacts and synced WhatsApp contacts count',
       '/balance': 'Check my Budget Tracker balance and monthly summary',
       '/leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
       '/briefing': 'Give me my full daily briefing'

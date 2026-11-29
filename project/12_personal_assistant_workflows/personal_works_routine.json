@@ -1,0 +1,139 @@
+{
+  "name": "SoloDeveloper Personal Works & Contacts Morning Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-morning-personal",
+      "name": "Daily 8:30 AM IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.todoist.com/rest/v2/projects",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.TODOIST_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-todoist-projects",
+      "name": "Fetch Todoist Projects",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const projects = $input.all().map(i => i.json);\nconst personal = projects.find(p => (p.name || '').toLowerCase() === 'personal works');\nif (!personal) {\n  return [{ json: { found: false, message: 'No Personal Works project in Todoist yet — add your first personal task via @Suresh_pa_bot!' } }];\n}\nreturn [{ json: { found: true, projectId: personal.id, projectName: personal.name } }];"
+      },
+      "id": "find-personal-project",
+      "name": "Locate Personal Works Project",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.found }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-project-found",
+      "name": "If Personal Works Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.todoist.com/rest/v2/tasks?project_id=' + $json.projectId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.TODOIST_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-personal-tasks",
+      "name": "Fetch Pending Personal Works",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasks = $input.all().map(i => i.json).filter(t => t && t.content);\nif (tasks.length === 0) {\n  return [{ json: { text: '👤 *Personal Works Morning Check:*\\n✅ All clear today, Suresh!' } }];\n}\nconst lines = tasks.slice(0, 12).map((t, i) => `${i + 1}. ${t.content}${t.due?.string ? ' (' + t.due.string + ')' : ''}`);\nreturn [{ json: { text: `👤 *Personal Works (${tasks.length} Pending):*\\n\\n${lines.join('\\n')}\\n\\nReply to @Suresh_pa_bot to complete or message any contact via WhatsApp.` } }];"
+      },
+      "id": "format-personal-brief",
+      "name": "Format Personal Briefing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1420, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_OWNER_CHAT_ID, text: $json.text, parse_mode: 'Markdown' }) }}",
+        "options": {}
+      },
+      "id": "send-telegram-brief",
+      "name": "Send Personal Works to Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1660, 220]
+    }
+  ],
+  "connections": {
+    "Daily 8:30 AM IST Trigger": {
+      "main": [[{ "node": "Fetch Todoist Projects", "type": "main", "index": 0 }]]
+    },
+    "Fetch Todoist Projects": {
+      "main": [[{ "node": "Locate Personal Works Project", "type": "main", "index": 0 }]]
+    },
+    "Locate Personal Works Project": {
+      "main": [[{ "node": "If Personal Works Exists", "type": "main", "index": 0 }]]
+    },
+    "If Personal Works Exists": {
+      "main": [[{ "node": "Fetch Pending Personal Works", "type": "main", "index": 0 }], []]
+    },
+    "Fetch Pending Personal Works": {
+      "main": [[{ "node": "Format Personal Briefing", "type": "main", "index": 0 }]]
+    },
+    "Format Personal Briefing": {
+      "main": [[{ "node": "Send Personal Works to Telegram", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Kolkata"
+  }
+}

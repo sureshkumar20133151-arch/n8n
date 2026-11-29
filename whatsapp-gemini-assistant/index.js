@@ -310,6 +310,17 @@ async function connectToWhatsApp() {
       sessionPersistence.backupSession().catch(() => {});
     });
 
+    // Auto-sync WhatsApp contacts so Telegram PA can look up recipients by name
+    sock.ev.on('contacts.upsert', (contacts) => {
+      try { solodevPa.upsertWhatsAppContacts(contacts); } catch {}
+    });
+    sock.ev.on('contacts.update', (contacts) => {
+      try { solodevPa.upsertWhatsAppContacts(contacts); } catch {}
+    });
+    sock.ev.on('messaging-history.set', ({ contacts }) => {
+      try { if (Array.isArray(contacts) && contacts.length > 0) solodevPa.upsertWhatsAppContacts(contacts); } catch {}
+    });
+
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
 
@@ -370,6 +381,12 @@ async function connectToWhatsApp() {
           const remoteJid = msg.key.remoteJid;
           const isGroup = remoteJid.endsWith('@g.us');
           const isFromMe = Boolean(msg.key.fromMe);
+          if (!isFromMe && !isGroup && msg.pushName) {
+            const jidForContact = (msg.key.remoteJidAlt && msg.key.remoteJidAlt.endsWith('@s.whatsapp.net'))
+              ? msg.key.remoteJidAlt
+              : remoteJid;
+            solodevPa.upsertWhatsAppContacts([{ id: jidForContact, notify: msg.pushName }]);
+          }
 
           // If 'append', ONLY process if it is from me to own self-chat (Message Yourself)
           if (type === 'append' && !isFromMe) continue;
