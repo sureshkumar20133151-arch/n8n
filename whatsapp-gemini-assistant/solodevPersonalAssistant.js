@@ -35,11 +35,21 @@ const AUTHORIZED_PA_PHONES = new Set(['9361599097', '8072239594', '7871762490'])
 
 // Injected at runtime from index.js so PA can send WhatsApp messages directly
 let whatsAppSenderFn = null;
+let whatsAppReadyFn = null;
+let telegramNotifierFn = null;
 // Active batch cancellation flag
 let activeOutreachBatch = { running: false, cancelled: false, sent: 0, total: 0 };
 
 function setWhatsAppSender(fn) {
   whatsAppSenderFn = typeof fn === 'function' ? fn : null;
+}
+
+function setWhatsAppReadyChecker(fn) {
+  whatsAppReadyFn = typeof fn === 'function' ? fn : null;
+}
+
+function setTelegramNotifier(fn) {
+  telegramNotifierFn = typeof fn === 'function' ? fn : null;
 }
 
 function isAuthorizedPaUser(isOwner = false, chatId = '', options = {}) {
@@ -687,22 +697,27 @@ async function controlN8nOutreachWorkflow(args = {}) {
   return { success: false, error: `Unsupported workflow action: ${action}` };
 }
 
+function isRealBusinessWebsite(rawWebsite = '') {
+  const website = (rawWebsite || '').trim();
+  const isSocial = /(facebook\.com|instagram\.com|indiamart\.com|justdial\.com|linkedin\.com)/i.test(website);
+  return Boolean(website && website.length > 7 && !isSocial);
+}
+
 function buildConstructionOutreachText(lead) {
   const biz = lead.businessName;
   const location = lead.city || 'Madurai';
   const website = (lead.website || '').trim();
-  const isSocial = /(facebook\.com|instagram\.com|indiamart\.com|justdial\.com|linkedin\.com)/i.test(website);
-  const hasWebsite = Boolean(website && website.length > 7 && !isSocial);
+  const hasWebsite = isRealBusinessWebsite(website);
 
   const revNum = parseInt(lead.reviews, 10);
-  const revText = !isNaN(revNum) && revNum > 0 ? ` and *${revNum} ${revNum === 1 ? 'review' : 'reviews'}*` : '';
-  const ratingStr = lead.rating ? ` (great to see your *${lead.rating}★* rating${revText}!)` : '';
+  const revText = !isNaN(revNum) && revNum > 0 ? ` (${lead.rating}★, ${revNum} ${revNum === 1 ? 'review' : 'reviews'})` : (lead.rating ? ` (${lead.rating}★)` : '');
 
+  // WhatsApp-Adapted "Old Friend" 3-Line Value-Delta Opener (tailored for With Website vs Without Website)
   if (hasWebsite) {
-    return `Hi *${biz}*,\n\nI'm Suresh Kumar, an AI & Software Automation Engineer from Madurai (SoloDeveloper.pro). I came across *${biz}* on Google Maps${ratingStr} and checked out your website (${website}) while researching builders in *${location}*.\n\nSince you already have a website, we help builders automate their *entire site & office workflow* inside WhatsApp — all done by AI:\n\n✔ *Construction Bills & Attendance* — manage site bills, Tally/Sheets sync & daily labor attendance via WhatsApp voice or text\n✔ *Site Pictures & Site Stocks* — upload/retrieve site stage photos in seconds and track cement, steel & material stock automatically\n✔ *Machines Handling & 24/7 AI* — track machinery usage/maintenance and qualify client enquiries automatically\n\n*(We also build custom software and mobile apps tailored for construction teams).*\n\nCan I send you a quick 2-minute concept preview designed for *${biz}*?`;
+    return `Hi *${biz}*, Suresh here from *${location}* 👋\n\nSaw your website (${website})${revText}. Most builders we talk to in *${location}* already have a website, but still spend 2+ hrs/day manually tracking site bills, labor attendance, site photos & WhatsApp leads.\n\nQuick question: are your site ops & WhatsApp lead follow-ups automated with Tally/Sheets yet, or still manual right now?`;
   }
 
-  return `Hi *${biz}*,\n\nI'm Suresh Kumar, an AI & Software Automation Engineer from Madurai (SoloDeveloper.pro). I came across *${biz}* on Google Maps while researching builders in *${location}*${ratingStr}, and noticed you don't currently have a dedicated website yet.\n\nWe help builders launch a modern website and automate their *entire site & office workflow* inside WhatsApp — all done by AI:\n\n✔ *Website & Project Portfolio* — showcases your completed builds & cost estimator so clients trust you before calling\n✔ *Construction Bills, Attendance & Stocks* — manage bills (Tally/Sheets), daily labor attendance, site stocks & machines via WhatsApp\n✔ *Site Pictures Vault & 24/7 AI* — upload/retrieve site photos in seconds and qualify client enquiries automatically\n\n*(We also build custom software and mobile apps tailored for construction teams).*\n\nCan I send you a quick 2-minute concept preview designed for *${biz}*?`;
+  return `Hi *${biz}*, Suresh here from *${location}* 👋\n\nNoticed your Google Maps profile${revText} doesn't have a dedicated website linked yet. We help *${location}* builders launch a high-trust project website + automate site bills, labor attendance, photo vault & 24/7 WhatsApp inquiries (one-time setup, zero headache).\n\nQuick check: are you managing new construction enquiries & site follow-ups manually on phone/WhatsApp right now?`;
 }
 
 async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
@@ -722,50 +737,103 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
   if (!whatsAppSenderFn) {
     return { success: false, error: 'WhatsApp sender not connected yet.' };
   }
+  if (whatsAppReadyFn && !whatsAppReadyFn() && !args.dryRun) {
+    return {
+      success: false,
+      error: 'WhatsApp is currently disconnected (QR scan required at https://whatsapp-assistant-iqpi.onrender.com/). Scan the QR code first, then re-run this outreach command.'
+    };
+  }
 
-  const count = Math.min(Math.max(parseInt(args.count, 10) || 5, 1), 15);
+  const targetBizQuery = (args.targetBusiness || '').toString().trim().toLowerCase();
+  const websiteFilter = (args.websiteFilter || 'both').toString().trim().toLowerCase(); // 'both' | 'with' | 'without'
+  const count = targetBizQuery ? 1 : Math.min(Math.max(parseInt(args.count, 10) || 5, 1), 15);
   const sheetRes = await readProspectsSheet();
   if (!sheetRes.success) return sheetRes;
 
   const { headers, leads } = sheetRes;
-  const targets = [];
+  const withCandidates = [];
+  const withoutCandidates = [];
 
   for (const l of leads) {
+    const bizName = (l['Business'] || l['Business Name'] || 'Team').toString().trim();
     const stageLower = (l['Stage'] || '').toString().trim().toLowerCase();
-    if (stageLower !== '' && stageLower !== 'pending') continue;
+
+    if (targetBizQuery) {
+      if (!bizName.toLowerCase().includes(targetBizQuery)) continue;
+    } else {
+      if (stageLower !== '' && stageLower !== 'pending') continue;
+    }
+
     const phone = normalizePhone(l['Phone'] || l['WhatsApp'] || l['Mobile'] || '');
     if (!phone || phone.length < 11) continue;
 
     const address = (l['Address'] || '').toString().trim();
-    const city = (l['City'] || l['Location'] || (address ? address.split(',').slice(-2, -1)[0]?.trim() : '') || 'Madurai').toString().trim();
+    const knownCityMatch = address.match(/\b(Madurai|Chennai|Coimbatore|Tiruchirappalli|Trichy|Salem|Tirunelveli|Erode|Vellore|Thoothukudi|Dindigul|Thanjavur|Theni|Sivakasi|Virudhunagar|Karaikudi|Kanyakumari|Nagercoil|Tiruppur|Karur|Hosur|Bengaluru|Bangalore|Hyderabad)\b/i);
+    const rawCity = (l['City'] || l['Location'] || (knownCityMatch ? knownCityMatch[1] : '') || 'Madurai').toString().trim();
+    const city = rawCity.replace(/\b\w/g, c => c.toUpperCase());
+    const website = (l['Website'] || '').toString().trim();
+    const hasWebsite = isRealBusinessWebsite(website);
 
-    targets.push({
+    if (!targetBizQuery && websiteFilter === 'with' && !hasWebsite) continue;
+    if (!targetBizQuery && websiteFilter === 'without' && hasWebsite) continue;
+
+    const item = {
       rowNumber: l._rowNumber,
-      businessName: (l['Business'] || l['Business Name'] || 'Team').toString().trim(),
+      businessName: bizName,
       phone,
       city,
       rating: l['Rating'] || '',
       reviews: l['Reviews'] || '',
-      website: (l['Website'] || '').toString().trim()
-    });
+      website,
+      hasWebsite
+    };
+    if (hasWebsite) withCandidates.push(item);
+    else withoutCandidates.push(item);
 
-    if (targets.length >= count) break;
+    if (targetBizQuery) break;
+  }
+
+  // Interleave WITH and WITHOUT website leads cleanly when websiteFilter === 'both'
+  const targets = [];
+  if (targetBizQuery) {
+    if (withCandidates.length) targets.push(withCandidates[0]);
+    else if (withoutCandidates.length) targets.push(withoutCandidates[0]);
+  } else {
+    let wi = 0;
+    let woi = 0;
+    while (targets.length < count && (wi < withCandidates.length || woi < withoutCandidates.length)) {
+      if (woi < withoutCandidates.length && targets.length < count) targets.push(withoutCandidates[woi++]);
+      if (wi < withCandidates.length && targets.length < count) targets.push(withCandidates[wi++]);
+    }
   }
 
   if (targets.length === 0) {
-    return { success: false, error: 'No Pending leads with valid phone numbers found in Prospects sheet.' };
+    return {
+      success: false,
+      error: targetBizQuery
+        ? `Lead matching "${args.targetBusiness}" with a valid phone number was not found in Prospects sheet.`
+        : `No Pending leads (filter: ${websiteFilter}) with valid phone numbers found in Prospects sheet.`
+    };
   }
 
   if (args.dryRun) {
     return {
       success: true,
       dryRun: true,
+      websiteFilter,
       selectedCount: targets.length,
-      targets: targets.map(t => ({ row: t.rowNumber, business: t.businessName, phone: t.phone, hasWebsite: Boolean(t.website) }))
+      targets: targets.map(t => ({
+        row: t.rowNumber,
+        business: t.businessName,
+        phone: t.phone,
+        hasWebsite: t.hasWebsite,
+        website: t.website || 'None',
+        messagePreview: buildConstructionOutreachText(t)
+      }))
     };
   }
 
-  // Launch paced anti-ban sending asynchronously so WhatsApp tool call returns cleanly without timeout
+  // Launch paced anti-ban sending asynchronously so tool call returns cleanly without timeout
   activeOutreachBatch = { running: true, cancelled: false, sent: 0, total: targets.length };
   const todayStr = new Date().toISOString().split('T')[0];
   const nextFollowUpStr = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -786,10 +854,11 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
           if (sendRes?.success) {
             await updateProspectRowByNumber(lead.rowNumber, headers, {
               Stage: 'Cold outreach',
+              'Channel used': 'WhatsApp',
               'Contacted Date': todayStr,
               'Next follow-up': nextFollowUpStr
             }).catch(() => {});
-            sentList.push(`${lead.businessName} (+${lead.phone})`);
+            sentList.push(`${lead.businessName} (${lead.hasWebsite ? 'With Website' : 'No Website'} • +${lead.phone})`);
             activeOutreachBatch.sent++;
           } else {
             failedList.push(`${lead.businessName}: ${sendRes?.error || 'failed'}`);
@@ -805,9 +874,13 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
         }
       }
 
+      const summaryMsg = `✅ *Lead Gen Outreach Batch Complete!*\n\n• *Sent:* ${sentList.length}/${targets.length}\n${sentList.map((s, idx) => `${idx + 1}. ${s}`).join('\n')}${failedList.length ? `\n\n⚠️ *Failed:*\n${failedList.join('\n')}` : ''}\n\n📊 Updated \`Prospects\` sheet Stage ➔ *Cold outreach* (${todayStr}).`;
+
+      if (telegramNotifierFn) {
+        await telegramNotifierFn(summaryMsg).catch(() => {});
+      }
       if (notifyOwnerChatId && whatsAppSenderFn) {
-        const ownerDigits = notifyOwnerChatId.replace(/\D/g, '') || '919361599097';
-        const summaryMsg = `✅ *Lead Gen Outreach Batch Complete!*\n\n• *Sent:* ${sentList.length}/${targets.length}\n${sentList.map((s, idx) => `${idx + 1}. ${s}`).join('\n')}${failedList.length ? `\n\n⚠️ *Failed:*\n${failedList.join('\n')}` : ''}\n\n📊 Updated \`Prospects\` sheet Stage ➔ *Cold outreach* & Next follow-up ➔ *${nextFollowUpStr}*.`;
+        const ownerDigits = notifyOwnerChatId.startsWith('tg_') ? '919361599097' : (notifyOwnerChatId.replace(/\D/g, '') || '919361599097');
         await whatsAppSenderFn(ownerDigits, summaryMsg).catch(() => {});
       }
     } finally {
@@ -818,9 +891,15 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
   return {
     success: true,
     status: 'batch_started',
+    websiteFilter,
     count: targets.length,
-    targets: targets.map(t => ({ row: t.rowNumber, business: t.businessName, phone: t.phone })),
-    note: `Sending paced outreach (25-55s anti-ban delay between sends) to ${targets.length} Pending leads from solo dev lead gen (Prospects). You will receive a WhatsApp completion summary once done.`
+    targets: targets.map(t => ({
+      row: t.rowNumber,
+      business: t.businessName,
+      phone: t.phone,
+      type: t.hasWebsite ? 'with_website' : 'without_website'
+    })),
+    note: `Sending tailored With/Without Website outreach to ${targets.length} lead(s) from solo dev lead gen (Prospects). Completion summary will arrive on Telegram & WhatsApp.`
   };
 }
 
@@ -1529,15 +1608,17 @@ const SOLODEV_PA_TOOLS = [{
     },
     {
       name: 'runLeadGenOutreachBatch',
-      description: 'Send WhatsApp cold outreach to the next N Pending leads (e.g. 5 or 10 people) from the "solo dev lead gen" Google Sheet (Prospects tab) and update their Stage to Cold outreach. ONLY call when Suresh explicitly tells you to send outreach to N people.',
+      description: 'Send WhatsApp cold outreach either to a specific business (via targetBusiness, e.g. "Dp builders") OR to the next N Pending leads from "solo dev lead gen" Google Sheet (Prospects tab), automatically tailoring With Website vs Without Website scripts and updating Stage to Cold outreach. ONLY call when Suresh explicitly commands it.',
       parameters: {
         type: 'OBJECT',
         properties: {
           count: { type: 'NUMBER', description: 'Number of Pending leads to contact (e.g. 5 or 10, max 15)' },
-          dryRun: { type: 'BOOLEAN', description: 'If true, preview which leads would be contacted without sending' },
+          targetBusiness: { type: 'STRING', description: 'Optional specific business name e.g. "Dp builders" to contact only that lead' },
+          websiteFilter: { type: 'STRING', enum: ['both', 'with', 'without'], description: 'Filter/balance leads by website presence: "both" sends a mix of With & Without Website leads, "with" sends only With Website, "without" sends only Without Website' },
+          dryRun: { type: 'BOOLEAN', description: 'If true, preview selected leads and exact tailored messages without sending' },
           force: { type: 'BOOLEAN', description: 'Set true only if Suresh insists when outreach was paused' }
         },
-        required: ['count']
+        required: []
       }
     },
     {
@@ -1828,6 +1909,9 @@ module.exports = {
   buildSolodevPaSystemPrompt,
   executeSolodevPaToolCall,
   setWhatsAppSender,
+  setWhatsAppReadyChecker,
+  setTelegramNotifier,
+  buildConstructionOutreachText,
   isAuthorizedPaUser,
   handleTasksCrud,
   handleLeadGenSheet,

@@ -1874,6 +1874,8 @@ server.listen(PORT, '0.0.0.0', () => {
     gemini.recordOutboundMessage(jid, messageText);
     return { success: true, jid };
   });
+  solodevPa.setWhatsAppReadyChecker(() => Boolean(isClientReady && sock));
+  solodevPa.setTelegramNotifier((txt) => telegramPa.notifyAuthorizedUsers(txt));
 
   // Start Telegram Personal Assistant (Webhook on Render / Long Polling locally)
   telegramPa.start(gemini).catch(err => {
