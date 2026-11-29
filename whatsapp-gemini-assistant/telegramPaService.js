@@ -106,6 +106,7 @@ class TelegramPaService {
       const req = https.request(`https://api.telegram.org/bot${token}/${method}`, {
         method: payload ? 'POST' : 'GET',
         headers,
+        family: 4, // Force IPv4 on cloud containers (prevents Node 20 IPv6 AggregateError)
         timeout: 35000
       }, (res) => {
         let data = '';
@@ -114,12 +115,15 @@ class TelegramPaService {
           try {
             resolve(JSON.parse(data || '{}'));
           } catch {
-            resolve({ ok: false, raw: data });
+            resolve({ ok: false, description: `HTTP ${res.statusCode}: ${data.slice(0, 180)}`, raw: data });
           }
         });
       });
 
-      req.on('error', reject);
+      req.on('error', (err) => {
+        const msg = err?.message || err?.code || (Array.isArray(err?.errors) ? err.errors.map(x => x.message || x.code).filter(Boolean).join('; ') : '') || String(err);
+        reject(new Error(msg || 'HTTPS request failed'));
+      });
       req.on('timeout', () => req.destroy(new Error('Telegram API timeout')));
       if (payload) req.write(payload);
       req.end();
@@ -135,7 +139,7 @@ class TelegramPaService {
         }
         const token = this.getToken();
         const fileUrl = `https://api.telegram.org/file/bot${token}/${fileRes.result.file_path}`;
-        https.get(fileUrl, { timeout: 20000 }, (res) => {
+        https.get(fileUrl, { family: 4, timeout: 20000 }, (res) => {
           const chunks = [];
           res.on('data', d => chunks.push(d));
           res.on('end', () => resolve({ buffer: Buffer.concat(chunks), filePath: fileRes.result.file_path }));
@@ -189,7 +193,7 @@ class TelegramPaService {
     }
   }
 
-  async start(geminiService) {
+  async start(geminiService, attempt = 1) {
     this.gemini = geminiService;
     if (!this.isConfigured()) {
       console.log('ℹ️ [TelegramPA] TELEGRAM_BOT_TOKEN not set — Telegram PA disabled.');
@@ -200,8 +204,11 @@ class TelegramPaService {
     this.lastError = null;
     const me = await this.apiCall('getMe').catch(e => ({ ok: false, description: e.message }));
     if (!me.ok) {
-      this.lastError = me.description || 'getMe failed';
-      console.error('❌ [TelegramPA] Telegram getMe failed:', this.lastError);
+      this.lastError = me.description || `getMe failed (status: ${me.error_code || 'unknown'})`;
+      console.error(`❌ [TelegramPA] Telegram getMe failed (attempt ${attempt}):`, this.lastError);
+      if (attempt < 3) {
+        setTimeout(() => this.start(geminiService, attempt + 1).catch(() => {}), 10000);
+      }
       return;
     }
     this.botInfo = me.result;
