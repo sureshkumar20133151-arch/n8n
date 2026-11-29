@@ -924,6 +924,206 @@ async function verifyLiveToken() {
   }
 }
 
+const IG_UPLOADS_DIR = path.resolve(__dirname, 'data', 'ig_uploads');
+
+function getCleanInstaToken() {
+  const rawToken = process.env.INSTA_PAGE_ACCESS_TOKEN || INSTA_PAGE_ACCESS_TOKEN || '';
+  return String(rawToken).replace(/\s+/g, '');
+}
+
+function getPublicBaseUrl() {
+  const raw = (process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_BASE_URL || (process.env.RENDER === 'true' ? 'https://whatsapp-assistant-iqpi.onrender.com' : '')).trim();
+  return raw.replace(/\/+$/, '');
+}
+
+function saveUploadedMediaBuffer(buffer, ext = 'jpg') {
+  if (!fs.existsSync(IG_UPLOADS_DIR)) fs.mkdirSync(IG_UPLOADS_DIR, { recursive: true });
+  // Prune old temp uploads (> 2 hours or > 25 files)
+  try {
+    const now = Date.now();
+    const files = fs.readdirSync(IG_UPLOADS_DIR).map(name => {
+      const full = path.join(IG_UPLOADS_DIR, name);
+      return { name, full, mtimeMs: fs.statSync(full).mtimeMs };
+    }).sort((a, b) => a.mtimeMs - b.mtimeMs);
+    files.forEach((f, idx) => {
+      if ((now - f.mtimeMs) > 2 * 60 * 60 * 1000 || idx < files.length - 25) {
+        try { fs.unlinkSync(f.full); } catch {}
+      }
+    });
+  } catch {}
+
+  const safeExt = String(ext || 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
+  const filename = `tg_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;
+  fs.writeFileSync(path.join(IG_UPLOADS_DIR, filename), buffer);
+
+  const base = getPublicBaseUrl();
+  return {
+    filename,
+    isPublicHttps: Boolean(base && base.startsWith('https://')),
+    publicUrl: base ? `${base}/media/ig-upload/${filename}` : null
+  };
+}
+
+async function resolveIgAccountId(token) {
+  const configuredId = (process.env.INSTA_BUSINESS_ACCOUNT_ID || '').trim();
+  if (configuredId && !configuredId.includes('your_')) return configuredId;
+
+  const isIg = token.startsWith('IG');
+  const host = isIg ? 'graph.instagram.com' : 'graph.facebook.com';
+  const url = `https://${host}/v21.0/me?fields=id,instagram_business_account{id}`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(8000)
+  });
+  const data = await res.json();
+  return data.instagram_business_account?.id || data.id || null;
+}
+
+async function listRecentMedia(limit = 10) {
+  const token = getCleanInstaToken();
+  if (!token || token.includes('your_')) {
+    return { success: false, error: 'INSTA_PAGE_ACCESS_TOKEN is not configured' };
+  }
+  const igUserId = await resolveIgAccountId(token);
+  if (!igUserId) return { success: false, error: 'INSTA_BUSINESS_ACCOUNT_ID could not be resolved' };
+
+  const host = token.startsWith('IG') ? 'graph.instagram.com' : 'graph.facebook.com';
+  const cap = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 25);
+  const url = `https://${host}/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,media_type,permalink,timestamp,like_count,comments_count&limit=${cap}`;
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    return { success: false, error: data.error?.message || `Instagram API HTTP ${res.status}`, details: data };
+  }
+  return {
+    success: true,
+    igAccountId: igUserId,
+    username: process.env.INSTA_OWN_USERNAME || 'solodeveloper.pro',
+    count: (data.data || []).length,
+    posts: data.data || []
+  };
+}
+
+async function publishInstagramMedia({ mediaType = 'IMAGE', imageUrl = '', videoUrl = '', caption = '', autoGenerateImagePrompt = '' } = {}) {
+  const token = getCleanInstaToken();
+  if (!token || token.includes('your_')) {
+    return { success: false, error: 'INSTA_PAGE_ACCESS_TOKEN is not configured in environment variables.' };
+  }
+
+  const igUserId = await resolveIgAccountId(token);
+  if (!igUserId) {
+    return { success: false, error: 'INSTA_BUSINESS_ACCOUNT_ID is missing and could not be auto-resolved.' };
+  }
+
+  let finalImageUrl = (imageUrl || '').trim();
+  const finalVideoUrl = (videoUrl || '').trim();
+  const typeUpper = String(mediaType || 'IMAGE').toUpperCase();
+
+  if (!finalImageUrl && !finalVideoUrl && autoGenerateImagePrompt) {
+    const genUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(autoGenerateImagePrompt)}?width=1080&height=1080&model=flux&nologo=true&seed=${Date.now()}`;
+    // Try caching generated image on our public HTTPS host if available (faster & more reliable for Meta crawler)
+    if (getPublicBaseUrl().startsWith('https://')) {
+      try {
+        const imgRes = await fetch(genUrl, { signal: AbortSignal.timeout(25000) });
+        if (imgRes.ok) {
+          const buf = Buffer.from(await imgRes.arrayBuffer());
+          if (buf.byteLength > 1000) {
+            const saved = saveUploadedMediaBuffer(buf, 'jpg');
+            if (saved.publicUrl) finalImageUrl = saved.publicUrl;
+          }
+        }
+      } catch {}
+    }
+    if (!finalImageUrl) finalImageUrl = genUrl;
+  }
+
+  if (typeUpper === 'REELS' || typeUpper === 'VIDEO') {
+    if (!finalVideoUrl) {
+      return { success: false, error: 'videoUrl (public HTTPS MP4 URL) is required to publish an Instagram Reel.' };
+    }
+  } else if (!finalImageUrl && !finalVideoUrl) {
+    return {
+      success: false,
+      needsMedia: true,
+      error: 'Instagram posts require an image or video. Send a photo on Telegram with your caption, pass an imageUrl, or provide autoGenerateImagePrompt to generate an AI graphic.'
+    };
+  }
+
+  const host = token.startsWith('IG') ? 'graph.instagram.com' : 'graph.facebook.com';
+  const createPayload = {};
+  if (typeUpper === 'STORIES') {
+    createPayload.media_type = 'STORIES';
+    if (finalVideoUrl) createPayload.video_url = finalVideoUrl;
+    else createPayload.image_url = finalImageUrl;
+  } else if (typeUpper === 'REELS' || typeUpper === 'VIDEO') {
+    createPayload.media_type = 'REELS';
+    createPayload.video_url = finalVideoUrl;
+    createPayload.share_to_feed = true;
+    if (caption) createPayload.caption = caption;
+  } else {
+    createPayload.image_url = finalImageUrl;
+    if (caption) createPayload.caption = caption;
+  }
+
+  // Step 1: Create media container
+  const createRes = await callMetaGraphApi(`/${encodeURIComponent(igUserId)}/media`, createPayload, 'POST');
+  if (!createRes.success || !createRes.data?.id) {
+    const errMsg = createRes.error?.error?.message || createRes.error?.message || JSON.stringify(createRes.error || 'Container creation failed');
+    return { success: false, stage: 'create_container', error: errMsg, details: createRes.error };
+  }
+  const creationId = createRes.data.id;
+
+  // Step 2: Poll container status until FINISHED
+  const maxPolls = (typeUpper === 'REELS' || typeUpper === 'VIDEO') ? 15 : 8;
+  for (let i = 0; i < maxPolls; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    try {
+      const statusUrl = `https://${host}/v21.0/${encodeURIComponent(creationId)}?fields=status_code,status`;
+      const stRes = await fetch(statusUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000)
+      });
+      const stData = await stRes.json();
+      if (stData.status_code === 'FINISHED') break;
+      if (stData.status_code === 'ERROR' || stData.status_code === 'EXPIRED') {
+        return { success: false, stage: 'processing', error: stData.status || `Instagram media processing ${stData.status_code}`, creationId };
+      }
+    } catch {}
+  }
+
+  // Step 3: Publish container
+  const pubRes = await callMetaGraphApi(`/${encodeURIComponent(igUserId)}/media_publish`, { creation_id: creationId }, 'POST');
+  if (!pubRes.success || !pubRes.data?.id) {
+    const errMsg = pubRes.error?.error?.message || pubRes.error?.message || JSON.stringify(pubRes.error || 'Publish failed');
+    return { success: false, stage: 'media_publish', error: errMsg, creationId, details: pubRes.error };
+  }
+
+  const publishedId = pubRes.data.id;
+  let permalink = null;
+  try {
+    const metaUrl = `https://${host}/v21.0/${encodeURIComponent(publishedId)}?fields=id,permalink,media_type`;
+    const metaRes = await fetch(metaUrl, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(6000)
+    });
+    const metaData = await metaRes.json();
+    permalink = metaData.permalink || null;
+  } catch {}
+
+  return {
+    success: true,
+    publishedId,
+    mediaType: typeUpper,
+    permalink,
+    imageUrlUsed: finalImageUrl || undefined,
+    videoUrlUsed: finalVideoUrl || undefined
+  };
+}
+
 function getStatus() {
   const rawToken = process.env.INSTA_PAGE_ACCESS_TOKEN || INSTA_PAGE_ACCESS_TOKEN || '';
   const token = String(rawToken).replace(/\s+/g, '');
@@ -956,5 +1156,9 @@ module.exports = {
   sendPrivateDMByComment,
   callMetaGraphApi,
   verifyLiveToken,
+  saveUploadedMediaBuffer,
+  listRecentMedia,
+  publishInstagramMedia,
+  IG_UPLOADS_DIR,
   getStatus
 };

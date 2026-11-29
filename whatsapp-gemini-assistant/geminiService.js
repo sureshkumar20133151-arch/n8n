@@ -868,7 +868,7 @@ Listen carefully to the attached audio (in Tamil, Tanglish, or English)${userTex
         } else if (mode === 'dhanam_internal') {
           audioInstruction = `[DHANAM HOLDINGS VOICE CRUD COMMAND - EXECUTE IMMEDIATELY]:
 Listen carefully to the attached voice note (in Tamil, Tanglish, or English)${userText && userText.trim() ? ` along with text "${userText.trim()}"` : ''}.
-1. Identify the target system(s): Tally Prime (tallyCrud), Zoho Books (zohoBooksCrud), Onsite (onsiteCrud), Slack (slackCrud), Zoho Arattai (arattaiCrud), and/or Local Excel (excelCrud).
+1. Identify the target system(s): Tally Prime (tallyCrud), Zoho Books (zohoBooksCrud), Onsite (onsiteCrud), Slack (slackCrud), Zoho Arattai (arattaiCrud), Local Excel (excelCrud), and/or Google Sheet Monthly Attendance & Petrol Allowance (dhanamAttendanceCrud).
 2. Identify the CRUD operation:
    - CREATE ("போடு", "பதிவு பண்ணு", "add", "record", "send", "post")
    - READ ("காட்டு", "எவ்வளவு", "list", "status", "check", "pending")
@@ -932,7 +932,7 @@ The customer shared a house construction / elevation video or reel (${media.seco
 4. Seamlessly ask about their plot dimensions or locality to compute an exact preliminary estimate!`
             : '';
           contextualText = `${builderContext}${imagePrompt}\n[CUSTOMER INCOMING MESSAGE]: ${userText.trim()}`;
-        } else if (mode === 'finance' || mode === 'solodev_pa') {
+        } else if (mode === 'finance') {
           const imagePrompt = (media && !media.isAudio)
             ? `\n[FINANCE RECEIPT / BILL / GPAY SCREENSHOT ATTACHED]: The user sent an image or screenshot along with text: "${userText.trim()}".
 1. Carefully inspect the image:
@@ -1001,13 +1001,14 @@ User message: "${userText.trim()}"`;
           }
         } else if (mode === 'solodev_pa') {
           const imagePrompt = (media && !media.isAudio)
-            ? `\n[FINANCE RECEIPT / BILL / GPAY SCREENSHOT ATTACHED]: The user sent an image or screenshot along with text: "${userText.trim()}".
-1. If it is a Google Pay / PhonePe / Paytm / Bank payment screenshot or printed bill/receipt: Extract Amount, Recipient/Merchant, Date & Payment Mode (UPI) and call "addTransaction" immediately to record it into Budget Tracker!
-2. If ANY critical detail is unreadable, ask Suresh briefly.`
+            ? `\n[IMAGE / PHOTO / SCREENSHOT ATTACHED]: The user sent an image along with text: "${userText.trim()}".
+1. If Suresh asks to post/publish/upload this image to Instagram or Facebook (or social media): Look for [TELEGRAM_PHOTO_PUBLIC_URL: ...] in the message and pass that URL as "imageUrl" to "manageInstagram" and/or "manageFacebook" immediately with a tailored caption!
+2. Otherwise, if it is a Google Pay / PhonePe / Paytm / Bank payment screenshot or printed bill/receipt: Extract Amount, Recipient/Merchant, Date & Payment Mode (UPI) and call "addTransaction" immediately to record it into Budget Tracker!
+3. If ANY critical detail is unreadable or ambiguous, ask Suresh briefly.`
             : '';
           contextualText = `[SOLODEVELOPER PERSONAL ASSISTANT + BUDGET TRACKER - AUTHORIZED BOSS SESSION]:
-You are Suresh Kumar's unified Personal Assistant & Personal Finance Accountant. Use BOTH Business PA tools (manageTasksCrud for Todoist, manageLeadGenSheet for 'solo dev lead gen' Prospects, controlN8nOutreachWorkflow, runLeadGenOutreachBatch, manageClientProjectsCrud, managePaymentInvoices, manageNotesCrud, getDailyBriefing) AND Personal Finance / Budget Tracker tools (addTransaction, getBalances, getMonthlySummary, getTransactions, listCategories, deleteTransaction, addRecurring, deleteRecurring, addLoan, deleteLoan).
-If Suresh asks about Todoist, expenses, balances, leads, or outreach, call the matching tool immediately!${imagePrompt}
+You are Suresh Kumar's unified Personal Assistant, Social Media Publisher & Personal Finance Accountant. Use Business PA tools (manageTasksCrud for Todoist, manageGmail, manageLinkedInSchedule, manageInstagram, manageFacebook, manageLeadGenSheet, controlN8nOutreachWorkflow, runLeadGenOutreachBatch, manageClientProjectsCrud, managePaymentInvoices, manageNotesCrud, managePersonalContacts, sendWhatsAppToContact, managePersonalWorks, getDailyBriefing) AND Budget Tracker tools (addTransaction, getBalances, getMonthlySummary, getTransactions, listCategories, deleteTransaction, addRecurring, deleteRecurring, addLoan, deleteLoan).
+If Suresh asks about Todoist, Gmail, LinkedIn, Instagram, Facebook, expenses, balances, leads, or outreach, call the matching tool immediately!${imagePrompt}
 Suresh's message: "${userText.trim()}"`;
         } else {
           // Dev mode (SoloDeveloper)

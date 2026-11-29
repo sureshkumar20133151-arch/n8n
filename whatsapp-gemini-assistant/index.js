@@ -973,6 +973,25 @@ const server = http.createServer(async (req, res) => {
     return instagramService.handleWebhookEvent(req, res, sock);
   }
 
+  // Public temporary media endpoint for Meta Instagram Content Publishing API
+  if (req.method === 'GET' && req.url.startsWith('/media/ig-upload/')) {
+    const rawName = req.url.split('?')[0].slice('/media/ig-upload/'.length);
+    const safeName = path.basename(rawName);
+    if (!/^[a-zA-Z0-9._-]+\.(jpg|jpeg|png|mp4)$/i.test(safeName)) {
+      res.writeHead(404);
+      return res.end('Not found');
+    }
+    const filePath = path.join(instagramService.IG_UPLOADS_DIR, safeName);
+    if (!fs.existsSync(filePath)) {
+      res.writeHead(404);
+      return res.end('Expired or not found');
+    }
+    const ext = path.extname(safeName).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : (ext === '.mp4' ? 'video/mp4' : 'image/jpeg');
+    res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=3600' });
+    return fs.createReadStream(filePath).pipe(res);
+  }
+
   // Telegram Personal Assistant Webhook & Status
   if (req.method === 'POST' && req.url.startsWith('/webhook/telegram')) {
     return telegramPa.handleWebhook(req, res);

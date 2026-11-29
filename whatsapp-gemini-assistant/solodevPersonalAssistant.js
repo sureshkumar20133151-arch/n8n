@@ -16,6 +16,7 @@ const http = require('http');
 const adminRules = require('./adminRulesManager');
 const googleDriveService = require('./googleDriveService');
 const gmailService = require('./gmailService');
+const facebookService = require('./facebookService');
 const { generateOutreachScript, generateFollowUpMessage } = require('./outreachEngine');
 const { FINANCE_TOOLS, buildFinanceSystemPrompt, executeFinanceToolCall } = require('./financePersona');
 
@@ -2035,6 +2036,76 @@ async function handleLinkedInSchedule(args = {}) {
   return { success: false, error: `Unsupported LinkedIn schedule operation: ${op}` };
 }
 
+// -----------------------------------------------------------------------------
+// 10. INSTAGRAM GRAPH API PUBLISHING & INSIGHTS (Meta v21.0)
+// -----------------------------------------------------------------------------
+async function handleInstagramCrud(args = {}) {
+  const ig = require('./instagramService');
+  const op = (args.operation || 'status').toLowerCase();
+
+  if (op === 'status') {
+    const status = ig.getStatus();
+    const live = status.hasToken ? await ig.verifyLiveToken().catch(e => ({ valid: false, error: e.message })) : { valid: false, error: 'INSTA_PAGE_ACCESS_TOKEN missing' };
+    return { success: true, ...status, liveCheck: live };
+  }
+
+  if (op === 'list_posts') {
+    return await ig.listRecentMedia(args.limit || 10);
+  }
+
+  if (op === 'publish_post' || op === 'publish_reel' || op === 'publish_story') {
+    const mediaTypeMap = {
+      publish_post: 'IMAGE',
+      publish_reel: 'REELS',
+      publish_story: 'STORIES'
+    };
+    return await ig.publishInstagramMedia({
+      mediaType: mediaTypeMap[op],
+      imageUrl: args.imageUrl || '',
+      videoUrl: args.videoUrl || '',
+      caption: args.caption || '',
+      autoGenerateImagePrompt: args.autoGenerateImagePrompt || ''
+    });
+  }
+
+  if (op === 'reply_comment') {
+    if (!args.commentId || !args.replyText) {
+      return { success: false, error: 'commentId and replyText are required' };
+    }
+    return await ig.sendPublicCommentReply(args.commentId, args.replyText);
+  }
+
+  return { success: false, error: `Unsupported Instagram operation: ${op}` };
+}
+
+// -----------------------------------------------------------------------------
+// 11. FACEBOOK PAGE GRAPH API PUBLISHING & INSIGHTS (v21.0)
+// -----------------------------------------------------------------------------
+async function handleFacebookCrud(args = {}) {
+  const op = (args.operation || 'status').toLowerCase();
+
+  if (op === 'status') {
+    const st = await facebookService.getStatus();
+    return { success: true, ...st };
+  }
+
+  if (op === 'list_posts') {
+    return await facebookService.listRecentPosts(args.limit || 10);
+  }
+
+  if (op === 'publish_post') {
+    return await facebookService.publishPost({
+      message: args.message || args.caption || '',
+      imageUrl: args.imageUrl || '',
+      videoUrl: args.videoUrl || '',
+      link: args.link || '',
+      autoGenerateImagePrompt: args.autoGenerateImagePrompt || ''
+    });
+  }
+
+  return { success: false, error: `Unsupported Facebook operation: ${op}` };
+}
+
 async function getDailyBriefingSummary() {
   const store = loadStore();
   const pendingTasks = store.tasks.filter(t => t.status !== 'Done');
@@ -2353,6 +2424,41 @@ const SOLODEV_PA_TOOLS = [{
       }
     },
     {
+      name: 'manageInstagram',
+      description: 'Publish posts, Reels, or Stories to Suresh\'s Instagram Business account (@solodeveloper.pro), list recent IG posts with like/comment counts, check IG token status, or reply to a comment. Note: Instagram requires an imageUrl (e.g. from [TELEGRAM_PHOTO_PUBLIC_URL: ...] when Suresh attaches a photo), a videoUrl, or autoGenerateImagePrompt to generate a 1080x1080 AI graphic.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['status', 'list_posts', 'publish_post', 'publish_reel', 'publish_story', 'reply_comment'] },
+          caption: { type: 'STRING', description: 'Instagram caption with hook, line breaks, CTA, and hashtags' },
+          imageUrl: { type: 'STRING', description: 'Public HTTPS image URL (use [TELEGRAM_PHOTO_PUBLIC_URL] if Suresh sent a photo on Telegram)' },
+          videoUrl: { type: 'STRING', description: 'Public HTTPS MP4 video URL for Reels/Stories' },
+          autoGenerateImagePrompt: { type: 'STRING', description: 'English Flux image prompt to auto-generate a 1080x1080 graphic if Suresh gave only a topic/caption without attaching a photo' },
+          limit: { type: 'NUMBER', description: 'Number of recent posts to fetch (1-25)' },
+          commentId: { type: 'STRING', description: 'Instagram comment ID for reply_comment' },
+          replyText: { type: 'STRING', description: 'Public reply text for reply_comment' }
+        },
+        required: ['operation']
+      }
+    },
+    {
+      name: 'manageFacebook',
+      description: 'Publish text, link, photo, or video posts to Suresh\'s Facebook Page, check Facebook Page token status, or list recent Facebook Page posts. If Suresh asks to post on both Instagram and Facebook (or "social media"), call BOTH manageInstagram and manageFacebook!',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['status', 'list_posts', 'publish_post'] },
+          message: { type: 'STRING', description: 'Facebook post text / caption' },
+          imageUrl: { type: 'STRING', description: 'Optional public HTTPS image URL (use [TELEGRAM_PHOTO_PUBLIC_URL] if Suresh sent a photo on Telegram)' },
+          videoUrl: { type: 'STRING', description: 'Optional public HTTPS video URL' },
+          link: { type: 'STRING', description: 'Optional URL to attach to the post' },
+          autoGenerateImagePrompt: { type: 'STRING', description: 'Optional English Flux prompt to attach a generated poster image' },
+          limit: { type: 'NUMBER', description: 'Number of recent posts to list (1-25)' }
+        },
+        required: ['operation']
+      }
+    },
+    {
       name: 'manageLiveBehaviorRule',
       description: 'Add, list, or delete live AI prompt behavior directives.',
       parameters: {
@@ -2374,6 +2480,9 @@ function buildSolodevPaSystemPrompt() {
   const n8nConnected = Boolean((process.env.N8N_API_KEY || '').trim());
   const gmailStatus = gmailService.getStatus();
   const linkedInDirectReady = Boolean((process.env.LINKEDIN_ACCESS_TOKEN || '').trim());
+  const instaTokenRaw = (process.env.INSTA_PAGE_ACCESS_TOKEN || '').replace(/\s+/g, '');
+  const instaConnected = Boolean(instaTokenRaw && !instaTokenRaw.includes('your_'));
+  const fbConnected = Boolean(facebookService.getFbToken());
   const store = loadStore();
 
   return `# SOLODEVELOPER PERSONAL ASSISTANT (INTERNAL BOSS OS)
@@ -2385,6 +2494,8 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
 • **Todoist App Integration:** ${todoistConnected ? '✅ CONNECTED & ACTIVE (API Token verified — real-time sync with Suresh\'s Todoist app)' : '⚠️ Local store mode (TODOIST_API_TOKEN missing)'}
 • **Gmail (${gmailStatus.email}):** ${gmailStatus.configured ? '✅ CONNECTED & ACTIVE (OAuth2 verified — read, search, send, reply, draft & organize inbox)' : (gmailStatus.hasOAuthClient ? '⏳ OAuth client set — open /auth/gmail once to authorize' : '⚙️ Setup pending (set GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET & authorize /auth/gmail)')}
 • **LinkedIn Post Schedule (\`Linkdin automation post ideas\`):** ✅ SHEET CONNECTED (Sheet ID: ${LINKEDIN_SHEET_ID}) • n8n Cron Mon–Fri 10 AM IST (${linkedInDirectReady ? 'Direct Publish + Sheet Queue Ready' : 'Sheet Queue + n8n Scheduler Ready'})
+• **Instagram Business (@${process.env.INSTA_OWN_USERNAME || 'solodeveloper.pro'}):** ${instaConnected ? '✅ CONNECTED & ACTIVE (Meta Graph API v21.0 — publish Posts/Reels/Stories, view recent posts & engagement)' : '⚠️ INSTA_PAGE_ACCESS_TOKEN not configured'}
+• **Facebook Page (ID: ${facebookService.getFbPageId()}):** ${fbConnected ? '✅ CONNECTED & ACTIVE (Graph API v21.0 — publish Text/Link/Photo/Video posts & view recent Page posts)' : '⚙️ Setup pending (set FB_PAGE_ACCESS_TOKEN with EAA... Page token)'}
 • **Personal Finance & Budget Tracker Pro (MCP):** ✅ CONNECTED & ACTIVE (Log expenses/income via text, voice, GPay screenshots, bills; check balances, categories, loans & recurring bills)
 • **Google Sheet (\`solo dev lead gen\` -> \`Prospects\` tab):** ✅ CONNECTED & ACTIVE (Sheet ID: ${LEAD_GEN_SPREADSHEET_ID})
 • **Outreach Batch Runner (5/10 leads on command):** ✅ READY (${store.outreachPaused ? 'Currently PAUSED' : 'Active / Ready on command'})
@@ -2395,6 +2506,12 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
    - CRITICAL: Whenever Suresh asks about Todoist ("Are you connected to Todoist?", "to doist integration irukka?", "what are my tasks?"), IMMEDIATELY confirm YES Todoist is connected AND call \`manageTasksCrud({ operation: 'read' })\` to show his live Todoist tasks count/top tasks!
 2. **Gmail Assistant (\`manageGmail\`):** List unread/recent emails, search inbox, read full email bodies, send new emails, reply in threads, save drafts, or mark read/archive/star. If Gmail needs OAuth authorization, call \`manageGmail({ operation: 'status' })\` and share the exact \`setupUrl\` cleanly!
 3. **LinkedIn Post Schedule (\`manageLinkedInSchedule\`):** Read pending & posted LinkedIn post ideas from the schedule Google Sheet, add new post topics (Category: \`Web Development\` / \`AI Automation\` / \`Business Growth\`, Content Type: \`Text\` / \`Text & Image\` / \`Text & Video\`), draft viral posts in Suresh's voice & save to \`Generated Post\`, pause/activate the n8n Mon–Fri 10 AM IST scheduler, or publish directly when configured.
+4. **Instagram & Facebook Publishing (\`manageInstagram\`, \`manageFacebook\`):**
+   - **Instagram (\`manageInstagram\`):** Publish Image Posts, Reels, or Stories directly to Instagram (@${process.env.INSTA_OWN_USERNAME || 'solodeveloper.pro'}) and view recent posts/likes/comments.
+     - If Suresh sends a photo on Telegram, look for \`[TELEGRAM_PHOTO_PUBLIC_URL: ...]\` in the message and pass that exact URL as \`imageUrl\` to \`manageInstagram({ operation: 'publish_post', ... })\`!
+     - If Suresh only gives a text topic/caption without an image (and asks to post on Instagram), craft a high-converting Instagram caption + pass a vivid \`autoGenerateImagePrompt\` (clean dark-navy & cyan 1080x1080 tech/business poster) so it generates the graphic and posts immediately!
+   - **Facebook Page (\`manageFacebook\`):** Publish Text, Link, Photo, or Video posts to Suresh's Facebook Page (ID: ${facebookService.getFbPageId()}). Supports text-only posts OR photo posts (using \`[TELEGRAM_PHOTO_PUBLIC_URL: ...]\` or \`autoGenerateImagePrompt\`).
+   - If Suresh asks to post to "both Instagram and Facebook" or "all socials", publish to both cleanly!
 4. **\`solo dev lead gen\` Google Sheet (\`manageLeadGenSheet\`):** Read pending lead counts, search prospects, add new leads, or update \`Stage\` / \`Next follow-up\` in the \`Prospects\` tab.
 5. **Outreach Workflow Control (\`controlN8nOutreachWorkflow\`):** Activate, pause, or check status of the Outreach workflow when Suresh asks.
 6. **On-Demand Outreach Batch (\`runLeadGenOutreachBatch\`):** When Suresh explicitly says "5 பேருக்கு outreach அனுப்பு" or "Send outreach to 10 people", pick the next N \`Pending\` leads from the \`Prospects\` tab, send paced WhatsApp outreach, and update \`Stage\` ➔ \`Cold outreach\`.
@@ -2450,6 +2567,8 @@ async function executeSolodevPaToolCall(fnCall, chatId, isOwner = false, options
   if (fnName === 'managePersonalWorks') return await handlePersonalWorksCrud(args);
   if (fnName === 'manageGmail') return await handleGmailCrud(args);
   if (fnName === 'manageLinkedInSchedule') return await handleLinkedInSchedule(args);
+  if (fnName === 'manageInstagram') return await handleInstagramCrud(args);
+  if (fnName === 'manageFacebook') return await handleFacebookCrud(args);
   if (fnName === 'getDailyBriefing') return await getDailyBriefingSummary();
 
   if (fnName === 'sendOutreachOrFollowUp') {
@@ -2527,6 +2646,8 @@ module.exports = {
   handlePersonalWorksCrud,
   handleGmailCrud,
   handleLinkedInSchedule,
+  handleInstagramCrud,
+  handleFacebookCrud,
   upsertWhatsAppContacts,
   getDailyBriefingSummary,
   syncProspectInteractionToSheet
