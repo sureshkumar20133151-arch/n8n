@@ -1,6 +1,6 @@
 # Standalone WhatsApp AI Agent Switcher Website
 
-Completely separate frontend website containing **only the WhatsApp Business Agents** (Wholesale Oil, Restaurant Biryani, Builder Construction, Electrical & Plumbing, Agency Sales, Dhanam Internal Ops, Sri Meenakshi Traders) connected to your existing Render backend (`https://whatsapp-assistant-iqpi.onrender.com`).
+Completely separate frontend website containing **only the 6 client industry WhatsApp Agents** (Wholesale Oil, Restaurant Biryani, Builder Construction, Electrical & Plumbing, Dhanam Internal Ops, Sri Meenakshi Traders) connected to your existing Render backend (`https://whatsapp-assistant-iqpi.onrender.com`). Internal Agency & Personal Assistant modes are excluded from this public/Vercel site.
 
 ## 1. Change Brand Name / Website Title
 Edit `config.js` lines 9–17:

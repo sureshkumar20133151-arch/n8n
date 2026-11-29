@@ -7,7 +7,7 @@
  */
 window.SWITCHER_CONFIG = {
   // 1. Your Website Brand Name (Change this anytime!)
-  brandName: 'SoloDeveloper WhatsApp AI',
+  brandName: 'WhatsApp AI Agent Switcher',
   brandSubtitle: 'Live WhatsApp Multi-Agent Switcher & Control Deck',
   brandShortCode: 'WA',
 
@@ -17,7 +17,7 @@ window.SWITCHER_CONFIG = {
   // 3. WhatsApp Bot Number (used for "Test on WhatsApp" quick button)
   whatsappNumber: '919361599097',
 
-  // 4. WhatsApp Business Agents Only (Same Persona IDs as Render Backend)
+  // 4. Client Industry WhatsApp Agents Only (Same Persona IDs as Render Backend)
   agents: [
     {
       id: 'dhanam_internal',
@@ -46,13 +46,6 @@ window.SWITCHER_CONFIG = {
       category: 'MEP Contracting',
       name: 'Arasan Electrical & Plumbing',
       desc: 'Site Photo Vault (Roof Concrete & Wall Chasing) • 10-Laborers Dispatch • Group & DM'
-    },
-    {
-      id: 'dev',
-      icon: '💻',
-      category: 'IT & Automation Agency',
-      name: 'SoloDeveloper.pro Agency AI',
-      desc: 'Starter ₹9,999 • Pro ₹24,999 • Enterprise ₹49,999 • Sales Qualification & Demo OS'
     },
     {
       id: 'restaurant',
