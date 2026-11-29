@@ -744,20 +744,62 @@ function isRealBusinessWebsite(rawWebsite = '') {
 }
 
 function buildConstructionOutreachText(lead) {
-  const biz = lead.businessName;
+  const biz = lead.businessName || 'Team';
   const location = lead.city || 'Madurai';
   const website = (lead.website || '').trim();
   const hasWebsite = isRealBusinessWebsite(website);
 
   const revNum = parseInt(lead.reviews, 10);
-  const revText = !isNaN(revNum) && revNum > 0 ? ` (${lead.rating}★, ${revNum} ${revNum === 1 ? 'review' : 'reviews'})` : (lead.rating ? ` (${lead.rating}★)` : '');
-
-  // WhatsApp-Adapted "Old Friend" 3-Line Value-Delta Opener (tailored for With Website vs Without Website)
-  if (hasWebsite) {
-    return `Hi *${biz}*, Suresh here from *${location}* 👋\n\nSaw your website (${website})${revText}. Most builders we talk to in *${location}* already have a website, but still spend 2+ hrs/day manually tracking site bills, labor attendance, site photos & WhatsApp leads.\n\nQuick question: are your site ops & WhatsApp lead follow-ups automated with Tally/Sheets yet, or still manual right now?`;
+  const hasRating = Boolean(lead.rating && String(lead.rating).trim());
+  let mapsProof = '';
+  if (hasRating && !isNaN(revNum) && revNum > 0) {
+    mapsProof = ` — great to see your *${lead.rating}★ rating and ${revNum} ${revNum === 1 ? 'review' : 'reviews'}*`;
+  } else if (hasRating) {
+    mapsProof = ` — great to see your *${lead.rating}★ rating*`;
   }
 
-  return `Hi *${biz}*, Suresh here from *${location}* 👋\n\nNoticed your Google Maps profile${revText} doesn't have a dedicated website linked yet. We help *${location}* builders launch a high-trust project website + automate site bills, labor attendance, photo vault & 24/7 WhatsApp inquiries (one-time setup, zero headache).\n\nQuick check: are you managing new construction enquiries & site follow-ups manually on phone/WhatsApp right now?`;
+  if (hasWebsite) {
+    return (
+      `Hi ${biz} 👋\n\n` +
+      `I’m *Suresh Kumar*, Full-Stack Developer & AI-Automation Expert from ${location} (SoloDeveloper.pro).\n` +
+      `I came across *${biz}* on Google Maps${mapsProof}, and your website (${website}) looks solid!\n\n` +
+      `Your website and Google Maps are already helping clients find you — the only gap is what happens when leads message or call while you’re busy on-site:\n\n` +
+      `⚡ *Delayed replies on WhatsApp* – Leads find your business online and message you, and if replies take hours, they move on.\n` +
+      `⚡ *Manual quotes & follow-ups* – Spending hours every day answering the same client questions.\n` +
+      `⚡ *Scattered site tracking* – Labor attendance, materials, and project photos lost across chats and spreadsheets.\n` +
+      `⚡ *Tool-switching headaches* – Hesitating to adopt automation because you don’t want to replace your existing Excel or accounting software.\n\n` +
+      `*How SoloDeveloper multiplies the results from your website:*\n\n` +
+      `• *24/7 AI Lead & Inquiry Assistant* – Turns your website & Google Maps traffic into booked clients with instant WhatsApp replies, quotes, and qualification 24/7.\n` +
+      `• *Site & Office Ops on WhatsApp* – Manage site bills, labor attendance, and materials right inside WhatsApp, cutting daily admin time by ~30%.\n` +
+      `• *Works With Your Existing Software* – Already using Excel, Tally, or other software? *No need to change anything* — just adopt AI right on top of the tools you already use.\n` +
+      `• *On-Site Photo Vault* – Upload field photos directly and share organized progress updates with clients anytime.\n\n` +
+      `💬 *Have questions or want a quick demo?*\n` +
+      `Just chat right here — *Suresh’s AI WhatsApp Assistant* will reply immediately inside WhatsApp to clear all your doubts, or reply *YES* to book a quick 15-minute call.\n\n` +
+      `Thanks & talk soon!\n` +
+      `– *Suresh Kumar*, SoloDeveloper.pro`
+    );
+  }
+
+  return (
+    `Hi ${biz} 👋\n\n` +
+    `I’m *Suresh Kumar*, Full-Stack Developer & AI-Automation Expert from ${location} (SoloDeveloper.pro).\n` +
+    `I came across *${biz}* on Google Maps${mapsProof}! I noticed you don’t have a website yet, while most builders today try to manage their site & office workflow manually on WhatsApp.\n\n` +
+    `From working with construction firms, I see the same bottlenecks slowing down growth:\n\n` +
+    `⚡ *No website = lost trust* – Clients check online before calling; without a professional digital presence, good leads go to competitors.\n` +
+    `⚡ *Manual quotes & follow-ups* – Spending hours every day answering the same client questions.\n` +
+    `⚡ *Scattered site tracking* – Labor attendance, materials, and project photos lost across chats and spreadsheets.\n` +
+    `⚡ *Tool-switching headaches* – Hesitating to adopt automation because you don’t want to replace your existing Excel or accounting software.\n\n` +
+    `*How SoloDeveloper turns this into growth for ${biz}:*\n\n` +
+    `• *Custom High-Trust Website (Done For You)* – Acts as your 24/7 digital visiting card to showcase your work, build instant credibility, and convert more Google Maps visitors into clients. Zero design or tech knowledge needed — I build everything for you.\n` +
+    `• *24/7 AI Lead & Inquiry Assistant* – Instantly replies to client inquiries on WhatsApp, shares quotes, qualifies budgets, and books site visits while you’re on-site.\n` +
+    `• *Site & Office Ops on WhatsApp* – Manage site bills, labor attendance, and materials right inside WhatsApp, cutting daily admin time by ~30%.\n` +
+    `• *Works With Your Existing Software* – Already using Excel, Tally, or other software? *No need to change anything* — just adopt AI right on top of the tools you already use.\n` +
+    `• *On-Site Photo Vault* – Upload field photos directly and share organized progress updates with clients anytime.\n\n` +
+    `💬 *Have questions or want a quick demo?*\n` +
+    `Just chat right here — *Suresh’s AI WhatsApp Assistant* will reply immediately inside WhatsApp to clear all your doubts, or reply *YES* to book a quick 15-minute call.\n\n` +
+    `Thanks & talk soon!\n` +
+    `– *Suresh Kumar*, SoloDeveloper.pro`
+  );
 }
 
 async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
