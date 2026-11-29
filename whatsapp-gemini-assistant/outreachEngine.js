@@ -122,21 +122,18 @@ function generateOutreachScript(prospect = {}) {
   const indKey = resolveIndustryKey(prospect.industry || prospect.businessName || '');
   const magnet = INDUSTRY_LEAD_MAGNETS[indKey] || INDUSTRY_LEAD_MAGNETS.construction;
 
-  const englishHook = `Hi ${owner},
+  // WhatsApp-Adapted "Old Friend Open" + "I do X through Y to get Z" (3 short lines, zero spam links)
+  const englishHook = `Hi ${owner}, quick question about *${company}* —
 
-We don't just build websites — we help ${magnet.targetAudience} operate and automate their entire business workflow using AI right inside WhatsApp.
+We help ${magnet.targetAudience} stop ${magnet.painPoint} using WhatsApp AI synced with your Tally/Sheets (done-for-you setup, zero manual effort).
 
-Whether it's connecting WhatsApp to your existing tools (Tally, Zoho, Excel/Sheets, Billing), uploading & retrieving site/work photos on-demand, or handling ${magnet.painPoint} 24/7 — we automate it end-to-end.
+Quick check: are you handling daily inquiries & follow-ups manually right now, or already automated?`;
 
-Mind if I share a quick breakdown of how our "${magnet.leadMagnet}" works for ${company}?`;
+  const tamilHook = `வணக்கம் ${owner}! *${company}* பற்றி ஒரு சின்ன கேள்வி —
 
-  const tamilHook = `வணக்கம் ${owner}!
+நாங்கள் ${magnet.targetAudience}-க்கு ${magnet.painPoint} பிரச்சினையை WhatsApp AI + Tally/Sheets மூலம் 24/7 automate செய்து தருகிறோம் (நீங்கள் கஷ்டப்படத் தேவையில்லை, நாங்களே setup பண்ணுவோம்).
 
-நாங்கள் வெறும் Website மட்டும் செய்து தருவதில்லை — உங்கள் Business-ன் முழு Workflow-ஐயும் AI & WhatsApp மூலம் Automate செய்து இயக்க உதவுகிறோம்.
-
-நீங்கள் ஏற்கனவே பயன்படுத்தும் Tally, Excel/Sheets, Billing போன்ற Software-களை WhatsApp AI Agent உடன் கனெக்ட் செய்வது, Site/Work Photos-ஐ WhatsApp-லேயே Upload செய்து தேவையானபோது எடுப்பது, மற்றும் ${magnet.painPoint} போன்ற சவால்களை 24/7 தீர்ப்பது என அனைத்தையும் Automate செய்கிறோம்.
-
-"${magnet.leadMagnet}" உங்கள் ${company}-க்கு எப்படி உதவும் என்ற சின்ன Breakdown-ஐ அனுப்பலாமா?`;
+இப்போ உங்கள் daily enquiries & follow-ups எல்லாமே manual-ஆ பாக்குறீங்களா, இல்ல automate பண்ணியிருக்கீங்களா?`;
 
   return {
     industryKey: indKey,
@@ -183,17 +180,21 @@ Which tools or software do you currently use to manage daily work (e.g., Tally, 
 function formatOutreachEnginePrompt() {
   return `
 ==================================================
-OUTREACH & LEAD GENERATION REPLY-HANDLING PLAYBOOK
+OUTREACH & LEAD GENERATION CHAT PLAYBOOK (WHATSAPP-ADAPTED SALES SYSTEM)
 ==================================================
-When a prospect replies to an outbound outreach message (e.g. "Yes", "Sure", "Send it", "What is this?", "How does it work?"):
-1. ACKNOWLEDGE & DELIVER:
-   Deliver the specific Lead Magnet / Workflow Automation breakdown for their industry concisely. Highlight that we don't just build websites — we automate their entire business workflow inside WhatsApp by connecting to their existing software (Tally, Zoho, Excel/Sheets, Billing) and supporting photo upload/retrieval.
-2. FINANCIAL & TIME IMPACT ANCHOR:
-   State the revenue/time leakage in their industry (e.g. "Missing just 1 villa inquiry is a ₹30 Lakh revenue leak" or saving 10+ hours/week of manual entry).
-3. ASK 1 SHARP QUALIFICATION QUESTION:
-   Never interrogate. Ask ONLY ONE question to diagnose their current tools or channel (e.g. "Which tools do you currently use for billing/tracking — Tally, Excel, or WhatsApp/notebooks?").
+When a cold prospect replies to our WhatsApp outreach (e.g. "Yes", "Manual", "Who is this?", "Send details", "Price?", "Not interested"):
+1. CUSHION FIRST + VALUE DELTA (<5 MIN CHAT RULE):
+   Never sound defensive or drop a giant brochure wall. Match their language (Tamil/Tanglish/English) in 2–4 crisp lines. If skeptical ("What is this?" / "Expensive"), use a Cushion Phrase first ("Totally understand / முழுமையாகப் புரிந்துகொள்கிறேன் சார்"), then frame Value Delta: Done-For-You WhatsApp AI connected to Tally/Sheets/Photo Vault saves ₹15,000+/mo in manual staff effort with zero compulsory monthly fees.
+2. WALK THE 3 GATES ON WHATSAPP (MAX 1 QUESTION PER REPLY):
+   - Need Gate: Ask 1 sharp question about their daily bottleneck (manual inquiries, Tally/bills, or site follow-ups).
+   - Decision Maker & Timeline Gate: Understand if they run operations and want this live now (Hot) or later (Nurture).
+   - Budget Allocation Gate: Recommend the right fit (Starter ₹9,999 / Pro ₹24,999 / Enterprise ₹49,999) ONLY with proof (/demo QR sandbox + abc-builders-madurai.vercel.app).
+3. CHAT CLOSING (ASSUMPTION / 1-TO-10 CHECK / REFERRAL FALLBACK):
+   - Once diagnosed, offer a concrete choice: try the 60-second QR Demo Sandbox or pick "Thursday / Friday" for a 10-min walkthrough.
+   - If hesitant: ask gently "On 1–10 where are you right now, and what one detail would make it a 10?"
+   - If not needed right now: politely ask for follow-up permission next month OR a referral in their network, then respect their answer.
 4. TRANSITION TO CRM PIPELINE:
-   Once they share their situation, trigger saveLeadDetails tool to automatically move them into the CRM pipeline at stage "4. INTERESTED REPLY" or "5. QUALIFIED" so Suresh can review them in the Daily AI Sales Manager Briefing!`;
+   Invoke saveLeadDetails once business details are shared so Suresh sees Hot vs Nurture leads in Daily Briefing.`;
 }
 
 /**
@@ -211,48 +212,52 @@ function generateFollowUpMessage(prospect = {}, day = 1) {
 
   const stages = {
     1: {
-      stageName: 'Day 1 - Workflow Automation & Software Sync Value',
-      english: `Hi ${owner}, Suresh here from SoloDeveloper.pro.
+      stageName: 'Day 1 - Value Delta & Zero-Effort Sync',
+      english: `Hi ${owner}, Suresh here from Madurai (following up on *${company}*).
 
-Just following up on my earlier message for *${company}*. Most ${magnet.targetAudience} think we only build websites — actually, we connect *WhatsApp AI directly to your existing software* (Tally, Zoho, Excel/Sheets, Billing) so your team can run billing, expenses, and ${magnet.painPoint} right from WhatsApp.
+Instead of hiring extra office staff (₹15,000+/mo), our clients run billing, ${magnet.painPoint}, and 24/7 customer replies straight from WhatsApp + Tally/Sheets — one-time setup, zero headache.
 
-Would you like to see a 2-minute real example of how it works?`,
-      tamil: `வணக்கம் ${owner}, SoloDeveloper.pro-லிருந்து சுரேஷ் பேசுகிறேன்.
+Want me to send a 60-second live example you can test on your own phone?`,
+      tamil: `வணக்கம் ${owner}, மதுரையிலிருந்து சுரேஷ் (*${company}* பற்றி சின்ன follow-up).
 
-*${company}*-க்காக அனுப்பிய மெசேஜின் தொடர்ச்சியாக இது. நாங்கள் வெறும் Website மட்டுமல்ல — நீங்கள் ஏற்கனவே பயன்படுத்தும் *Tally, Zoho, Excel/Sheets, Billing* போன்ற Software-களை WhatsApp AI உடன் கனெக்ட் செய்து, உங்கள் தினசரி வேலைகளை WhatsApp-லேயே Automate செய்கிறோம்.
+மாசம் ₹15,000+ staff salary செலவு இல்லாமல், WhatsApp + Tally/Sheets மூலமாகவே customer replies & daily work-ஐ 24/7 automate பண்ண முடியும் — one-time setup, நாங்களே முழுசா பண்ணித் தருவோம்.
 
-இதன் 2-Minute Live Example-ஐ அனுப்பலாமா?`
+உங்கள் போன்லயே 60 வினாடியில் test பண்ணிப் பார்க்கிற live demo அனுப்பலாமா?`
     },
     3: {
-      stageName: 'Day 3 - AI Photo Vault & On-Demand Retrieval Proof',
-      english: `Hi ${owner}, quick follow-up for *${company}*!
+      stageName: 'Day 3 - Two-Choice Demo Close',
+      english: `Hi ${owner}, quick check-in for *${company}*!
 
-One feature our clients love most is the *WhatsApp AI Photo Vault* — your team simply sends site/work photos, bills, or receipts on WhatsApp, AI auto-organizes them, and anyone authorized can retrieve any photo in seconds on-demand. Combined with 24/7 customer qualification, it saves 10+ hours every week.
+Which would help you more right now:
+1) Testing our live WhatsApp AI bot directly on your phone (2 mins), or
+2) Seeing our live client website & automation sample first?
 
-Do you have 10 minutes this week for a quick live screen-share demo?`,
-      tamil: `வணக்கம் ${owner}! *${company}*-க்காக ஒரு சின்ன Follow-up.
+Just reply 1 or 2!`,
+      tamil: `வணக்கம் ${owner}, *${company}*-க்காக ஒரு சின்ன கேள்வி!
 
-நம் கிளையன்ட்கள் அதிகம் விரும்பும் வசதி *WhatsApp AI Photo Vault* — உங்கள் டீம் Site/Work Photos அல்லது Bills-ஐ WhatsApp-ல் போட்டாலே AI அதைப் பிரித்து சேமித்துவிடும்; எப்போது வேண்டுமானாலும் 2 நொடியில் அந்த போட்டோவைத் திரும்ப எடுக்கலாம். கூடவே 24/7 AI Customer Reply-உம் கிடைக்கும்.
+இப்போ உங்களுக்கு எது முதல்ல பாக்க வசதியா இருக்கும்:
+1) உங்க போன்லயே Live WhatsApp AI Bot-ஐ 2 நிமிஷம் test பண்ணிப் பாக்குறதா,
+2) இல்ல நாங்க பண்ணியிருக்கிற live client website & automation sample-ஐ பாக்குறதா?
 
-இந்த வாரம் 10 நிமிடம் Live Demo பார்க்கலாமா?`
+1 அல்லது 2-னு மட்டும் reply பண்ணுங்க!`
     },
     7: {
-      stageName: 'Day 7 - Priority Pilot Slot & ROI',
-      english: `Hi ${owner}, Suresh here. We onboard only 2 custom AI workflow systems at a time so every client's Tally/Sheets/WhatsApp setup runs with 100% accuracy.
+      stageName: 'Day 7 - Permission Follow-Up & Referral Goal',
+      english: `Hi ${owner}, looks like you're super busy with *${company}* this week!
 
-If you'd like to automate *${company}*'s daily operations and eliminate manual follow-ups before your next busy cycle, just reply *"DEMO"* and I'll share 2 quick time slots!`,
-      tamil: `வணக்கம் ${owner}, சுரேஷ் பேசுகிறேன். ஒவ்வொரு பிசினஸின் Tally/Sheets/WhatsApp Automation-உம் 100% துல்லியமாக இருக்க, ஒரு நேரத்தில் 2 கிளையன்ட்களுக்கு மட்டுமே Custom System அமைத்துத் தருகிறோம்.
+No pressure at all — should I check back with you next month about automating WhatsApp/Tally, or do you happen to know another business owner who'd benefit from 24/7 AI lead handling?`,
+      tamil: `வணக்கம் ${owner}, இந்த வாரம் *${company}* வேலைகளில் பிஸியா இருப்பீங்கன்னு புரியுது!
 
-*${company}*-ன் தினசரி வேலைகளை Automate செய்ய விருப்பம் இருந்தால் *"DEMO"* என்று reply செய்யுங்கள் — 2 நேரங்களை அனுப்புகிறேன்!`
+எந்த அவசரமும் இல்லை — அடுத்த மாதம் மறுபடி message பண்ணலாமா, இல்ல உங்க நண்பர்கள் business-ல யாருக்காவது WhatsApp AI automation தேவை இருக்கா?`
     },
     14: {
-      stageName: 'Day 14 - Polite Closing / Breakup',
-      english: `Hi ${owner}, I know you're busy running *${company}*, so I won't crowd your WhatsApp further.
+      stageName: 'Day 14 - Polite Breakup / Open Door',
+      english: `Hi ${owner}, closing my follow-ups here so I don't crowd your WhatsApp!
 
-Whenever you're ready to connect your existing tools (Tally, Excel, Billing, Photo Vault) into one 24/7 WhatsApp AI system, just message me here or at https://wa.me/919361599097. Wishing ${company} great growth!`,
-      tamil: `வணக்கம் ${owner}, *${company}* வேலைகளில் பிஸியாக இருப்பீர்கள் எனப் புரிகிறது, அதனால் இனி அடிக்கடி மெசேஜ் அனுப்பி தொந்தரவு செய்ய மாட்டேன்.
+Whenever *${company}* is ready for zero-effort WhatsApp AI + Tally/Website automation (with zero compulsory monthly fees), just drop a "Hi" anytime. Wishing you great growth!`,
+      tamil: `வணக்கம் ${owner}, இனி அடிக்கடி message அனுப்பி தொந்தரவு செய்ய மாட்டேன்.
 
-எப்போது உங்கள் Tally, Excel, Billing மற்றும் Photo Vault வேலைகளை WhatsApp AI மூலம் Automate செய்ய நினைக்கிறீர்களோ, அப்போது ஒரு மெசேஜ் செய்யுங்கள் (https://wa.me/919361599097). நன்றி!`
+எப்போ *${company}*-க்கு WhatsApp AI + Tally/Website automation தேவைப்படுதோ (compulsory monthly fee இல்லாமல்), அப்போது ஒரு "Hi" மட்டும் அனுப்புங்க. நன்றி!`
     }
   };
 
