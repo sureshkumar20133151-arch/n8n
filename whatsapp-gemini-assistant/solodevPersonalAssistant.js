@@ -484,10 +484,14 @@ async function readGoogleSheet(spreadsheetId, tabName, friendlyLabel = 'Google S
 async function updateSheetRowByNumber(spreadsheetId, tabName, rowNumber, headers, updates = {}) {
   const token = await googleDriveService.getAccessToken();
   const dataUpdates = [];
+  const lowerHeaders = headers.map(h => h.trim().toLowerCase());
 
   for (const [colName, val] of Object.entries(updates)) {
     const targetCol = colName.trim().toLowerCase();
-    const colIdx = headers.findIndex(h => h.trim().toLowerCase() === targetCol);
+    let colIdx = lowerHeaders.findIndex(h => h === targetCol);
+    if (colIdx === -1) {
+      colIdx = lowerHeaders.findIndex(h => h.startsWith(targetCol));
+    }
     if (colIdx !== -1 && val !== undefined) {
       const colLetter = colIndexToLetter(colIdx);
       dataUpdates.push({
@@ -623,6 +627,124 @@ async function handleLeadGenSheet(args = {}) {
   }
 
   return { success: false, error: `Unsupported sheet operation: ${op}` };
+}
+
+// Cached Prospects lookup + AI-driven CRM column sync on customer WhatsApp replies
+let _prospectsCache = { ts: 0, headers: [], leads: [] };
+
+const PROSPECT_DROPDOWNS = {
+  Stage: ['Pending', 'Cold outreach', 'Follow up 1', 'Follow up 2', 'Follow up 3', 'Call booked', 'Rejected', 'Maybe later'],
+  TicketSize: ['Low', 'Mid', 'High'],
+  DealValue: ['10-20k', '20-30k', '30-50k'],
+  Need: ['Website', 'Ai automation for Buissnes', 'Whatsapp agent']
+};
+
+function matchDropdownEnum(rawVal, allowedList) {
+  if (!rawVal || typeof rawVal !== 'string') return null;
+  const cleaned = rawVal.trim().toLowerCase();
+  if (!cleaned) return null;
+  return allowedList.find(opt => opt.toLowerCase() === cleaned) || null;
+}
+
+async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altDigits = '', userMessage = '', aiReply = '' } = {}) {
+  try {
+    const candidates = [phone, remoteJid, altDigits]
+      .map(v => (v || '').toString().replace(/\D/g, '').slice(-10))
+      .filter(d => d.length === 10);
+    if (candidates.length === 0) return { skipped: true, reason: 'no_phone' };
+
+    const now = Date.now();
+    if (!_prospectsCache.leads.length || now - _prospectsCache.ts > 60000) {
+      const sheetRes = await readProspectsSheet();
+      if (!sheetRes.success) return { skipped: true, reason: sheetRes.error };
+      _prospectsCache = { ts: now, headers: sheetRes.headers, leads: sheetRes.leads };
+    }
+
+    const match = _prospectsCache.leads.find(l => {
+      const p = (l['Phone'] || '').replace(/\D/g, '').slice(-10);
+      return p.length === 10 && candidates.includes(p);
+    });
+    if (!match) return { skipped: true, reason: 'not_a_prospect' };
+
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) return { skipped: true, reason: 'no_gemini_key' };
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+    const existingTicket = match['Ticket size'] || match['Ticket size (Low/Mid/High)'] || Object.entries(match).find(([k]) => k.toLowerCase().startsWith('ticket size'))?.[1] || '';
+
+    const extractionPrompt =
+      `You are updating a CRM Google Sheet row after a WhatsApp conversation with a construction/business prospect.\n` +
+      `Today's date: ${todayStr}\n` +
+      `Business: ${match['Business'] || ''}\n` +
+      `Existing row values:\n` +
+      `- Stage: ${match['Stage'] || ''}\n` +
+      `- pain point: ${match['pain point'] || ''}\n` +
+      `- Ticket size: ${existingTicket}\n` +
+      `- Deal value: ${match['Deal value'] || ''}\n` +
+      `- Need: ${match['Need'] || ''}\n` +
+      `- Objection Reason: ${match['Objection Reason'] || ''}\n` +
+      `- Next follow-up: ${match['Next follow-up'] || ''}\n\n` +
+      `Latest customer message: """${(userMessage || '').slice(0, 1200)}"""\n` +
+      `AI assistant reply: """${(aiReply || '').slice(0, 1200)}"""\n\n` +
+      `Return ONLY valid JSON with keys (use null if unknown or unchanged):\n` +
+      `{\n` +
+      `  "stage": one of ${JSON.stringify(PROSPECT_DROPDOWNS.Stage)} or null (if they booked a call/demo -> "Call booked"; if they declined -> "Rejected"; if busy/later -> "Maybe later"; if engaged after Cold outreach -> "Follow up 1"),\n` +
+      `  "painPoint": concise 3-10 word summary of customer's pain point or null,\n` +
+      `  "ticketSize": one of ${JSON.stringify(PROSPECT_DROPDOWNS.TicketSize)} or null,\n` +
+      `  "dealValue": one of ${JSON.stringify(PROSPECT_DROPDOWNS.DealValue)} or null,\n` +
+      `  "need": one of ${JSON.stringify(PROSPECT_DROPDOWNS.Need)} or null,\n` +
+      `  "objectionReason": concise reason if hesitant/rejected or null,\n` +
+      `  "nextFollowUp": "YYYY-MM-DD" date for next follow-up (or null)\n` +
+      `}`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const gemRes = await httpJsonRequest(url, { method: 'POST' }, {
+      contents: [{ role: 'user', parts: [{ text: extractionPrompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+    });
+
+    const rawText = gemRes?.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (!rawText) return { skipped: true, reason: 'empty_gemini_response' };
+
+    const parsed = JSON.parse(rawText);
+    const updates = {};
+
+    const validStage = matchDropdownEnum(parsed.stage, PROSPECT_DROPDOWNS.Stage);
+    if (validStage && validStage !== match['Stage']) updates['Stage'] = validStage;
+
+    const validTicket = matchDropdownEnum(parsed.ticketSize, PROSPECT_DROPDOWNS.TicketSize);
+    if (validTicket) updates['Ticket size'] = validTicket;
+
+    const validDeal = matchDropdownEnum(parsed.dealValue, PROSPECT_DROPDOWNS.DealValue);
+    if (validDeal) updates['Deal value'] = validDeal;
+
+    const validNeed = matchDropdownEnum(parsed.need, PROSPECT_DROPDOWNS.Need);
+    if (validNeed) updates['Need'] = validNeed;
+
+    if (parsed.painPoint && typeof parsed.painPoint === 'string' && parsed.painPoint.trim()) {
+      updates['pain point'] = parsed.painPoint.trim().slice(0, 120);
+    }
+    if (parsed.objectionReason && typeof parsed.objectionReason === 'string' && parsed.objectionReason.trim()) {
+      updates['Objection Reason'] = parsed.objectionReason.trim().slice(0, 120);
+    }
+    if (parsed.nextFollowUp && /^\d{4}-\d{2}-\d{2}$/.test(parsed.nextFollowUp.trim())) {
+      updates['Next follow-up'] = parsed.nextFollowUp.trim();
+    }
+    if (!match['Channel']) updates['Channel'] = 'WhatsApp';
+
+    if (Object.keys(updates).length === 0) return { skipped: true, reason: 'no_changes' };
+
+    const upRes = await updateProspectRowByNumber(match._rowNumber, _prospectsCache.headers, updates);
+    if (upRes.success) {
+      Object.assign(match, updates);
+      console.log(`📊 [Prospect CRM Sync] Updated row ${match._rowNumber} (${match['Business']}):`, updates);
+    }
+    return { success: upRes.success, business: match['Business'], row: match._rowNumber, updates };
+  } catch (err) {
+    console.warn(`⚠️ [Prospect CRM Sync] Non-fatal error: ${err.message}`);
+    return { success: false, error: err.message };
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -936,8 +1058,9 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
           if (sendRes?.success) {
             await updateProspectRowByNumber(lead.rowNumber, headers, {
               Stage: 'Cold outreach',
-              'Channel used': 'WhatsApp',
+              Channel: 'WhatsApp',
               'Contacted Date': todayStr,
+              Need: lead.hasWebsite ? 'Whatsapp agent' : 'Website',
               'Next follow-up': nextFollowUpStr
             }).catch(() => {});
             sentList.push({ label: `${lead.businessName} (${lead.hasWebsite ? 'With Website' : 'No Website'} • +${lead.phone})`, msg });
@@ -946,7 +1069,7 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
             if (sendRes?.notOnWhatsApp) {
               await updateProspectRowByNumber(lead.rowNumber, headers, {
                 Stage: 'No WhatsApp',
-                'Channel used': 'WhatsApp Check',
+                Channel: 'WhatsApp Check',
                 'Contacted Date': todayStr
               }).catch(() => {});
             }
@@ -2391,5 +2514,6 @@ module.exports = {
   handleGmailCrud,
   handleLinkedInSchedule,
   upsertWhatsAppContacts,
-  getDailyBriefingSummary
+  getDailyBriefingSummary,
+  syncProspectInteractionToSheet
 };

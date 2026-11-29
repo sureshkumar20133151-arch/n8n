@@ -755,6 +755,17 @@ async function connectToWhatsApp() {
             await sendBotMessage(sock, replyJid, { text: reply }, quoteOption);
             console.log(`✅ [Gemini] Reply sent to ${senderName} (${replyJid})!\n`);
 
+            // Auto-sync prospect CRM columns in Google Sheet (`solo dev lead gen` -> `Prospects`) on customer replies
+            if (!isOwner) {
+              solodevPa.syncProspectInteractionToSheet({
+                phone: replyJid,
+                remoteJid,
+                altDigits,
+                userMessage: effectivePrompt,
+                aiReply: reply
+              }).catch(() => {});
+            }
+
             // If an on-demand site photo or bill was requested and queued, dispatch the image file directly to WhatsApp!
             try {
               const { getQueuedImage } = require('./plumbingElectricalPersona');
