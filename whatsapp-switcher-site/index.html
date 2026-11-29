@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp AI Agent Switcher</title>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0f1624;
+      --surface-2: #151f33;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(16, 185, 129, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --wa: #10b981;
+      --wa-glow: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.11), transparent 42%),
+        radial-gradient(circle at 88% 10%, rgba(59, 130, 246, 0.08), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 18px 56px;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1rem; color: #fff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.3px; }
+    .brand p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 13px; border-radius: 9999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 0.8rem; font-weight: 600; color: var(--text);
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wa); box-shadow: 0 0 8px var(--wa); }
+    .dot.amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); transition: 0.16s ease;
+    }
+    .btn:hover { border-color: rgba(255, 255, 255, 0.28); transform: translateY(-1px); }
+    .btn-wa { background: var(--wa); color: #052e16; border-color: var(--wa); }
+    .btn-wa:hover { background: #34d399; border-color: #34d399; }
+
+    /* Control Strip */
+    .status-strip {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 20px; margin-bottom: 22px;
+    }
+    .active-summary small { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .active-summary strong { font-size: 1.08rem; color: #34d399; }
+
+    .toggle-wrap { display: flex; align-items: center; gap: 12px; }
+    .switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #334155; border-radius: 999px; transition: 0.25s;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background: #fff; border-radius: 50%; transition: 0.25s;
+    }
+    input:checked + .slider { background: var(--wa); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    /* QR Panel (visible only if WhatsApp disconnects) */
+    .qr-panel {
+      display: none;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+    .qr-panel h3 { font-size: 1rem; margin-bottom: 6px; }
+    .qr-panel p { font-size: 0.83rem; color: var(--muted); margin-bottom: 14px; }
+    .qr-frame { display: inline-block; background: #fff; padding: 10px; border-radius: 12px; margin-bottom: 12px; }
+    .qr-frame img { width: 200px; height: 200px; display: block; }
+
+    /* Agents Grid */
+    .section-title {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .section-title h2 { font-size: 1rem; font-weight: 700; color: #e2e8f0; }
+    .section-title span { font-size: 0.78rem; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: 0.18s ease;
+      cursor: pointer;
+    }
+    .card:hover { border-color: rgba(255, 255, 255, 0.24); transform: translateY(-2px); }
+    .card.active {
+      border-color: var(--wa);
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.13), var(--surface) 60%);
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.14);
+    }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .icon-box {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; flex-shrink: 0;
+    }
+    .cat-tag {
+      font-size: 0.7rem; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); color: var(--muted);
+    }
+    .card.active .cat-tag { background: var(--wa-glow); color: #34d399; }
+
+    .card h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 5px; }
+    .card p { font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+
+    .card-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .status-pill { color: var(--muted); }
+    .card.active .status-pill { color: #34d399; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 999;
+      background: #0f172a; border: 1px solid var(--wa); color: #f8fafc;
+      padding: 12px 16px; border-radius: 12px; font-size: 0.85rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" id="brand-logo">WA</div>
+        <div>
+          <h1 id="brand-title">WhatsApp AI Agent Switcher</h1>
+          <p id="brand-subtitle">Live WhatsApp Multi-Agent Switcher &amp; Control Deck</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="pill">
+          <span class="dot amber" id="wa-dot"></span>
+          <span id="wa-status-text">Checking WhatsApp...</span>
+        </div>
+        <a class="btn" id="btn-demo-sandbox" href="#" target="_blank" rel="noopener">📱 Client QR Sandbox</a>
+        <a class="btn btn-wa" id="btn-open-wa" href="#" target="_blank" rel="noopener">💬 Test on WhatsApp</a>
+      </div>
+    </header>
+
+    <section class="status-strip">
+      <div class="active-summary">
+        <small>Active WhatsApp Agent</small>
+        <strong id="active-agent-name">Loading...</strong>
+      </div>
+
+      <div class="toggle-wrap">
+        <span id="wa-toggle-label" style="font-size:0.85rem;font-weight:700;color:#34d399;">WhatsApp AI ON</span>
+        <label class="switch" title="Pause or Resume WhatsApp AI replies">
+          <input type="checkbox" id="toggle-wa-ai" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="qr-panel" id="qr-panel">
+      <h3>WhatsApp Bot Requires QR Scan</h3>
+      <p>Open WhatsApp on your phone ➔ Linked Devices ➔ Link a Device</p>
+      <div class="qr-frame" id="qr-frame" style="display:none;">
+        <img id="qr-img" alt="WhatsApp Login QR" />
+      </div>
+      <div id="qr-loading" style="font-size:0.83rem;color:#94a3b8;margin-bottom:12px;">Generating QR code from Render server...</div>
+      <div>
+        <button class="btn" onclick="resetWhatsAppQr()">🔄 Generate Fresh QR</button>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <h2>WhatsApp Business Agents</h2>
+      <span>Click any card to switch the live WhatsApp bot immediately</span>
+    </div>
+
+    <main class="grid" id="agents-grid"></main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CFG = window.SWITCHER_CONFIG || {};
+    const API_BASE = (CFG.apiBase || 'https://whatsapp-assistant-iqpi.onrender.com').replace(/\/+$/, '');
+    const AGENTS = Array.isArray(CFG.agents) ? CFG.agents : [];
+
+    let state = {
+      activeMode: 'builder',
+      whatsappEnabled: true
+    };
+
+    // Apply brand settings from config.js
+    document.title = CFG.brandName || 'WhatsApp AI Agent Switcher';
+    document.getElementById('brand-title').innerText = CFG.brandName || 'WhatsApp AI Agent Switcher';
+    document.getElementById('brand-subtitle').innerText = CFG.brandSubtitle || 'Live WhatsApp Multi-Agent Switcher';
+    document.getElementById('brand-logo').innerText = CFG.brandShortCode || 'WA';
+    document.getElementById('btn-demo-sandbox').href = `${API_BASE}/demo`;
+    document.getElementById('btn-open-wa').href = `https://wa.me/${(CFG.whatsappNumber || '919361599097').replace(/\D/g, '')}`;
+
+    function showToast(htmlMsg) {
+      const el = document.getElementById('toast');
+      el.innerHTML = htmlMsg;
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function getAgentName(id) {
+      const found = AGENTS.find(a => a.id === id);
+      return found ? `${found.icon} ${found.name}` : id;
+    }
+
+    function render() {
+      document.getElementById('active-agent-name').innerText = getAgentName(state.activeMode);
+      const toggleEl = document.getElementById('toggle-wa-ai');
+      const labelEl = document.getElementById('wa-toggle-label');
+      toggleEl.checked = state.whatsappEnabled;
+      labelEl.innerText = state.whatsappEnabled ? 'WhatsApp AI ON' : 'WhatsApp AI PAUSED';
+      labelEl.style.color = state.whatsappEnabled ? '#34d399' : '#f87171';
+
+      const html = AGENTS.map(agent => {
+        const isActive = agent.id === state.activeMode;
+        return `
+          <article class="card ${isActive ? 'active' : ''}" onclick="switchAgent('${agent.id}')">
+            <div>
+              <div class="card-top">
+                <div class="icon-box">${agent.icon}</div>
+                <span class="cat-tag">${agent.category || 'WhatsApp Agent'}</span>
+              </div>
+              <h3 style="margin-top:12px;">${agent.name}</h3>
+              <p>${agent.desc}</p>
+            </div>
+            <div class="card-foot">
+              <span class="status-pill">${isActive ? '● LIVE ON WHATSAPP' : 'Click to Activate'}</span>
+              <span>${isActive ? 'Active' : 'Switch ➔'}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+      document.getElementById('agents-grid').innerHTML = html;
+    }
+
+    async function switchAgent(modeId) {
+      const prev = state.activeMode;
+      state.activeMode = modeId;
+      render();
+      try {
+        const res = await fetch(`${API_BASE}/api/persona`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: modeId,
+            updatedBy: `${CFG.brandName || 'WhatsApp Switcher Site'}`
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`✅ Switched WhatsApp Bot to <b>${getAgentName(modeId)}</b>`);
+        } else {
+          state.activeMode = prev;
+          render();
+          showToast(`⚠️ ${data.error || 'Switch failed'}`);
+        }
+      } catch (err) {
+        state.activeMode = prev;
+        render();
+        showToast('❌ Could not reach Render backend');
+      }
+    }
+
+    document.getElementById('toggle-wa-ai').addEventListener('change', async (e) => {
+      const nextVal = e.target.checked;
+      state.whatsappEnabled = nextVal;
+      render();
+      try {
+        const res = await fetch(`${API_BASE}/api/channels`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            whatsappEnabled: nextVal,
+            updatedBy: `${CFG.brandName || 'WhatsApp Switcher Site'}`
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(nextVal ? '✅ WhatsApp AI Enabled!' : '⏸️ WhatsApp AI Paused');
+        }
+      } catch {
+        showToast('❌ Failed to toggle WhatsApp AI');
+      }
+    });
+
+    async function syncState() {
+      try {
+        const [pRes, cRes] = await Promise.all([
+          fetch(`${API_BASE}/api/persona`),
+          fetch(`${API_BASE}/api/channels`)
+        ]);
+        if (pRes.ok) {
+          const p = await pRes.json();
+          if (p.activeMode) state.activeMode = p.activeMode;
+        }
+        if (cRes.ok) {
+          const c = await cRes.json();
+          if (c.channels) {
+            state.whatsappEnabled = c.channels.whatsappEnabled !== false;
+            if (c.channels.effectiveWhatsappPersona) {
+              state.activeMode = c.channels.effectiveWhatsappPersona;
+            }
+          }
+        }
+        render();
+      } catch {}
+    }
+
+    async function checkQR() {
+      try {
+        const res = await fetch(`${API_BASE}/api/qr-data`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const dot = document.getElementById('wa-dot');
+        const txt = document.getElementById('wa-status-text');
+        const panel = document.getElementById('qr-panel');
+        const frame = document.getElementById('qr-frame');
+        const img = document.getElementById('qr-img');
+        const load = document.getElementById('qr-loading');
+
+        if (data.ready) {
+          dot.className = 'dot';
+          txt.innerText = 'WhatsApp Online';
+          panel.style.display = 'none';
+        } else {
+          dot.className = 'dot amber';
+          txt.innerText = 'WhatsApp Needs QR';
+          panel.style.display = 'block';
+          if (data.qrDataUrl) {
+            img.src = data.qrDataUrl;
+            frame.style.display = 'inline-block';
+            load.style.display = 'none';
+          } else {
+            frame.style.display = 'none';
+            load.style.display = 'block';
+          }
+        }
+      } catch {
+        document.getElementById('wa-dot').className = 'dot red';
+        document.getElementById('wa-status-text').innerText = 'Server Sleeping / Offline';
+      }
+    }
+
+    async function resetWhatsAppQr() {
+      showToast('🔄 Requesting fresh QR from Render...');
+      try { await fetch(`${API_BASE}/api/restart`, { method: 'POST' }); } catch {}
+      setTimeout(checkQR, 2000);
+    }
+
+    render();
+    syncState();
+    checkQR();
+    setInterval(syncState, 8000);
+    setInterval(checkQR, 6000);
+  </script>
+</body>
+</html>
