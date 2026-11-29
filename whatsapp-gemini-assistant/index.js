@@ -755,8 +755,8 @@ async function connectToWhatsApp() {
             await sendBotMessage(sock, replyJid, { text: reply }, quoteOption);
             console.log(`✅ [Gemini] Reply sent to ${senderName} (${replyJid})!\n`);
 
-            // Auto-sync prospect CRM columns in Google Sheet (`solo dev lead gen` -> `Prospects`) on customer replies
-            if (!isOwner) {
+            // Auto-sync prospect CRM columns in Google Sheet (`solo dev lead gen` -> `Prospects`) on 1-to-1 customer replies
+            if (!isOwner && !remoteJid.endsWith('@g.us') && !remoteJid.endsWith('@broadcast')) {
               solodevPa.syncProspectInteractionToSheet({
                 phone: replyJid,
                 remoteJid,
