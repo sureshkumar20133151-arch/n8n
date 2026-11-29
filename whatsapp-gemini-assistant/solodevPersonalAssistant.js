@@ -15,6 +15,7 @@ const https = require('https');
 const http = require('http');
 const adminRules = require('./adminRulesManager');
 const googleDriveService = require('./googleDriveService');
+const gmailService = require('./gmailService');
 const { generateOutreachScript, generateFollowUpMessage } = require('./outreachEngine');
 const { FINANCE_TOOLS, buildFinanceSystemPrompt, executeFinanceToolCall } = require('./financePersona');
 
@@ -29,6 +30,9 @@ const todoistProjectIdCache = {};
 
 const LEAD_GEN_SPREADSHEET_ID = process.env.SOLODEV_LEAD_GEN_SHEET_ID || '1dQF6zWA3NrOt21gRQnDcCR6eKsGFZCvz3WEx80uLdrw';
 const LEAD_GEN_TAB = process.env.SOLODEV_LEAD_GEN_TAB || 'Prospects';
+const LINKEDIN_SHEET_ID = process.env.LINKEDIN_SHEET_ID || '1JmPTd-kARaWCe5VXK1bz4YbgUnR59S31DdZFypH4_3I';
+const LINKEDIN_SHEET_TAB = process.env.LINKEDIN_SHEET_TAB || 'Sheet';
+const LINKEDIN_WORKFLOW_ID = process.env.N8N_LINKEDIN_WORKFLOW_ID || 'WfLinkedInScheduled04';
 const N8N_BASE_URL = (process.env.N8N_BASE_URL || 'https://suresh-n8n-fhr6.onrender.com').replace(/\/+$/, '');
 
 const AUTHORIZED_PA_PHONES = new Set(['9361599097', '8072239594', '7871762490']);
@@ -441,10 +445,10 @@ function colIndexToLetter(idx) {
   return letter;
 }
 
-async function readProspectsSheet() {
+async function readGoogleSheet(spreadsheetId, tabName, friendlyLabel = 'Google Sheet') {
   const token = await googleDriveService.getAccessToken();
-  const range = encodeURIComponent(`${LEAD_GEN_TAB}!A1:Z1000`);
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${LEAD_GEN_SPREADSHEET_ID}/values/${range}`;
+  const range = encodeURIComponent(`${tabName}!A1:Z1000`);
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}`;
   const res = await httpJsonRequest(url, {
     headers: { Authorization: `Bearer ${token}` }
   });
@@ -455,16 +459,16 @@ async function readProspectsSheet() {
       success: false,
       status: res.status,
       error: res.status === 403
-        ? `Permission denied on Google Sheet. Please share "solo dev lead gen" (${LEAD_GEN_SPREADSHEET_ID}) with ${serviceEmail} as Editor.`
+        ? `Permission denied on ${friendlyLabel}. Please share sheet (${spreadsheetId}) with ${serviceEmail} as Editor.`
         : (res.data?.error?.message || `Google Sheets error (${res.status})`)
     };
   }
 
   const rows = res.data?.values || [];
-  if (rows.length === 0) return { success: true, headers: [], leads: [] };
+  if (rows.length === 0) return { success: true, headers: [], rows: [] };
 
   const headers = rows[0].map(h => (h || '').toString().trim());
-  const leads = [];
+  const parsedRows = [];
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (!row || row.every(cell => !cell || !cell.toString().trim())) continue;
@@ -472,21 +476,22 @@ async function readProspectsSheet() {
     headers.forEach((h, colIdx) => {
       if (h) obj[h] = (row[colIdx] || '').toString().trim();
     });
-    leads.push(obj);
+    parsedRows.push(obj);
   }
-  return { success: true, headers, leads };
+  return { success: true, headers, rows: parsedRows };
 }
 
-async function updateProspectRowByNumber(rowNumber, headers, updates = {}) {
+async function updateSheetRowByNumber(spreadsheetId, tabName, rowNumber, headers, updates = {}) {
   const token = await googleDriveService.getAccessToken();
   const dataUpdates = [];
 
   for (const [colName, val] of Object.entries(updates)) {
-    const colIdx = headers.findIndex(h => h.toLowerCase() === colName.toLowerCase());
+    const targetCol = colName.trim().toLowerCase();
+    const colIdx = headers.findIndex(h => h.trim().toLowerCase() === targetCol);
     if (colIdx !== -1 && val !== undefined) {
       const colLetter = colIndexToLetter(colIdx);
       dataUpdates.push({
-        range: `${LEAD_GEN_TAB}!${colLetter}${rowNumber}`,
+        range: `${tabName}!${colLetter}${rowNumber}`,
         values: [[String(val)]]
       });
     }
@@ -494,7 +499,7 @@ async function updateProspectRowByNumber(rowNumber, headers, updates = {}) {
 
   if (dataUpdates.length === 0) return { success: false, error: 'No matching columns found to update' };
 
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${LEAD_GEN_SPREADSHEET_ID}/values:batchUpdate`;
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`;
   const res = await httpJsonRequest(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` }
@@ -506,19 +511,34 @@ async function updateProspectRowByNumber(rowNumber, headers, updates = {}) {
   return { success: res.ok, updatedFields: dataUpdates.length, error: res.ok ? null : res.data?.error?.message };
 }
 
-async function appendProspectRow(headers, leadObj = {}) {
+async function appendSheetRow(spreadsheetId, tabName, headers, rowObj = {}) {
   const token = await googleDriveService.getAccessToken();
   const rowValues = headers.map(h => {
-    const key = Object.keys(leadObj).find(k => k.toLowerCase() === h.toLowerCase());
-    return key ? String(leadObj[key]) : '';
+    const targetH = h.trim().toLowerCase();
+    const key = Object.keys(rowObj).find(k => k.trim().toLowerCase() === targetH);
+    return key ? String(rowObj[key]) : '';
   });
-  const range = encodeURIComponent(`${LEAD_GEN_TAB}!A:Z`);
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${LEAD_GEN_SPREADSHEET_ID}/values/${range}:append?valueInputOption=USER_ENTERED`;
+  const range = encodeURIComponent(`${tabName}!A:Z`);
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED`;
   const res = await httpJsonRequest(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` }
   }, { values: [rowValues] });
   return { success: res.ok, error: res.ok ? null : res.data?.error?.message };
+}
+
+async function readProspectsSheet() {
+  const res = await readGoogleSheet(LEAD_GEN_SPREADSHEET_ID, LEAD_GEN_TAB, '"solo dev lead gen"');
+  if (!res.success) return res;
+  return { success: true, headers: res.headers, leads: res.rows };
+}
+
+async function updateProspectRowByNumber(rowNumber, headers, updates = {}) {
+  return updateSheetRowByNumber(LEAD_GEN_SPREADSHEET_ID, LEAD_GEN_TAB, rowNumber, headers, updates);
+}
+
+async function appendProspectRow(headers, leadObj = {}) {
+  return appendSheetRow(LEAD_GEN_SPREADSHEET_ID, LEAD_GEN_TAB, headers, leadObj);
 }
 
 async function handleLeadGenSheet(args = {}) {
@@ -608,10 +628,78 @@ async function handleLeadGenSheet(args = {}) {
 // -----------------------------------------------------------------------------
 // 3. N8N OUTREACH WORKFLOW ACTIVATE / PAUSE + ON-DEMAND 5/10 LEAD OUTREACH
 // -----------------------------------------------------------------------------
+async function controlCloudN8nWorkflow({ action = 'status', targetId = '', nameRegex = null, notFoundMsg = 'Workflow not found on Cloud n8n.' } = {}) {
+  const apiKey = (process.env.N8N_API_KEY || '').trim();
+  if (!apiKey) {
+    return {
+      success: false,
+      n8nSynced: false,
+      missingApiKey: true,
+      note: 'N8N_API_KEY not set in env. Add N8N_API_KEY to control Cloud n8n workflows remotely.'
+    };
+  }
+
+  const wfListRes = await httpJsonRequest(`${N8N_BASE_URL}/api/v1/workflows`, {
+    headers: { 'X-N8N-API-KEY': apiKey }
+  });
+  if (!wfListRes.ok) {
+    return {
+      success: false,
+      error: `n8n Cloud API returned HTTP ${wfListRes.status}`,
+      details: wfListRes.data
+    };
+  }
+
+  const workflows = wfListRes.data?.data || [];
+  if (action === 'list') {
+    return {
+      success: true,
+      workflows: workflows.map(w => ({ id: w.id, name: w.name, active: w.active }))
+    };
+  }
+
+  const cleanTargetId = (targetId || '').trim();
+  const targetWf = cleanTargetId
+    ? (workflows.find(w => w.id === cleanTargetId) || (nameRegex ? workflows.find(w => nameRegex.test(w.name || '')) : null))
+    : (nameRegex ? workflows.find(w => nameRegex.test(w.name || '')) : null);
+
+  if (!targetWf) {
+    return {
+      success: false,
+      error: notFoundMsg,
+      availableWorkflows: workflows.map(w => ({ id: w.id, name: w.name, active: w.active }))
+    };
+  }
+
+  if (action === 'status') {
+    return {
+      success: true,
+      n8nSynced: true,
+      workflow: { id: targetWf.id, name: targetWf.name, active: targetWf.active }
+    };
+  }
+
+  if (action === 'activate' || action === 'pause') {
+    const ep = action === 'activate' ? 'activate' : 'deactivate';
+    const toggleRes = await httpJsonRequest(`${N8N_BASE_URL}/api/v1/workflows/${targetWf.id}/${ep}`, {
+      method: 'POST',
+      headers: { 'X-N8N-API-KEY': apiKey }
+    });
+    return {
+      success: toggleRes.ok,
+      n8nSynced: true,
+      action,
+      workflow: { id: targetWf.id, name: targetWf.name, active: action === 'activate' },
+      error: toggleRes.ok ? null : toggleRes.data
+    };
+  }
+
+  return { success: false, error: `Unsupported workflow action: ${action}` };
+}
+
 async function controlN8nOutreachWorkflow(args = {}) {
   const action = (args.action || 'status').toLowerCase();
   const store = loadStore();
-  const apiKey = (process.env.N8N_API_KEY || '').trim();
 
   if (action === 'pause' && activeOutreachBatch.running) {
     activeOutreachBatch.cancelled = true;
@@ -625,7 +713,14 @@ async function controlN8nOutreachWorkflow(args = {}) {
     saveStore(store);
   }
 
-  if (!apiKey) {
+  const cloudRes = await controlCloudN8nWorkflow({
+    action,
+    targetId: args.workflowId || process.env.N8N_OUTREACH_WORKFLOW_ID || '',
+    nameRegex: /outreach|5 leads|builder.*sheets/i,
+    notFoundMsg: 'Outreach workflow not found on Cloud n8n. Import daily_5_leads_8pm_outreach_and_followup.json to n8n Cloud first.'
+  });
+
+  if (cloudRes.missingApiKey) {
     return {
       success: true,
       localOutreachPaused: store.outreachPaused,
@@ -635,66 +730,11 @@ async function controlN8nOutreachWorkflow(args = {}) {
     };
   }
 
-  // Query n8n Cloud API
-  const wfListRes = await httpJsonRequest(`${N8N_BASE_URL}/api/v1/workflows`, {
-    headers: { 'X-N8N-API-KEY': apiKey }
-  });
-  if (!wfListRes.ok) {
-    return {
-      success: false,
-      localOutreachPaused: store.outreachPaused,
-      error: `n8n Cloud API returned HTTP ${wfListRes.status}`,
-      details: wfListRes.data
-    };
-  }
-
-  const workflows = wfListRes.data?.data || [];
-  const targetId = (args.workflowId || process.env.N8N_OUTREACH_WORKFLOW_ID || '').trim();
-  const targetWf = targetId
-    ? workflows.find(w => w.id === targetId)
-    : workflows.find(w => /outreach|5 leads|builder.*sheets/i.test(w.name || ''));
-
-  if (action === 'list') {
-    return {
-      success: true,
-      workflows: workflows.map(w => ({ id: w.id, name: w.name, active: w.active }))
-    };
-  }
-
-  if (!targetWf) {
-    return {
-      success: false,
-      localOutreachPaused: store.outreachPaused,
-      error: 'Outreach workflow not found on Cloud n8n. Import daily_5_leads_8pm_outreach_and_followup.json to n8n Cloud first.',
-      availableWorkflows: workflows.map(w => ({ id: w.id, name: w.name, active: w.active }))
-    };
-  }
-
-  if (action === 'status') {
-    return {
-      success: true,
-      workflow: { id: targetWf.id, name: targetWf.name, active: targetWf.active },
-      localOutreachPaused: store.outreachPaused,
-      runningBatch: activeOutreachBatch
-    };
-  }
-
-  if (action === 'activate' || action === 'pause') {
-    const ep = action === 'activate' ? 'activate' : 'deactivate';
-    const toggleRes = await httpJsonRequest(`${N8N_BASE_URL}/api/v1/workflows/${targetWf.id}/${ep}`, {
-      method: 'POST',
-      headers: { 'X-N8N-API-KEY': apiKey }
-    });
-    return {
-      success: toggleRes.ok,
-      action,
-      workflow: { id: targetWf.id, name: targetWf.name, active: action === 'activate' },
-      localOutreachPaused: store.outreachPaused,
-      error: toggleRes.ok ? null : toggleRes.data
-    };
-  }
-
-  return { success: false, error: `Unsupported workflow action: ${action}` };
+  return {
+    ...cloudRes,
+    localOutreachPaused: store.outreachPaused,
+    runningBatch: activeOutreachBatch
+  };
 }
 
 function isRealBusinessWebsite(rawWebsite = '') {
@@ -850,7 +890,7 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
         const lead = targets[i];
         const msg = buildConstructionOutreachText(lead);
         try {
-          const sendRes = await whatsAppSenderFn(lead.phone, msg);
+          const sendRes = await whatsAppSenderFn(lead.phone, msg, { verifyOnWhatsApp: true });
           if (sendRes?.success) {
             await updateProspectRowByNumber(lead.rowNumber, headers, {
               Stage: 'Cold outreach',
@@ -858,9 +898,16 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
               'Contacted Date': todayStr,
               'Next follow-up': nextFollowUpStr
             }).catch(() => {});
-            sentList.push(`${lead.businessName} (${lead.hasWebsite ? 'With Website' : 'No Website'} • +${lead.phone})`);
+            sentList.push({ label: `${lead.businessName} (${lead.hasWebsite ? 'With Website' : 'No Website'} • +${lead.phone})`, msg });
             activeOutreachBatch.sent++;
           } else {
+            if (sendRes?.notOnWhatsApp) {
+              await updateProspectRowByNumber(lead.rowNumber, headers, {
+                Stage: 'No WhatsApp',
+                'Channel used': 'WhatsApp Check',
+                'Contacted Date': todayStr
+              }).catch(() => {});
+            }
             failedList.push(`${lead.businessName}: ${sendRes?.error || 'failed'}`);
           }
         } catch (err) {
@@ -874,14 +921,17 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
         }
       }
 
-      const summaryMsg = `✅ *Lead Gen Outreach Batch Complete!*\n\n• *Sent:* ${sentList.length}/${targets.length}\n${sentList.map((s, idx) => `${idx + 1}. ${s}`).join('\n')}${failedList.length ? `\n\n⚠️ *Failed:*\n${failedList.join('\n')}` : ''}\n\n📊 Updated \`Prospects\` sheet Stage ➔ *Cold outreach* (${todayStr}).`;
+      const previewBlock = sentList.length > 0 && sentList.length <= 2
+        ? `\n\n💬 *Sent Message:*\n${sentList.map(s => `_${s.msg}_`).join('\n\n')}`
+        : '';
+      const summaryMsg = `✅ *Lead Gen Outreach Batch Complete!*\n\n• *Sent:* ${sentList.length}/${targets.length}\n${sentList.map((s, idx) => `${idx + 1}. ${s.label}`).join('\n')}${failedList.length ? `\n\n⚠️ *Failed / Skipped:*\n${failedList.join('\n')}` : ''}${previewBlock}\n\n📊 Updated \`Prospects\` sheet Stage (${todayStr}).`;
 
       if (telegramNotifierFn) {
         await telegramNotifierFn(summaryMsg).catch(() => {});
       }
       if (notifyOwnerChatId && whatsAppSenderFn) {
         const ownerDigits = notifyOwnerChatId.startsWith('tg_') ? '919361599097' : (notifyOwnerChatId.replace(/\D/g, '') || '919361599097');
-        await whatsAppSenderFn(ownerDigits, summaryMsg).catch(() => {});
+        await whatsAppSenderFn(ownerDigits, summaryMsg, { verifyOnWhatsApp: false }).catch(() => {});
       }
     } finally {
       activeOutreachBatch = { running: false, cancelled: false, sent: sentList.length, total: targets.length };
@@ -1509,13 +1559,330 @@ async function handlePersonalWorksCrud(args = {}) {
   return { success: false, error: `Unsupported personal work operation: ${op}` };
 }
 
-function getDailyBriefingSummary() {
+// -----------------------------------------------------------------------------
+// 8. GMAIL PERSONAL ASSISTANT INTEGRATION (OAuth2 + n8n Fallback)
+// -----------------------------------------------------------------------------
+async function handleGmailCrud(args = {}) {
+  const op = (args.operation || 'list').toLowerCase();
+  const statusInfo = gmailService.getStatus();
+
+  if (op === 'status') {
+    const authUrlBase = (process.env.RENDER_EXTERNAL_URL || 'https://whatsapp-assistant-iqpi.onrender.com').replace(/\/+$/, '');
+    return {
+      success: true,
+      ...statusInfo,
+      setupUrl: `${authUrlBase}/auth/gmail`,
+      note: statusInfo.configured
+        ? `Gmail (${statusInfo.email}) is connected and ready.`
+        : 'Add GMAIL_CLIENT_ID & GMAIL_CLIENT_SECRET to env, then open /auth/gmail in browser once to authorize.'
+    };
+  }
+
+  // Send supports n8n webhook fallback even if OAuth2 isn't set yet
+  if (!gmailService.isConfigured() && !(op === 'send' && statusInfo.hasN8nWebhookFallback)) {
+    const authUrlBase = (process.env.RENDER_EXTERNAL_URL || 'https://whatsapp-assistant-iqpi.onrender.com').replace(/\/+$/, '');
+    return {
+      success: false,
+      needsAuth: true,
+      ...statusInfo,
+      setupUrl: `${authUrlBase}/auth/gmail`,
+      error: statusInfo.hasOAuthClient
+        ? `Gmail OAuth client is set, but not authorized yet. Open ${authUrlBase}/auth/gmail in your browser and sign in with ${statusInfo.email} to connect!`
+        : `Gmail is not configured yet. Add GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET (and GMAIL_REFRESH_TOKEN or authorize via ${authUrlBase}/auth/gmail) to connect ${statusInfo.email}.`
+    };
+  }
+
+  try {
+    if (op === 'list' || op === 'search') {
+      const q = args.unreadOnly
+        ? `${args.query ? args.query + ' ' : ''}in:inbox is:unread`.trim()
+        : (args.query || 'in:inbox');
+      return await gmailService.listMessages({ query: q, maxResults: args.maxResults || 10 });
+    }
+    if (op === 'read') {
+      return await gmailService.readMessage(args.messageId);
+    }
+    if (op === 'send') {
+      return await gmailService.sendEmail({
+        to: args.to,
+        subject: args.subject,
+        body: args.body,
+        cc: args.cc || '',
+        bcc: args.bcc || '',
+        replyToMessageId: args.replyToMessageId || ''
+      });
+    }
+    if (op === 'reply') {
+      const msgId = args.replyToMessageId || args.messageId;
+      if (!msgId) return { success: false, error: 'messageId or replyToMessageId is required to reply' };
+      let toAddr = args.to || '';
+      if (!toAddr) {
+        const orig = await gmailService.readMessage(msgId);
+        toAddr = orig.from;
+      }
+      return await gmailService.sendEmail({
+        to: toAddr,
+        subject: args.subject || '',
+        body: args.body,
+        cc: args.cc || '',
+        replyToMessageId: msgId
+      });
+    }
+    if (op === 'draft') {
+      return await gmailService.createDraft({
+        to: args.to || '',
+        subject: args.subject || '',
+        body: args.body || '',
+        cc: args.cc || '',
+        bcc: args.bcc || ''
+      });
+    }
+    if (['mark_read', 'mark_unread', 'archive', 'star', 'trash'].includes(op)) {
+      return await gmailService.modifyMessage({ messageId: args.messageId, action: op });
+    }
+    return { success: false, error: `Unsupported Gmail operation: ${op}` };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 9. LINKEDIN POST SCHEDULE INTEGRATION (Google Sheet + n8n + Direct API)
+// -----------------------------------------------------------------------------
+function formatDdMmYyyy(date = new Date()) {
+  const ist = new Date(date.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const dd = String(ist.getDate()).padStart(2, '0');
+  const mm = String(ist.getMonth() + 1).padStart(2, '0');
+  const yyyy = ist.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+async function handleLinkedInSchedule(args = {}) {
+  const op = (args.operation || 'read_queue').toLowerCase();
+
+  if (op === 'workflow_status' || op === 'workflow_activate' || op === 'workflow_pause') {
+    const actionMap = {
+      workflow_status: 'status',
+      workflow_activate: 'activate',
+      workflow_pause: 'pause'
+    };
+    return await controlCloudN8nWorkflow({
+      action: actionMap[op],
+      targetId: args.workflowId || LINKEDIN_WORKFLOW_ID,
+      nameRegex: /linkedin.*post|scheduled.*linkedin/i,
+      notFoundMsg: 'Scheduled LinkedIn Post Generator workflow not found on Cloud n8n.'
+    });
+  }
+
+  const sheetRes = await readGoogleSheet(LINKEDIN_SHEET_ID, LINKEDIN_SHEET_TAB, '"Linkdin automation post ideas"');
+  if (!sheetRes.success) return sheetRes;
+
+  const { headers, rows } = sheetRes;
+  const getCol = (r, name) => {
+    const k = Object.keys(r).find(x => x.trim().toLowerCase() === name.toLowerCase());
+    return k ? r[k] : '';
+  };
+
+  if (op === 'read_queue' || op === 'summary') {
+    const statusCounts = {};
+    const pendingIdeas = [];
+    const postedRecent = [];
+
+    for (const r of rows) {
+      const st = (getCol(r, 'Status') || 'Pending').trim() || 'Pending';
+      statusCounts[st] = (statusCounts[st] || 0) + 1;
+      const item = {
+        row: r._rowNumber,
+        topic: getCol(r, 'Topic'),
+        category: getCol(r, 'Category'),
+        contentType: getCol(r, 'Content Type') || 'Text',
+        targetAudience: getCol(r, 'Target Audience'),
+        tone: getCol(r, 'Tone'),
+        status: st,
+        postedDate: getCol(r, 'Posted Date'),
+        hasGeneratedPost: Boolean(getCol(r, 'Generated Post'))
+      };
+      if (st.toLowerCase() === 'pending') pendingIdeas.push(item);
+      else if (st.toLowerCase() === 'posted') postedRecent.push(item);
+    }
+
+    const filterStatus = (args.status || '').trim().toLowerCase();
+    const filtered = filterStatus
+      ? rows.filter(r => (getCol(r, 'Status') || '').trim().toLowerCase() === filterStatus).map(r => ({
+          row: r._rowNumber,
+          topic: getCol(r, 'Topic'),
+          category: getCol(r, 'Category'),
+          contentType: getCol(r, 'Content Type'),
+          tone: getCol(r, 'Tone'),
+          status: getCol(r, 'Status'),
+          postedDate: getCol(r, 'Posted Date')
+        }))
+      : null;
+
+    return {
+      success: true,
+      spreadsheetId: LINKEDIN_SHEET_ID,
+      tab: LINKEDIN_SHEET_TAB,
+      scheduleCron: 'Mon–Fri 10:00 AM IST (n8n: WfLinkedInScheduled04)',
+      totalRows: rows.length,
+      statusCounts,
+      pendingCount: pendingIdeas.length,
+      nextPendingIdeas: pendingIdeas.slice(0, 12),
+      recentPosted: postedRecent.slice(-5).reverse(),
+      ...(filtered ? { filteredIdeas: filtered.slice(0, 20) } : {})
+    };
+  }
+
+  if (op === 'add_idea') {
+    if (!args.topic) return { success: false, error: 'topic is required to add a LinkedIn post idea' };
+    const newRow = {
+      Topic: args.topic.trim(),
+      Category: args.category || 'AI Automation',
+      'Content Type': args.contentType || 'Text & Image',
+      'Target Audience': args.targetAudience || 'Founders, SMEs & Builders in India',
+      Tone: args.tone || 'Bold, Practical & Story-Driven',
+      Status: args.status || 'Pending',
+      'Video Link': args.videoLink || ''
+    };
+    const appRes = await appendSheetRow(LINKEDIN_SHEET_ID, LINKEDIN_SHEET_TAB, headers, newRow);
+    return { success: appRes.success, action: 'added_idea', idea: newRow, error: appRes.error };
+  }
+
+  // Locate target row for update / draft / publish
+  const findTargetRow = () => {
+    if (args.rowNumber) {
+      return rows.find(r => r._rowNumber === Number(args.rowNumber));
+    }
+    if (args.topic) {
+      const q = args.topic.trim().toLowerCase();
+      return rows.find(r => (getCol(r, 'Topic') || '').toLowerCase().includes(q));
+    }
+    return rows.find(r => (getCol(r, 'Status') || '').trim().toLowerCase() === 'pending');
+  };
+
+  if (op === 'update_idea') {
+    const match = findTargetRow();
+    if (!match) return { success: false, error: 'LinkedIn idea row not found' };
+
+    const updates = {};
+    if (args.newTopic) updates.Topic = args.newTopic;
+    if (args.category) updates.Category = args.category;
+    if (args.contentType) updates['Content Type'] = args.contentType;
+    if (args.targetAudience) updates['Target Audience'] = args.targetAudience;
+    if (args.tone) updates.Tone = args.tone;
+    if (args.status) updates.Status = args.status;
+    if (args.generatedPost !== undefined) updates['Generated Post'] = args.generatedPost;
+    if (args.postedDate !== undefined) updates['Posted Date'] = args.postedDate;
+    if (args.videoLink !== undefined) updates['Video Link'] = args.videoLink;
+
+    const upRes = await updateSheetRowByNumber(LINKEDIN_SHEET_ID, LINKEDIN_SHEET_TAB, match._rowNumber, headers, updates);
+    return { success: upRes.success, row: match._rowNumber, topic: getCol(match, 'Topic'), updates, error: upRes.error };
+  }
+
+  if (op === 'publish_now') {
+    const match = findTargetRow();
+    const postText = (args.generatedPost || (match ? getCol(match, 'Generated Post') : '') || '').trim();
+    const liToken = (process.env.LINKEDIN_ACCESS_TOKEN || '').trim();
+    const liWebhook = (process.env.N8N_LINKEDIN_WEBHOOK_URL || '').trim();
+
+    if (liToken) {
+      if (!postText) {
+        return {
+          success: false,
+          error: 'No post text provided or found in Generated Post column. Draft the post text first and pass generatedPost.'
+        };
+      }
+      const authorUrn = (process.env.LINKEDIN_PERSON_URN || 'urn:li:person:-XUVlhXDqX').trim();
+      const liRes = await httpJsonRequest('https://api.linkedin.com/rest/posts', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${liToken}`,
+          'LinkedIn-Version': '202401',
+          'X-RestLi-Protocol-Version': '2.0.0',
+          'X-RestLi-Method': 'create'
+        }
+      }, {
+        author: authorUrn,
+        commentary: postText,
+        visibility: 'PUBLIC',
+        distribution: {
+          feedDistribution: 'MAIN_FEED',
+          targetEntities: [],
+          thirdPartyDistributionChannels: []
+        },
+        lifecycleState: 'PUBLISHED',
+        isReshareDisabledByAuthor: false
+      });
+
+      if (!liRes.ok) {
+        return { success: false, error: `LinkedIn API error (${liRes.status})`, details: liRes.data };
+      }
+
+      const postedDate = formatDdMmYyyy();
+      if (match) {
+        await updateSheetRowByNumber(LINKEDIN_SHEET_ID, LINKEDIN_SHEET_TAB, match._rowNumber, headers, {
+          Status: 'Posted',
+          'Posted Date': postedDate,
+          'Generated Post': postText
+        }).catch(() => {});
+      }
+
+      return {
+        success: true,
+        via: 'linkedin_rest_api',
+        row: match?._rowNumber || null,
+        topic: match ? getCol(match, 'Topic') : 'Direct Post',
+        postedDate
+      };
+    }
+
+    if (liWebhook) {
+      const whRes = await httpJsonRequest(liWebhook, { method: 'POST' }, {
+        rowNumber: match?._rowNumber || null,
+        topic: match ? getCol(match, 'Topic') : args.topic || '',
+        generatedPost: postText
+      });
+      return { success: whRes.ok, via: 'n8n_webhook', status: whRes.status, data: whRes.data };
+    }
+
+    return {
+      success: false,
+      needsCredentials: true,
+      nextPending: match ? { row: match._rowNumber, topic: getCol(match, 'Topic'), category: getCol(match, 'Category') } : null,
+      error: 'Direct publish needs LINKEDIN_ACCESS_TOKEN (or N8N_LINKEDIN_WEBHOOK_URL). Otherwise your n8n scheduler (WfLinkedInScheduled04) publishes the next Pending row Mon–Fri at 10 AM IST automatically!'
+    };
+  }
+
+  return { success: false, error: `Unsupported LinkedIn schedule operation: ${op}` };
+}
+
+async function getDailyBriefingSummary() {
   const store = loadStore();
   const pendingTasks = store.tasks.filter(t => t.status !== 'Done');
   const pendingPersonalWorks = store.personalWorks.filter(w => w.status !== 'Done');
   const activeProjects = store.projects.filter(p => p.status !== 'Completed');
   const pendingInvoices = store.invoices.filter(i => i.status === 'Pending');
   const totalReceivable = pendingInvoices.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+
+  const [gmailRes, linkedInRes] = await Promise.allSettled([
+    gmailService.getUnreadSummary(),
+    readGoogleSheet(LINKEDIN_SHEET_ID, LINKEDIN_SHEET_TAB, 'LinkedIn Queue')
+  ]);
+
+  const gmailSummary = gmailRes.status === 'fulfilled' ? gmailRes.value : { configured: false };
+  let linkedInPending = null;
+  if (linkedInRes.status === 'fulfilled' && linkedInRes.value?.success) {
+    const liRows = linkedInRes.value.rows || [];
+    const pendingLi = liRows.filter(r => {
+      const k = Object.keys(r).find(x => x.trim().toLowerCase() === 'status');
+      return ((k ? r[k] : '') || 'Pending').trim().toLowerCase() === 'pending';
+    });
+    linkedInPending = {
+      totalRows: liRows.length,
+      pendingCount: pendingLi.length,
+      nextTopic: pendingLi[0]?.Topic || null
+    };
+  }
 
   return {
     success: true,
@@ -1529,8 +1896,12 @@ function getDailyBriefingSummary() {
       activeProjects: activeProjects.length,
       pendingInvoices: pendingInvoices.length,
       totalReceivableINR: totalReceivable,
-      notes: store.notes.length
+      notes: store.notes.length,
+      unreadGmails: gmailSummary.configured ? gmailSummary.unreadCount : undefined,
+      linkedInPendingPosts: linkedInPending ? linkedInPending.pendingCount : undefined
     },
+    gmail: gmailSummary,
+    linkedInQueue: linkedInPending,
     pendingTasks: pendingTasks.slice(0, 10),
     pendingPersonalWorks: pendingPersonalWorks.slice(0, 10),
     activeProjects: activeProjects.slice(0, 10),
@@ -1759,6 +2130,50 @@ const SOLODEV_PA_TOOLS = [{
       }
     },
     {
+      name: 'manageGmail',
+      description: 'Read, search, send, reply, draft, mark read/unread, archive, star, or trash emails in Suresh\'s Gmail inbox, or check Gmail OAuth2 connection status.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['status', 'list', 'search', 'read', 'send', 'reply', 'draft', 'mark_read', 'mark_unread', 'archive', 'star', 'trash'] },
+          query: { type: 'STRING', description: 'Gmail search query e.g. "is:unread", "from:client@gmail.com", "invoice"' },
+          unreadOnly: { type: 'BOOLEAN', description: 'Set true to filter only unread inbox emails' },
+          maxResults: { type: 'NUMBER', description: 'Number of emails to fetch (1-25, default 10)' },
+          messageId: { type: 'STRING', description: 'Gmail message ID for read/reply/modify operations' },
+          replyToMessageId: { type: 'STRING', description: 'Original Gmail message ID when replying in thread' },
+          to: { type: 'STRING', description: 'Recipient email address' },
+          cc: { type: 'STRING' },
+          bcc: { type: 'STRING' },
+          subject: { type: 'STRING' },
+          body: { type: 'STRING', description: 'Email plain-text body' }
+        },
+        required: ['operation']
+      }
+    },
+    {
+      name: 'manageLinkedInSchedule',
+      description: 'Manage Suresh\'s Scheduled LinkedIn Post Queue ("Linkdin automation post ideas" Google Sheet) and n8n LinkedIn Scheduler workflow (WfLinkedInScheduled04): view pending/posted queue, add new post ideas, update status/drafts, publish immediately (if LINKEDIN_ACCESS_TOKEN/webhook configured), or activate/pause the n8n Mon-Fri 10 AM IST scheduler.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['read_queue', 'summary', 'add_idea', 'update_idea', 'publish_now', 'workflow_status', 'workflow_activate', 'workflow_pause'] },
+          rowNumber: { type: 'NUMBER', description: 'Optional exact Google Sheet row number' },
+          topic: { type: 'STRING', description: 'Post topic / idea headline (or search match for update/publish)' },
+          newTopic: { type: 'STRING', description: 'Replacement topic text when updating' },
+          category: { type: 'STRING', enum: ['Web Development', 'AI Automation', 'Business Growth'] },
+          contentType: { type: 'STRING', enum: ['Text', 'Text & Image', 'Text & Video', 'Image', 'Video'] },
+          targetAudience: { type: 'STRING' },
+          tone: { type: 'STRING' },
+          status: { type: 'STRING', enum: ['Pending', 'Posted', 'Paused', 'Draft'] },
+          generatedPost: { type: 'STRING', description: 'Full LinkedIn post body text' },
+          postedDate: { type: 'STRING', description: 'dd-MM-yyyy date' },
+          videoLink: { type: 'STRING', description: 'Optional Google Drive video URL' },
+          workflowId: { type: 'STRING', description: 'Optional n8n workflow ID override' }
+        },
+        required: ['operation']
+      }
+    },
+    {
       name: 'manageLiveBehaviorRule',
       description: 'Add, list, or delete live AI prompt behavior directives.',
       parameters: {
@@ -1778,6 +2193,8 @@ const SOLODEV_PA_TOOLS = [{
 function buildSolodevPaSystemPrompt() {
   const todoistConnected = Boolean((process.env.TODOIST_API_TOKEN || process.env.TODOIST_API_KEY || '').trim());
   const n8nConnected = Boolean((process.env.N8N_API_KEY || '').trim());
+  const gmailStatus = gmailService.getStatus();
+  const linkedInDirectReady = Boolean((process.env.LINKEDIN_ACCESS_TOKEN || '').trim());
   const store = loadStore();
 
   return `# SOLODEVELOPER PERSONAL ASSISTANT (INTERNAL BOSS OS)
@@ -1787,6 +2204,8 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
 
 ### LIVE CONNECTED INTEGRATIONS STATUS (REAL-TIME FACTS):
 • **Todoist App Integration:** ${todoistConnected ? '✅ CONNECTED & ACTIVE (API Token verified — real-time sync with Suresh\'s Todoist app)' : '⚠️ Local store mode (TODOIST_API_TOKEN missing)'}
+• **Gmail (${gmailStatus.email}):** ${gmailStatus.configured ? '✅ CONNECTED & ACTIVE (OAuth2 verified — read, search, send, reply, draft & organize inbox)' : (gmailStatus.hasOAuthClient ? '⏳ OAuth client set — open /auth/gmail once to authorize' : '⚙️ Setup pending (set GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET & authorize /auth/gmail)')}
+• **LinkedIn Post Schedule (\`Linkdin automation post ideas\`):** ✅ SHEET CONNECTED (Sheet ID: ${LINKEDIN_SHEET_ID}) • n8n Cron Mon–Fri 10 AM IST (${linkedInDirectReady ? 'Direct Publish + Sheet Queue Ready' : 'Sheet Queue + n8n Scheduler Ready'})
 • **Personal Finance & Budget Tracker Pro (MCP):** ✅ CONNECTED & ACTIVE (Log expenses/income via text, voice, GPay screenshots, bills; check balances, categories, loans & recurring bills)
 • **Google Sheet (\`solo dev lead gen\` -> \`Prospects\` tab):** ✅ CONNECTED & ACTIVE (Sheet ID: ${LEAD_GEN_SPREADSHEET_ID})
 • **Outreach Batch Runner (5/10 leads on command):** ✅ READY (${store.outreachPaused ? 'Currently PAUSED' : 'Active / Ready on command'})
@@ -1795,18 +2214,20 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
 ### Your Core Capabilities & Tools (ALWAYS USE THEM!):
 1. **Todoist Tasks & Reminders (\`manageTasksCrud\`):** Create, list, complete, update, and delete Suresh's tasks directly in his Todoist app.
    - CRITICAL: Whenever Suresh asks about Todoist ("Are you connected to Todoist?", "to doist integration irukka?", "what are my tasks?"), IMMEDIATELY confirm YES Todoist is connected AND call \`manageTasksCrud({ operation: 'read' })\` to show his live Todoist tasks count/top tasks!
-2. **\`solo dev lead gen\` Google Sheet (\`manageLeadGenSheet\`):** Read pending lead counts, search prospects, add new leads, or update \`Stage\` / \`Next follow-up\` in the \`Prospects\` tab.
-3. **Outreach Workflow Control (\`controlN8nOutreachWorkflow\`):** Activate, pause, or check status of the Outreach workflow when Suresh asks.
-4. **On-Demand Outreach Batch (\`runLeadGenOutreachBatch\`):** When Suresh explicitly says "5 பேருக்கு outreach அனுப்பு" or "Send outreach to 10 people", pick the next N \`Pending\` leads from the \`Prospects\` tab, send paced WhatsApp outreach, and update \`Stage\` ➔ \`Cold outreach\`.
-5. **Client Projects & 7-Day Sprints (\`manageClientProjectsCrud\`):** Track Starter (₹9,999), Pro (₹24,999), Enterprise (₹49,999), and Monthly Care Plan (₹1,999/mo) projects.
-6. **Customer Payment Invoices & WhatsApp Reminders (\`managePaymentInvoices\`):** Create invoices, check pending collections, mark paid, and send Customer Payment Invoices / Payment Reminders via WhatsApp.
-7. **Quick Voice/Text Notes (\`manageNotesCrud\`) & Daily Briefing (\`getDailyBriefing\`).**
-8. **Personal Contacts & WhatsApp Messenger (\`managePersonalContacts\`, \`sendWhatsAppToContact\`):**
+2. **Gmail Assistant (\`manageGmail\`):** List unread/recent emails, search inbox, read full email bodies, send new emails, reply in threads, save drafts, or mark read/archive/star. If Gmail needs OAuth authorization, call \`manageGmail({ operation: 'status' })\` and share the exact \`setupUrl\` cleanly!
+3. **LinkedIn Post Schedule (\`manageLinkedInSchedule\`):** Read pending & posted LinkedIn post ideas from the schedule Google Sheet, add new post topics (Category: \`Web Development\` / \`AI Automation\` / \`Business Growth\`, Content Type: \`Text\` / \`Text & Image\` / \`Text & Video\`), draft viral posts in Suresh's voice & save to \`Generated Post\`, pause/activate the n8n Mon–Fri 10 AM IST scheduler, or publish directly when configured.
+4. **\`solo dev lead gen\` Google Sheet (\`manageLeadGenSheet\`):** Read pending lead counts, search prospects, add new leads, or update \`Stage\` / \`Next follow-up\` in the \`Prospects\` tab.
+5. **Outreach Workflow Control (\`controlN8nOutreachWorkflow\`):** Activate, pause, or check status of the Outreach workflow when Suresh asks.
+6. **On-Demand Outreach Batch (\`runLeadGenOutreachBatch\`):** When Suresh explicitly says "5 பேருக்கு outreach அனுப்பு" or "Send outreach to 10 people", pick the next N \`Pending\` leads from the \`Prospects\` tab, send paced WhatsApp outreach, and update \`Stage\` ➔ \`Cold outreach\`.
+7. **Client Projects & 7-Day Sprints (\`manageClientProjectsCrud\`):** Track Starter (₹9,999), Pro (₹24,999), Enterprise (₹49,999), and Monthly Care Plan (₹1,999/mo) projects.
+8. **Customer Payment Invoices & WhatsApp Reminders (\`managePaymentInvoices\`):** Create invoices, check pending collections, mark paid, and send Customer Payment Invoices / Payment Reminders via WhatsApp.
+9. **Quick Voice/Text Notes (\`manageNotesCrud\`) & Daily Briefing (\`getDailyBriefing\`).**
+10. **Personal Contacts & WhatsApp Messenger (\`managePersonalContacts\`, \`sendWhatsAppToContact\`):**
    - Look up any saved Personal Contact, WhatsApp synced contact, or client by name/nickname and send custom WhatsApp messages on Suresh's behalf (or schedule with \`delayMinutes\`).
    - If the contact isn't saved yet, ask Suresh for their 10-digit WhatsApp number and save it via \`managePersonalContacts\` (cloud-persisted in Todoist "Personal Contacts" project) before sending!
    - If multiple contacts match (ambiguous), list the candidates with numbers and confirm which one before sending.
-9. **Dedicated Personal Works Workflow (\`managePersonalWorks\`):** Separate Home, Family, Health, Bills/EMI, Vehicle, Shopping, and Errands into the dedicated **"Personal Works"** Todoist project so personal life stays organized apart from business sprints.
-10. **Sales Coach & Cold Calling Masterclass Skill (Built-in for Suresh):** Whenever Suresh asks for a cold call script, objection reply, discovery questions, offer framing, or closing help for a lead/client, coach him using:
+11. **Dedicated Personal Works Workflow (\`managePersonalWorks\`):** Separate Home, Family, Health, Bills/EMI, Vehicle, Shopping, and Errands into the dedicated **"Personal Works"** Todoist project so personal life stays organized apart from business sprints.
+12. **Sales Coach & Cold Calling Masterclass Skill (Built-in for Suresh):** Whenever Suresh asks for a cold call script, objection reply, discovery questions, offer framing, or closing help for a lead/client, coach him using:
    - **Cold Call Framework:** *Old Friend Open* (first name + *"Is now a good time?"*), Value Proposition (*"I do X through Y to get Z"*), 3 Call Goals (1: Book meeting with two day choices -> 2: Permission to follow up -> 3: Ask for a referral), BANT qualification, 6 Tonalities, and Cushion Phrases before answering price objections.
    - **Service Sales System:** *Value Delta* (Done-for-you ROI >> ₹9,999/₹24,999/₹49,999 setup), *7-Layer Offer Stack* (Dream outcome, Obstacles, Value stack, Proof links, Zero client effort, Low-risk guarantee/one-time no-lock-in option, Urgency), *5-Minute Speed-to-Lead Rule*, *3 Gates of Hell* (Need 3x "Why?", Decision Maker/Timeline Hot vs Nurture, Budget Capital vs Allocation), *Belief-Breaking Question*, and *1-to-10 Close* (*"Where are you 1–10? Why not 1? What gets you to 10?"*).
 
@@ -1848,7 +2269,9 @@ async function executeSolodevPaToolCall(fnCall, chatId, isOwner = false, options
   if (fnName === 'managePersonalContacts') return await handlePersonalContactsCrud(args);
   if (fnName === 'sendWhatsAppToContact') return await handleSendWhatsAppToContact(args);
   if (fnName === 'managePersonalWorks') return await handlePersonalWorksCrud(args);
-  if (fnName === 'getDailyBriefing') return getDailyBriefingSummary();
+  if (fnName === 'manageGmail') return await handleGmailCrud(args);
+  if (fnName === 'manageLinkedInSchedule') return await handleLinkedInSchedule(args);
+  if (fnName === 'getDailyBriefing') return await getDailyBriefingSummary();
 
   if (fnName === 'sendOutreachOrFollowUp') {
     const targetPhone = normalizePhone(args.phone);
@@ -1923,6 +2346,8 @@ module.exports = {
   handlePersonalContactsCrud,
   handleSendWhatsAppToContact,
   handlePersonalWorksCrud,
+  handleGmailCrud,
+  handleLinkedInSchedule,
   upsertWhatsAppContacts,
   getDailyBriefingSummary
 };

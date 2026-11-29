@@ -972,6 +972,54 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ success: true, ...telegramPa.getStatus() }));
   }
 
+  // Gmail Personal Assistant OAuth2 & Status
+  if (req.method === 'GET' && req.url === '/api/gmail/status') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+    return res.end(JSON.stringify({ success: true, ...gmailService.getStatus() }));
+  }
+
+  if (req.method === 'GET' && req.url.split('?')[0] === '/auth/gmail') {
+    try {
+      const authUrl = gmailService.getAuthUrl(req);
+      res.writeHead(302, { Location: authUrl });
+      return res.end();
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+      return res.end(JSON.stringify({
+        success: false,
+        error: err.message,
+        redirectUri: gmailService.resolveRedirectUri(req)
+      }));
+    }
+  }
+
+  if (req.method === 'GET' && req.url.startsWith('/auth/gmail/callback')) {
+    const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const code = reqUrl.searchParams.get('code');
+    const oauthErr = reqUrl.searchParams.get('error');
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    if (oauthErr || !code) {
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(`<h2>❌ Gmail Authorization Failed</h2><p>${esc(oauthErr || 'Missing authorization code')}</p>`);
+    }
+
+    gmailService.exchangeCodeForTokens(code, req).then(({ email, refreshToken }) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:20px;line-height:1.6;">
+        <h2>✅ Gmail Connected to SoloDeveloper PA!</h2>
+        <p><strong>Connected Account:</strong> ${esc(email)}</p>
+        <p>Token saved locally. For 24/7 persistence on Render across restarts, copy this into your Render Environment Variables:</p>
+        <pre style="background:#0f172a;color:#38bdf8;padding:14px;border-radius:8px;overflow:auto;">GMAIL_REFRESH_TOKEN=${esc(refreshToken)}</pre>
+        <p>You can now return to Telegram (@Suresh_pa_bot) and ask to read or send emails!</p>
+      </body></html>`);
+    }).catch(err => {
+      res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<h2>❌ Gmail Token Exchange Error</h2><p>${esc(err.message)}</p>`);
+    });
+    return;
+  }
+
   // 3. Instagram Service Status Endpoint
   if (req.method === 'GET' && req.url === '/api/instagram/status') {
     res.writeHead(200, {
@@ -1811,6 +1859,19 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify(invRes));
     }
 
+    if (paPath === '/api/pa/check-whatsapp' && req.method === 'GET') {
+      const rawPhone = (parsedPaUrl.searchParams.get('phone') || '').replace(/\D/g, '');
+      const digits = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+      if (!isClientReady || !sock) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+        return res.end(JSON.stringify({ success: false, error: 'WhatsApp is not connected' }));
+      }
+      const resArr = await sock.onWhatsApp(digits).catch(() => []);
+      const info = Array.isArray(resArr) && resArr[0] ? resArr[0] : { exists: false, jid: null };
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+      return res.end(JSON.stringify({ success: true, phone: digits, exists: Boolean(info.exists), jid: info.jid || null }));
+    }
+
     if (req.method === 'POST' && ['/api/pa/tasks', '/api/pa/projects', '/api/pa/invoices', '/api/pa/notes', '/api/pa/leads', '/api/pa/outreach'].includes(paPath)) {
       let body = '';
       req.on('data', chunk => { body += chunk; });
@@ -1867,7 +1928,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`📡 Web service listening on port ${PORT}`);
 
   // Connect SoloDeveloper Personal Assistant WhatsApp sender to active Baileys socket
-  solodevPa.setWhatsAppSender(async (rawPhone, messageText) => {
+  solodevPa.setWhatsAppSender(async (rawPhone, messageText, opts = {}) => {
     if (!isClientReady || !sock) {
       return { success: false, error: 'WhatsApp client is not connected' };
     }
@@ -1876,10 +1937,23 @@ server.listen(PORT, '0.0.0.0', () => {
     if (!digits || isDummyPhoneNumber(digits)) {
       return { success: false, error: 'Invalid or dummy phone number' };
     }
-    const jid = `${digits}@s.whatsapp.net`;
-    await sendBotMessage(sock, jid, { text: messageText });
+    let jid = `${digits}@s.whatsapp.net`;
+    if (opts.verifyOnWhatsApp !== false) {
+      try {
+        const waLookup = await sock.onWhatsApp(digits);
+        if (Array.isArray(waLookup) && waLookup.length > 0) {
+          if (!waLookup[0].exists) {
+            return { success: false, notOnWhatsApp: true, error: `Number +${digits} is NOT registered on WhatsApp` };
+          }
+          if (waLookup[0].jid) jid = waLookup[0].jid;
+        }
+      } catch (e) {
+        console.warn('[WhatsApp Verify Warning]:', e.message);
+      }
+    }
+    const sent = await sendBotMessage(sock, jid, { text: messageText });
     gemini.recordOutboundMessage(jid, messageText);
-    return { success: true, jid };
+    return { success: true, jid, messageId: sent?.key?.id || null };
   });
   solodevPa.setWhatsAppReadyChecker(() => Boolean(isClientReady && sock));
   solodevPa.setTelegramNotifier((txt) => telegramPa.notifyAuthorizedUsers(txt));
