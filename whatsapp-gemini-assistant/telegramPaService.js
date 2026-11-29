@@ -43,10 +43,15 @@ class TelegramPaService {
     this.activeChatLocks = new Set();
     this.botInfo = null;
     this.mode = 'inactive'; // 'webhook' | 'polling' | 'inactive'
+    this.lastError = null;
   }
 
   getToken() {
-    return (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    const raw = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    if (!raw) return '';
+    // Extract valid BotFather token even if pasted with surrounding text/newlines/quotes
+    const match = raw.match(/\b(\d{6,15}:[A-Za-z0-9_-]{20,})\b/);
+    return match ? match[1] : raw.replace(/[\r\n"'\s]+/g, '');
   }
 
   isConfigured() {
@@ -192,9 +197,11 @@ class TelegramPaService {
       return;
     }
 
+    this.lastError = null;
     const me = await this.apiCall('getMe').catch(e => ({ ok: false, description: e.message }));
     if (!me.ok) {
-      console.error('❌ [TelegramPA] Invalid TELEGRAM_BOT_TOKEN:', me.description || me);
+      this.lastError = me.description || 'getMe failed';
+      console.error('❌ [TelegramPA] Telegram getMe failed:', this.lastError);
       return;
     }
     this.botInfo = me.result;
@@ -416,11 +423,14 @@ class TelegramPaService {
   }
 
   getStatus() {
+    const token = this.getToken();
     return {
       configured: this.isConfigured(),
+      tokenFormatValid: /^\d{6,15}:[A-Za-z0-9_-]{20,}$/.test(token),
       mode: this.mode,
       botUsername: this.botInfo?.username || null,
-      authorizedChatsCount: this.loadAuthorizedChats().size
+      authorizedChatsCount: this.loadAuthorizedChats().size,
+      lastError: this.lastError
     };
   }
 }
