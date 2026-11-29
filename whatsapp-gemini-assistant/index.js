@@ -30,6 +30,7 @@ const channelControls = require('./channelControls');
 const MultiSessionManager = require('./multiSessionManager');
 const solodevPa = require('./solodevPersonalAssistant');
 const telegramPa = require('./telegramPaService');
+const gmailService = require('./gmailService');
 
 const gemini = new GeminiService();
 const multiSession = new MultiSessionManager(gemini);
@@ -349,10 +350,15 @@ async function connectToWhatsApp() {
           currentStatus = 'Restarting WhatsApp handshake (Code 515)...';
           console.log('🔄 Restart required by WhatsApp handshake (Code 515). Reconnecting in 1s...');
           setTimeout(connectToWhatsApp, 1000);
+        } else if (statusCode === DisconnectReason.connectionReplaced) {
+          currentStatus = 'Session conflict (Code 440) during deploy handoff. Waiting 12s...';
+          console.log('🔄 Connection replaced (Code 440 — rolling deploy handoff). Reconnecting in 12s...');
+          setTimeout(connectToWhatsApp, 12000);
         } else if (isLoggedOut) {
           console.log('⚠️ Logged out from WhatsApp. Auto-clearing session and generating fresh QR code...');
           currentStatus = 'Session logged out. Clearing old credentials and generating new QR code...';
           clearAuthSession();
+          sessionPersistence.clearRemoteSession().catch(() => {});
           setTimeout(connectToWhatsApp, 1500);
         } else {
           currentStatus = `Reconnecting to WhatsApp (Code: ${statusCode || 'unknown'})...`;
@@ -363,6 +369,7 @@ async function connectToWhatsApp() {
         isClientReady = true;
         latestQrDataUrl = null;
         currentStatus = 'Bot is ONLINE!';
+        sessionPersistence.backupSession(true).catch(() => {});
         console.log(`\n🎉 ${botName} is ONLINE and ready to receive messages!`);
         console.log('Send a WhatsApp message to test the AI assistant.\n');
       }
@@ -1897,3 +1904,19 @@ server.listen(PORT, '0.0.0.0', () => {
     } catch (e) {}
   }, 3 * 60 * 1000);
 });
+
+async function gracefulShutdown(signal) {
+  console.log(`🛑 [${signal}] Flushing Baileys session & closing WhatsApp socket gracefully...`);
+  try { await sessionPersistence.backupSession(true); } catch {}
+  try {
+    if (sock) {
+      sock.ev.removeAllListeners();
+      sock.end?.();
+      sock.ws?.close();
+      sock = null;
+    }
+  } catch {}
+  process.exit(0);
+}
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

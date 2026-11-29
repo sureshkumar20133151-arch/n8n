@@ -10,9 +10,11 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const sessionPersistence = require('./sessionPersistence');
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const AUTH_STORE_PATH = path.join(DATA_DIR, 'telegram_pa_auth.json');
+const TG_KV_KEY = 'telegram_pa_auth_v1';
 
 const MAIN_MENU_KEYBOARD = {
   inline_keyboard: [
@@ -83,11 +85,27 @@ class TelegramPaService {
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
       const existing = Array.from(this.loadAuthorizedChats());
       if (!existing.includes(String(chatId))) existing.push(String(chatId));
-      fs.writeFileSync(AUTH_STORE_PATH, JSON.stringify({ chatIds: existing, updatedAt: new Date().toISOString() }, null, 2), 'utf-8');
+      const payload = { chatIds: existing, updatedAt: new Date().toISOString() };
+      fs.writeFileSync(AUTH_STORE_PATH, JSON.stringify(payload, null, 2), 'utf-8');
+      sessionPersistence.saveKvState(TG_KV_KEY, payload).catch(() => {});
       return true;
     } catch (e) {
       console.error('[TelegramPA] Auth save error:', e.message);
       return false;
+    }
+  }
+
+  async restoreAuthorizedChatsFromDb() {
+    try {
+      const saved = await sessionPersistence.loadKvState(TG_KV_KEY);
+      if (saved && Array.isArray(saved.chatIds) && saved.chatIds.length > 0) {
+        if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+        const merged = Array.from(new Set([...this.loadAuthorizedChats(), ...saved.chatIds.map(String)]));
+        fs.writeFileSync(AUTH_STORE_PATH, JSON.stringify({ chatIds: merged, updatedAt: new Date().toISOString() }, null, 2), 'utf-8');
+        console.log(`🐘 [TelegramPA] Restored ${merged.length} paired chat ID(s) from Neon DB.`);
+      }
+    } catch (e) {
+      console.warn('[TelegramPA] Restore auth warning:', e.message);
     }
   }
 
@@ -217,6 +235,7 @@ class TelegramPaService {
     }
     this.botInfo = me.result;
     console.log(`🤖 [TelegramPA] Bot verified: @${this.botInfo.username} (${this.botInfo.first_name})`);
+    await this.restoreAuthorizedChatsFromDb();
 
     const isRender = Boolean(process.env.RENDER === 'true' || process.env.RENDER_EXTERNAL_URL);
     const webhookBase = (process.env.TELEGRAM_WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL || (isRender ? 'https://whatsapp-assistant-iqpi.onrender.com' : '')).replace(/\/+$/, '');
