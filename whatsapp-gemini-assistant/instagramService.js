@@ -1025,20 +1025,34 @@ async function publishInstagramMedia({ mediaType = 'IMAGE', imageUrl = '', video
 
   if (!finalImageUrl && !finalVideoUrl && autoGenerateImagePrompt) {
     const genUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(autoGenerateImagePrompt)}?width=1080&height=1080&model=flux&nologo=true&seed=${Date.now()}`;
-    // Try caching generated image on our public HTTPS host if available (faster & more reliable for Meta crawler)
     if (getPublicBaseUrl().startsWith('https://')) {
       try {
-        const imgRes = await fetch(genUrl, { signal: AbortSignal.timeout(25000) });
-        if (imgRes.ok) {
+        const imgRes = await fetch(genUrl, {
+          headers: { 'User-Agent': 'SoloDeveloper-IG-Publisher/1.0' },
+          signal: AbortSignal.timeout(30000)
+        });
+        const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
+        if (imgRes.ok && ct.startsWith('image/')) {
           const buf = Buffer.from(await imgRes.arrayBuffer());
-          if (buf.byteLength > 1000) {
+          const isJpeg = buf.length > 2000 && buf[0] === 0xFF && buf[1] === 0xD8;
+          if (isJpeg) {
             const saved = saveUploadedMediaBuffer(buf, 'jpg');
             if (saved.publicUrl) finalImageUrl = saved.publicUrl;
           }
         }
-      } catch {}
+      } catch (genErr) {
+        console.warn('⚠️ [Instagram AI Image Gen Notice]:', genErr.message);
+      }
+      if (!finalImageUrl) {
+        return {
+          success: false,
+          stage: 'ai_image_generation',
+          error: 'AI image generator timed out or did not return a valid JPEG for Instagram. Please attach a photo directly on Telegram or retry with a short image prompt.'
+        };
+      }
+    } else {
+      finalImageUrl = genUrl;
     }
-    if (!finalImageUrl) finalImageUrl = genUrl;
   }
 
   if (typeUpper === 'REELS' || typeUpper === 'VIDEO') {

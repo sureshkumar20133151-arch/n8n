@@ -23,6 +23,14 @@ const MAIN_MENU_KEYBOARD = {
       { text: '👤 Personal Works', callback_data: 'cmd:personal_works' }
     ],
     [
+      { text: '📧 Gmail Inbox', callback_data: 'cmd:gmail' },
+      { text: '💼 LinkedIn Queue', callback_data: 'cmd:linkedin' }
+    ],
+    [
+      { text: '📸 Instagram', callback_data: 'cmd:instagram' },
+      { text: '📘 Facebook', callback_data: 'cmd:facebook' }
+    ],
+    [
       { text: '💰 Budget Balance', callback_data: 'cmd:balance' },
       { text: '📇 My Contacts', callback_data: 'cmd:contacts' }
     ],
@@ -47,6 +55,7 @@ class TelegramPaService {
     this.pollingOffset = 0;
     this.isPolling = false;
     this.activeChatLocks = new Set();
+    this.lastPhotoByChat = new Map();
     this.botInfo = null;
     this.mode = 'inactive'; // 'webhook' | 'polling' | 'inactive'
     this.lastError = null;
@@ -335,6 +344,10 @@ class TelegramPaService {
       const cmdMap = {
         'cmd:todoist': 'Show all my active Todoist tasks',
         'cmd:personal_works': 'Show all my pending Personal Works from Personal Works workflow',
+        'cmd:gmail': 'Check my Gmail connection status and show my latest unread or inbox emails',
+        'cmd:linkedin': 'Show my Scheduled LinkedIn Post Queue summary and pending ideas',
+        'cmd:instagram': 'Check my Instagram connection status and show my recent Instagram posts',
+        'cmd:facebook': 'Check my Facebook Page connection status and show my recent Facebook posts',
         'cmd:balance': 'Check my Budget Tracker balance and monthly summary',
         'cmd:contacts': 'List my saved Personal Contacts and total synced WhatsApp contacts count',
         'cmd:leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
@@ -403,6 +416,10 @@ class TelegramPaService {
     const slashAlias = {
       '/todoist': 'Show all my active Todoist tasks',
       '/personal': 'Show all my pending Personal Works from Personal Works workflow',
+      '/gmail': 'Check my Gmail connection status and show my latest unread or inbox emails',
+      '/linkedin': 'Show my Scheduled LinkedIn Post Queue summary and pending ideas',
+      '/ig': 'Check my Instagram connection status and show my recent Instagram posts',
+      '/fb': 'Check my Facebook Page connection status and show my recent Facebook posts',
       '/contacts': 'List my saved Personal Contacts and synced WhatsApp contacts count',
       '/balance': 'Check my Budget Tracker balance and monthly summary',
       '/leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
@@ -411,6 +428,7 @@ class TelegramPaService {
 
     // Handle Voice / Audio / Photo downloads
     let mediaPayload = null;
+    let publicPhotoNote = '';
     try {
       if (msg.voice) {
         const { buffer } = await this.downloadFileBuffer(msg.voice.file_id);
@@ -422,12 +440,33 @@ class TelegramPaService {
         const largest = msg.photo[msg.photo.length - 1];
         const { buffer } = await this.downloadFileBuffer(largest.file_id);
         mediaPayload = { mimetype: 'image/jpeg', data: buffer.toString('base64'), isImage: true };
+        try {
+          const igSvc = require('./instagramService');
+          const saved = igSvc.saveUploadedMediaBuffer(buffer, 'jpg');
+          if (saved.publicUrl && saved.isPublicHttps) {
+            this.lastPhotoByChat.set(String(chatId), { publicUrl: saved.publicUrl, savedAt: Date.now() });
+            if (this.lastPhotoByChat.size > 50) {
+              const oldest = this.lastPhotoByChat.keys().next().value;
+              this.lastPhotoByChat.delete(oldest);
+            }
+            publicPhotoNote = `\n[TELEGRAM_PHOTO_PUBLIC_URL: ${saved.publicUrl}]`;
+          } else {
+            publicPhotoNote = '\n[TELEGRAM_PHOTO_ATTACHED_LOCAL: Server is running locally without public HTTPS URL; ask for a public imageUrl or deploy on Render to publish attached Telegram photos to Instagram/Facebook.]';
+          }
+        } catch {}
       }
     } catch (dlErr) {
       console.warn('[TelegramPA Media Download Error]:', dlErr.message);
     }
 
-    const finalPrompt = slashAlias || text;
+    if (!publicPhotoNote) {
+      const recentPhoto = this.lastPhotoByChat.get(String(chatId));
+      if (recentPhoto && (Date.now() - recentPhoto.savedAt) < 30 * 60 * 1000) {
+        publicPhotoNote = `\n[RECENT_TELEGRAM_PHOTO_PUBLIC_URL: ${recentPhoto.publicUrl}]`;
+      }
+    }
+
+    const finalPrompt = `${slashAlias || text}${publicPhotoNote}`.trim();
     if (!finalPrompt && !mediaPayload) return;
 
     return this.runAiTurn(chatId, finalPrompt, mediaPayload);

@@ -1002,9 +1002,9 @@ User message: "${userText.trim()}"`;
         } else if (mode === 'solodev_pa') {
           const imagePrompt = (media && !media.isAudio)
             ? `\n[IMAGE / PHOTO / SCREENSHOT ATTACHED]: The user sent an image along with text: "${userText.trim()}".
-1. If Suresh asks to post/publish/upload this image to Instagram or Facebook (or social media): Look for [TELEGRAM_PHOTO_PUBLIC_URL: ...] in the message and pass that URL as "imageUrl" to "manageInstagram" and/or "manageFacebook" immediately with a tailored caption!
-2. Otherwise, if it is a Google Pay / PhonePe / Paytm / Bank payment screenshot or printed bill/receipt: Extract Amount, Recipient/Merchant, Date & Payment Mode (UPI) and call "addTransaction" immediately to record it into Budget Tracker!
-3. If ANY critical detail is unreadable or ambiguous, ask Suresh briefly.`
+1. If Suresh asks to post/publish/upload this image to Instagram or Facebook (or social media): Look for [TELEGRAM_PHOTO_PUBLIC_URL: ...] in the message and pass that exact URL as "imageUrl" to "manageInstagram" and/or "manageFacebook" immediately with a tailored caption!
+2. If it is a Google Pay / PhonePe / Paytm / Bank payment screenshot or printed bill/receipt: Extract Amount, Recipient/Merchant, Date & Payment Mode (UPI) and call "addTransaction" immediately to record it into Budget Tracker!
+3. If it is a marketing/promotional graphic/photo and Suresh sent NO caption/instruction yet, describe it briefly and politely ask whether he wants to post it to Instagram/Facebook or log an expense (note that the photo URL is saved for his next reply!).`
             : '';
           contextualText = `[SOLODEVELOPER PERSONAL ASSISTANT + BUDGET TRACKER - AUTHORIZED BOSS SESSION]:
 You are Suresh Kumar's unified Personal Assistant, Social Media Publisher & Personal Finance Accountant. Use Business PA tools (manageTasksCrud for Todoist, manageGmail, manageLinkedInSchedule, manageInstagram, manageFacebook, manageLeadGenSheet, controlN8nOutreachWorkflow, runLeadGenOutreachBatch, manageClientProjectsCrud, managePaymentInvoices, manageNotesCrud, managePersonalContacts, sendWhatsAppToContact, managePersonalWorks, getDailyBriefing) AND Budget Tracker tools (addTransaction, getBalances, getMonthlySummary, getTransactions, listCategories, deleteTransaction, addRecurring, deleteRecurring, addLoan, deleteLoan).
