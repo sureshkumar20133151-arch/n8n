@@ -1255,8 +1255,8 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
     if (!dryRun && dropEntries.length > 0) {
       for (const [key, entry] of dropEntries.slice(0, 3)) {
         const nudgeMsg =
-          `Hi ${entry.businessName || 'Team'} 👋\n\n` +
-          `Just checking in — looks like you got busy on-site! Whenever you get a free minute, feel free to reply here or let me know if you’d like a quick 15-min demo.`;
+          `Hi ${entry.businessName || 'Sir'} 👋\n\n` +
+          `Sir, looks like you stepped away while we were chatting — totally understand site work gets busy! If you have any other doubts or questions, just drop them here and I’ll clear them right away.`;
         const nudgeRes = await whatsAppSenderFn(entry.phone, nudgeMsg, { verifyOnWhatsApp: true }).catch(() => ({ success: false }));
         if (nudgeRes?.success) {
           dropStore.prospectDropOffs[key].reminderSent = true;
