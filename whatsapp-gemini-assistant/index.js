@@ -1902,7 +1902,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ success: true, phone: digits, exists: Boolean(info.exists), jid: info.jid || null }));
     }
 
-    if (req.method === 'POST' && ['/api/pa/tasks', '/api/pa/projects', '/api/pa/invoices', '/api/pa/notes', '/api/pa/leads', '/api/pa/outreach'].includes(paPath)) {
+    if (req.method === 'POST' && ['/api/pa/tasks', '/api/pa/projects', '/api/pa/invoices', '/api/pa/notes', '/api/pa/leads', '/api/pa/outreach', '/api/pa/followup-run'].includes(paPath)) {
       let body = '';
       req.on('data', chunk => { body += chunk; });
       req.on('end', async () => {
@@ -1913,6 +1913,7 @@ const server = http.createServer(async (req, res) => {
           else if (paPath === '/api/pa/projects') out = solodevPa.handleProjectsCrud(payload);
           else if (paPath === '/api/pa/invoices') out = await solodevPa.handleInvoicesAndReminders(payload);
           else if (paPath === '/api/pa/leads') out = await solodevPa.handleLeadGenSheet(payload);
+          else if (paPath === '/api/pa/followup-run') out = await solodevPa.runAutonomousFollowUpCycle(payload);
           else if (paPath === '/api/pa/outreach') {
             if (payload.action === 'activate' || payload.action === 'pause' || payload.action === 'status' || payload.action === 'list') {
               out = await solodevPa.controlN8nOutreachWorkflow(payload);
@@ -1987,6 +1988,7 @@ server.listen(PORT, '0.0.0.0', () => {
   });
   solodevPa.setWhatsAppReadyChecker(() => Boolean(isClientReady && sock));
   solodevPa.setTelegramNotifier((txt) => telegramPa.notifyAuthorizedUsers(txt));
+  solodevPa.startAutonomousFollowUpScheduler();
 
   // Start Telegram Personal Assistant (Webhook on Render / Long Polling locally)
   telegramPa.start(gemini).catch(err => {

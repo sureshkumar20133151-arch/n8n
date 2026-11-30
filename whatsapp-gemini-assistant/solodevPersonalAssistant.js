@@ -1134,6 +1134,201 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
 }
 
 // -----------------------------------------------------------------------------
+// 3B. AUTONOMOUS AGENTIC AI FOLLOW-UP SCHEDULER (Cold outreach -> Follow up 1/2/3)
+// -----------------------------------------------------------------------------
+let _followUpCycleRunning = false;
+let _followUpSchedulerTimer = null;
+
+function getIstDateInfo() {
+  const istNow = new Date(Date.now() + 330 * 60 * 1000); // UTC+05:30
+  const dateStr = istNow.toISOString().split('T')[0];
+  const hour = istNow.getUTCHours();
+  const minute = istNow.getUTCMinutes();
+  const totalMins = hour * 60 + minute;
+  const inBusinessHours = totalMins >= 9 * 60 + 30 && totalMins <= 20 * 60 + 30;
+  return { dateStr, hour, minute, inBusinessHours };
+}
+
+function addDaysToIso(dateStr, days) {
+  const dt = new Date(`${dateStr}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().split('T')[0];
+}
+
+function buildAutonomousFollowUpMessage(lead, nextStage) {
+  const biz = lead.businessName || 'Team';
+  const needHint = lead.need === 'Website'
+    ? 'high-trust project website + WhatsApp automation'
+    : '24/7 AI WhatsApp Assistant + Excel/Tally site-ops sync';
+  const painHint = lead.painPoint ? ` (especially around ${lead.painPoint})` : '';
+
+  if (nextStage === 'Follow up 1') {
+    return (
+      `Hi ${biz} 👋\n\n` +
+      `Quick follow-up from *Suresh Kumar* (SoloDeveloper.pro) on my earlier message.\n\n` +
+      `Just wanted to check if you’d like to see how our *${needHint}* can help ${biz}${painHint} — without changing your existing Excel or accounting tools.\n\n` +
+      `💬 Feel free to ask any question right here (*Suresh’s AI WhatsApp Assistant* replies immediately), or reply *YES* for a quick 15-min demo.`
+    );
+  }
+
+  if (nextStage === 'Follow up 2') {
+    return (
+      `Hi ${biz} 👋\n\n` +
+      `Sharing a quick update — builders using our WhatsApp AI & ${lead.hasWebsite ? 'lead-conversion' : 'website'} system are saving ~30% of daily admin time on quotes, labor attendance & site photo updates.\n\n` +
+      `Would you like me to send a 2-minute live demo link for ${biz}? Just reply *DEMO* or ask any question right here.`
+    );
+  }
+
+  return (
+    `Hi ${biz} 👋\n\n` +
+    `I know site schedules get busy, so this will be my last quick check-in for now.\n\n` +
+    `Whenever ${biz} is ready to automate WhatsApp inquiries, site tracking${lead.hasWebsite ? '' : ', or launch a high-trust website'}, just message *HI* here anytime and we’ll pick right up.\n\n` +
+    `Wishing you great projects ahead!\n– *Suresh Kumar*, SoloDeveloper.pro`
+  );
+}
+
+async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPerCycle = 3 } = {}) {
+  if (_followUpCycleRunning) {
+    return { skipped: true, reason: 'already_running' };
+  }
+  const store = loadStore();
+  if (store.outreachPaused && !force) {
+    return { skipped: true, reason: 'outreach_paused' };
+  }
+  if (activeOutreachBatch.running && !force) {
+    return { skipped: true, reason: 'manual_batch_running' };
+  }
+  if (!dryRun && (!whatsAppSenderFn || (whatsAppReadyFn && !whatsAppReadyFn()))) {
+    return { skipped: true, reason: 'whatsapp_not_ready' };
+  }
+
+  const ist = getIstDateInfo();
+  if (!ist.inBusinessHours && !force && !dryRun) {
+    return { skipped: true, reason: 'outside_ist_business_hours', istTime: `${ist.hour}:${String(ist.minute).padStart(2, '0')}` };
+  }
+
+  _followUpCycleRunning = true;
+  try {
+    const sheetRes = await readProspectsSheet();
+    if (!sheetRes.success) return { success: false, error: sheetRes.error };
+
+    const { headers, leads } = sheetRes;
+    const stageMap = {
+      'cold outreach': { next: 'Follow up 1', nextDays: 3 },
+      'follow up 1': { next: 'Follow up 2', nextDays: 4 },
+      'follow up 2': { next: 'Follow up 3', nextDays: 7 }
+    };
+
+    const dueLeads = [];
+    for (const l of leads) {
+      const stLower = (l['Stage'] || '').trim().toLowerCase();
+      const transition = stageMap[stLower];
+      if (!transition) continue;
+
+      const dueDate = (l['Next follow-up'] || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || dueDate > ist.dateStr) continue;
+
+      const phone = normalizePhone(l['Phone'] || l['WhatsApp'] || l['Mobile'] || '');
+      if (!phone || phone.length < 11) continue;
+
+      const website = (l['Website'] || '').trim();
+      dueLeads.push({
+        rowNumber: l._rowNumber,
+        businessName: (l['Business'] || l['Business Name'] || 'Team').trim(),
+        phone,
+        hasWebsite: isRealBusinessWebsite(website),
+        need: (l['Need'] || '').trim(),
+        painPoint: (l['pain point'] || '').trim(),
+        currentStage: l['Stage'].trim(),
+        nextStage: transition.next,
+        nextFollowUpDate: addDaysToIso(ist.dateStr, transition.nextDays)
+      });
+      if (dueLeads.length >= maxPerCycle) break;
+    }
+
+    if (dueLeads.length === 0) {
+      return { success: true, dateIst: ist.dateStr, dueCount: 0, sent: 0 };
+    }
+
+    if (dryRun) {
+      return {
+        success: true,
+        dryRun: true,
+        dateIst: ist.dateStr,
+        dueCount: dueLeads.length,
+        targets: dueLeads.map(d => ({
+          row: d.rowNumber,
+          business: d.businessName,
+          phone: d.phone,
+          fromStage: d.currentStage,
+          toStage: d.nextStage,
+          nextFollowUpDate: d.nextFollowUpDate,
+          messagePreview: buildAutonomousFollowUpMessage(d, d.nextStage)
+        }))
+      };
+    }
+
+    const sentLogs = [];
+    const failedLogs = [];
+    for (let i = 0; i < dueLeads.length; i++) {
+      if (loadStore().outreachPaused && !force) break;
+      const d = dueLeads[i];
+      const msg = buildAutonomousFollowUpMessage(d, d.nextStage);
+      try {
+        const sendRes = await whatsAppSenderFn(d.phone, msg, { verifyOnWhatsApp: true });
+        if (sendRes?.success) {
+          await updateProspectRowByNumber(d.rowNumber, headers, {
+            Stage: d.nextStage,
+            'Next follow-up': d.nextFollowUpDate
+          }).catch(() => {});
+          sentLogs.push(`${d.businessName} (${d.currentStage} → ${d.nextStage})`);
+        } else {
+          if (sendRes?.notOnWhatsApp) {
+            await updateProspectRowByNumber(d.rowNumber, headers, {
+              Stage: 'No WhatsApp',
+              'Next follow-up': ''
+            }).catch(() => {});
+          }
+          failedLogs.push(`${d.businessName}: ${sendRes?.error || 'failed'}`);
+        }
+      } catch (e) {
+        failedLogs.push(`${d.businessName}: ${e.message}`);
+      }
+
+      if (i < dueLeads.length - 1) {
+        const delayMs = (Math.floor(Math.random() * 25) + 30) * 1000;
+        await new Promise(r => setTimeout(r, delayMs));
+      }
+    }
+
+    if (sentLogs.length > 0 || failedLogs.length > 0) {
+      const summary =
+        `🤖 *Agentic AI Auto Follow-Up Report (${ist.dateStr})*\n\n` +
+        `• *Sent:* ${sentLogs.length}/${dueLeads.length}\n` +
+        (sentLogs.length ? sentLogs.map((s, idx) => `${idx + 1}. ${s}`).join('\n') : '') +
+        (failedLogs.length ? `\n\n⚠️ *Skipped/Failed:*\n${failedLogs.join('\n')}` : '');
+      if (telegramNotifierFn) await telegramNotifierFn(summary).catch(() => {});
+      if (whatsAppSenderFn) await whatsAppSenderFn('919361599097', summary, { verifyOnWhatsApp: false }).catch(() => {});
+    }
+
+    return { success: true, dateIst: ist.dateStr, sent: sentLogs.length, failed: failedLogs.length, sentLogs };
+  } finally {
+    _followUpCycleRunning = false;
+  }
+}
+
+function startAutonomousFollowUpScheduler() {
+  if (_followUpSchedulerTimer) return;
+  console.log('🤖 [Agentic AI] Autonomous Follow-Up Scheduler armed (checks every 30 min, 09:30–20:30 IST).');
+  setTimeout(() => {
+    runAutonomousFollowUpCycle().catch(err => console.warn('[Agentic FollowUp Error]:', err.message));
+  }, 90 * 1000);
+  _followUpSchedulerTimer = setInterval(() => {
+    runAutonomousFollowUpCycle().catch(err => console.warn('[Agentic FollowUp Error]:', err.message));
+  }, 30 * 60 * 1000);
+}
+
+// -----------------------------------------------------------------------------
 // 4. PROJECTS, INVOICES & NOTES CRUD
 // -----------------------------------------------------------------------------
 function handleProjectsCrud(args = {}) {
@@ -2651,5 +2846,7 @@ module.exports = {
   handleFacebookCrud,
   upsertWhatsAppContacts,
   getDailyBriefingSummary,
-  syncProspectInteractionToSheet
+  syncProspectInteractionToSheet,
+  runAutonomousFollowUpCycle,
+  startAutonomousFollowUpScheduler
 };
