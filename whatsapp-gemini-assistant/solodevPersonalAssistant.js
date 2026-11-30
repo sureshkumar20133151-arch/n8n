@@ -85,13 +85,14 @@ function loadStore() {
         notes: Array.isArray(parsed.notes) ? parsed.notes : [],
         contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
         personalWorks: Array.isArray(parsed.personalWorks) ? parsed.personalWorks : [],
-        outreachPaused: Boolean(parsed.outreachPaused)
+        outreachPaused: Boolean(parsed.outreachPaused),
+        prospectDropOffs: parsed.prospectDropOffs && typeof parsed.prospectDropOffs === 'object' ? parsed.prospectDropOffs : {}
       };
     }
   } catch (err) {
     console.warn('[SoloDev PA] Store load error:', err.message);
   }
-  return { tasks: [], projects: [], invoices: [], notes: [], contacts: [], personalWorks: [], outreachPaused: false };
+  return { tasks: [], projects: [], invoices: [], notes: [], contacts: [], personalWorks: [], outreachPaused: false, prospectDropOffs: {} };
 }
 
 function saveStore(store) {
@@ -669,6 +670,30 @@ async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altD
     });
     if (!match) return { skipped: true, reason: 'not_a_prospect' };
 
+    // Track active prospect conversation for 2-hour mid-chat drop-off reminder
+    const p10 = (match['Phone'] || '').replace(/\D/g, '').slice(-10);
+    const dropStore = loadStore();
+    const initStage = (match['Stage'] || '').trim();
+    if (initStage === 'Call booked' || initStage === 'Rejected') {
+      if (dropStore.prospectDropOffs[p10]) {
+        delete dropStore.prospectDropOffs[p10];
+        saveStore(dropStore);
+      }
+    } else if (p10.length === 10) {
+      const prevDrop = dropStore.prospectDropOffs[p10] || {};
+      const nowMs = Date.now();
+      const cooldownOk = !prevDrop.lastReminderAt || (nowMs - prevDrop.lastReminderAt > 24 * 60 * 60 * 1000);
+      dropStore.prospectDropOffs[p10] = {
+        phone: normalizePhone(match['Phone'] || p10),
+        businessName: match['Business'] || 'Team',
+        stage: initStage,
+        lastInteractionAt: nowMs,
+        lastReminderAt: prevDrop.lastReminderAt || 0,
+        reminderSent: !cooldownOk
+      };
+      saveStore(dropStore);
+    }
+
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) return { skipped: true, reason: 'no_gemini_key' };
 
@@ -753,6 +778,13 @@ async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altD
     const upRes = await updateProspectRowByNumber(match._rowNumber, _prospectsCache.headers, updates);
     if (upRes.success) {
       Object.assign(match, updates);
+      if (updates['Stage'] === 'Call booked' || updates['Stage'] === 'Rejected') {
+        const ds = loadStore();
+        if (ds.prospectDropOffs[p10]) {
+          delete ds.prospectDropOffs[p10];
+          saveStore(ds);
+        }
+      }
       console.log(`📊 [Prospect CRM Sync] Updated row ${match._rowNumber} (${match['Business']}):`, updates);
     }
     return { success: upRes.success, business: match['Business'], row: match._rowNumber, updates };
@@ -1209,8 +1241,34 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
 
   _followUpCycleRunning = true;
   try {
+    // 1. Check 2-hour mid-chat drop-off reminders (for builders who got busy mid-chat)
+    const dropOffSentLogs = [];
+    const nowMs = Date.now();
+    const dropStore = loadStore();
+    const dropEntries = Object.entries(dropStore.prospectDropOffs || {}).filter(([, entry]) => {
+      if (!entry || entry.reminderSent) return false;
+      if (entry.stage === 'Call booked' || entry.stage === 'Rejected') return false;
+      const elapsed = nowMs - (entry.lastInteractionAt || 0);
+      return elapsed >= 2 * 60 * 60 * 1000 && elapsed <= 18 * 60 * 60 * 1000;
+    });
+
+    if (!dryRun && dropEntries.length > 0) {
+      for (const [key, entry] of dropEntries.slice(0, 3)) {
+        const nudgeMsg =
+          `Hi ${entry.businessName || 'Team'} 👋\n\n` +
+          `Just checking in — looks like you got busy on-site! Whenever you get a free minute, feel free to reply here or let me know if you’d like a quick 15-min demo.`;
+        const nudgeRes = await whatsAppSenderFn(entry.phone, nudgeMsg, { verifyOnWhatsApp: true }).catch(() => ({ success: false }));
+        if (nudgeRes?.success) {
+          dropStore.prospectDropOffs[key].reminderSent = true;
+          dropStore.prospectDropOffs[key].lastReminderAt = Date.now();
+          saveStore(dropStore);
+          dropOffSentLogs.push(`${entry.businessName} (2h mid-chat nudge)`);
+        }
+      }
+    }
+
     const sheetRes = await readProspectsSheet();
-    if (!sheetRes.success) return { success: false, error: sheetRes.error };
+    if (!sheetRes.success) return { success: false, error: sheetRes.error, dropOffSentLogs };
 
     const { headers, leads } = sheetRes;
     const stageMap = {
@@ -1247,7 +1305,12 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
     }
 
     if (dueLeads.length === 0) {
-      return { success: true, dateIst: ist.dateStr, dueCount: 0, sent: 0 };
+      if (dropOffSentLogs.length > 0) {
+        const nudgeSummary = `🤖 *Agentic AI 2h Mid-Chat Reminder (${ist.dateStr})*\n\n` + dropOffSentLogs.map((s, idx) => `${idx + 1}. ${s}`).join('\n');
+        if (telegramNotifierFn) await telegramNotifierFn(nudgeSummary).catch(() => {});
+        if (whatsAppSenderFn) await whatsAppSenderFn('919361599097', nudgeSummary, { verifyOnWhatsApp: false }).catch(() => {});
+      }
+      return { success: true, dateIst: ist.dateStr, dueCount: 0, sent: dropOffSentLogs.length, dropOffSentLogs };
     }
 
     if (dryRun) {
@@ -1255,6 +1318,7 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
         success: true,
         dryRun: true,
         dateIst: ist.dateStr,
+        dropOffDueCount: dropEntries.length,
         dueCount: dueLeads.length,
         targets: dueLeads.map(d => ({
           row: d.rowNumber,
@@ -1301,17 +1365,18 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
       }
     }
 
-    if (sentLogs.length > 0 || failedLogs.length > 0) {
+    if (sentLogs.length > 0 || dropOffSentLogs.length > 0 || failedLogs.length > 0) {
+      const allSent = [...dropOffSentLogs, ...sentLogs];
       const summary =
         `🤖 *Agentic AI Auto Follow-Up Report (${ist.dateStr})*\n\n` +
-        `• *Sent:* ${sentLogs.length}/${dueLeads.length}\n` +
-        (sentLogs.length ? sentLogs.map((s, idx) => `${idx + 1}. ${s}`).join('\n') : '') +
+        `• *Sent:* ${allSent.length}/${dueLeads.length + dropOffSentLogs.length}\n` +
+        (allSent.length ? allSent.map((s, idx) => `${idx + 1}. ${s}`).join('\n') : '') +
         (failedLogs.length ? `\n\n⚠️ *Skipped/Failed:*\n${failedLogs.join('\n')}` : '');
       if (telegramNotifierFn) await telegramNotifierFn(summary).catch(() => {});
       if (whatsAppSenderFn) await whatsAppSenderFn('919361599097', summary, { verifyOnWhatsApp: false }).catch(() => {});
     }
 
-    return { success: true, dateIst: ist.dateStr, sent: sentLogs.length, failed: failedLogs.length, sentLogs };
+    return { success: true, dateIst: ist.dateStr, sent: sentLogs.length + dropOffSentLogs.length, failed: failedLogs.length, sentLogs, dropOffSentLogs };
   } finally {
     _followUpCycleRunning = false;
   }
