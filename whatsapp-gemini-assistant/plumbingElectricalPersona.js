@@ -11,6 +11,52 @@ if (!fs.existsSync(DATA_DIR)) {
 
 const PHOTOS_ARCHIVE_FILE = path.resolve(DATA_DIR, 'electrical_plumbing_photos.json');
 const LABORERS_FILE = path.resolve(DATA_DIR, 'laborers_list.json');
+const TEA_HOLDERS_FILE = path.resolve(DATA_DIR, 'tea_cash_holders.json');
+
+function loadTeaHolders() {
+  try {
+    if (fs.existsSync(TEA_HOLDERS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TEA_HOLDERS_FILE, 'utf-8') || '{}');
+      return {
+        bySite: parsed.bySite || {},
+        globalAllowed: Array.isArray(parsed.globalAllowed) ? parsed.globalAllowed : []
+      };
+    }
+  } catch (e) { /* ignore */ }
+  return { bySite: {}, globalAllowed: [] };
+}
+
+function saveTeaHolders(data) {
+  try {
+    fs.writeFileSync(TEA_HOLDERS_FILE, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (e) { /* ignore */ }
+}
+
+function namesMatch(a, b) {
+  const ca = (a || '').toLowerCase().trim();
+  const cb = (b || '').toLowerCase().trim();
+  if (!ca || !cb) return false;
+  return ca.includes(cb) || cb.includes(ca);
+}
+
+function checkTeaHolderAllowed(siteName, holderName) {
+  const cfg = loadTeaHolders();
+  const siteKey = Object.keys(cfg.bySite).find(k => namesMatch(k, siteName));
+  if (siteKey) {
+    const designated = cfg.bySite[siteKey];
+    if (!namesMatch(designated, holderName)) {
+      return { allowed: false, reason: 'site_designated', designated };
+    }
+    return { allowed: true };
+  }
+  if (cfg.globalAllowed.length > 0) {
+    const ok = cfg.globalAllowed.some(h => namesMatch(h, holderName));
+    if (!ok) {
+      return { allowed: false, reason: 'global_list', allowedList: cfg.globalAllowed };
+    }
+  }
+  return { allowed: true };
+}
 
 function getISTDateString(d = new Date()) {
   try {
@@ -921,6 +967,34 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
       }
     },
     {
+      name: 'manageTeaCashHolder',
+      description: 'Set, list, or remove the ONLY authorized/designated person(s) allowed to receive tea cash per site or globally (e.g. "பொன்மேனி சைட் டீ காசு சஞ்சய்க்கு மட்டும் தான்", "டீ காசு பிரபு, சஞ்சய், விக்கி கிட்ட மட்டும் கொடு", "tea cash holders list").',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          action: {
+            type: 'STRING',
+            enum: ['set_site', 'set_global', 'list', 'remove_site'],
+            description: 'Action: set_site (assign 1 person for a site), set_global (set allowed list across all sites), list (show current authorized holders), remove_site (clear site rule)'
+          },
+          siteName: {
+            type: 'STRING',
+            description: 'Site name (for set_site / remove_site)'
+          },
+          holderName: {
+            type: 'STRING',
+            description: 'The ONE authorized person name for that site (for set_site)'
+          },
+          allowedHolders: {
+            type: 'ARRAY',
+            items: { type: 'STRING' },
+            description: 'List of authorized tea cash holder names (for set_global)'
+          }
+        },
+        required: ['action']
+      }
+    },
+    {
       name: 'manageSiteMaster',
       description: 'Call this tool when Suresh adds a new site or updates site contract details: Engineer/Contractor name, Sq.ft. area, and Sq.ft. rate (e.g. "புது சைட் ஆட் பண்ணு: பொன்மேனி, இன்ஜினியர் ராமச்சந்திரன், 1500 sq.ft, ரேட் ₹120", "update Anna Nagar site 2000 sqft rate 130"). Saves to Google Sheet Sites_Master_Profit with live auto-deducting formulas for Electrical & Plumbing labor charges and profit.',
       parameters: {
@@ -1148,10 +1222,10 @@ You operate both in private WhatsApp 1-on-1 chats and within WhatsApp Contractor
      * Whenever anyone asks *"என்னென்ன டூல்ஸ் இன்னும் திரும்ப வரல?"*, *"ட்ரில்லிங் மெஷின் எங்க இருக்கு?"*, or *"missing tools"*, call \`queryToolsStatus\`!
 
 12. **☕ SITE TEA EXPENSE & DESIGNATED HOLDER (சைட் டீ காசு — ஒரு சைட்டுக்கு ஒரு குறிப்பிட்ட நபருக்கு மட்டும் — \`Site_Tea_Expense_Log\`):**
-   - **IMPORTANT RULE:** Site tea/snacks money is a **site expense** (NOT personal salary advance — do NOT use \`recordLaborAdvance\` for site tea cash!). It is given ONLY to **ONE designated person** per site.
+   - **IMPORTANT RULE:** Site tea/snacks money is a **site expense** (NOT personal salary advance — do NOT use \`recordLaborAdvance\` for site tea cash!). It is given ONLY to **ONE designated particular person** (never to everyone).
+   - If Suresh specifies who is authorized to receive tea cash (e.g. *"பொன்மேனி சைட் டீ காசு சஞ்சய்க்கு மட்டும் தான்"*, *"டீ காசு பிரபு, சஞ்சய் கிட்ட மட்டும் கொடு"*), call \`manageTeaCashHolder\`!
    - Whenever Suresh or supervisor logs site tea cash (e.g. *"அண்ணா நகர் 3 லேபர் (பிரபு, பாண்டி, மணி) டீ காசு பிரபு கிட்ட ₹150"*):
-     * Call \`logSiteTeaExpense\`!
-     * If someone else asks for tea cash for the same site on the same day, the tool automatically checks and blocks duplicates, showing who already holds that site's tea cash.
+     * Call \`logSiteTeaExpense\`! It checks BOTH the designated holder rule AND same-day duplicate blocks. If an unauthorized person asks for tea cash, it automatically blocks and tells who the designated holder is.
    - Whenever anyone asks *"இன்னைக்கு டீ காசு யாருக்கு கொடுத்தோம்?"* or *"tea expense list"*, call \`querySiteTeaExpenses\`!
 
 13. **🏗️ SITE MASTER, SQ.FT RATE & LIVE PROFIT TRACKER (\`Sites_Master_Profit\`):**
@@ -2179,6 +2253,26 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     const laborCount = Number(args.laborCount) || 1;
     const workersList = args.workersList || teaCashHolder;
 
+    if (!args.allowExtra) {
+      const authCheck = checkTeaHolderAllowed(siteName, teaCashHolder);
+      if (!authCheck.allowed) {
+        if (authCheck.reason === 'site_designated') {
+          return {
+            success: false,
+            unauthorizedBlocked: true,
+            messageTamil: `🚫 *டீ காசு அனுமதி மறுக்கப்பட்டது!*\n\n📍 *${siteName}* சைட்டுக்கு டீ காசு பொறுப்பாளர் *${authCheck.designated}* மட்டும்தான்.\n❌ *${teaCashHolder}* கிட்ட டீ காசு கொடுக்க அனுமதி இல்லை.\n\n_எல்லார்கிட்டயும் டீ காசு கொடுக்கப்படாது. மாற்ற வேண்டும் என்றால் "பொன்மேனி டீ காசு பொறுப்பாளர் [பெயர்] என மாற்று" என்று சொல்லுங்கள்._`
+          };
+        }
+        if (authCheck.reason === 'global_list') {
+          return {
+            success: false,
+            unauthorizedBlocked: true,
+            messageTamil: `🚫 *டீ காசு அனுமதி மறுக்கப்பட்டது!*\n\n*${teaCashHolder}* அங்கீகரிக்கப்பட்ட டீ காசு பொறுப்பாளர் பட்டியலில் இல்லை.\n✅ *அனுமதிக்கப்பட்ட நபர்கள்:* ${authCheck.allowedList.join(', ')}\n\n_குறிப்பிட்ட நபர்களிடம் மட்டுமே டீ காசு கொடுக்கப்படும்._`
+          };
+        }
+      }
+    }
+
     const res = await googleDriveService.recordSiteTeaExpense({
       date: dateStr,
       siteName,
@@ -2230,6 +2324,47 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       success: true,
       totalAmount: res.totalAmount,
       messageTamil: `☕ *சைட் டீ காசு விபரம்:*\n━━━━━━━━━━━━━━━━━━━━━━\n${lines}\n━━━━━━━━━━━━━━━━━━━━━━\n💰 *மொத்த டீ செலவு:* ₹${res.totalAmount}\n📊 *Google Sheet:* \`Site_Tea_Expense_Log\``
+    };
+  }
+
+  // 22b. Manage Designated Tea Cash Holders (Particular Person Only Rule)
+  if (fnName === 'manageTeaCashHolder') {
+    const action = args.action || 'list';
+    const cfg = loadTeaHolders();
+
+    if (action === 'set_site' && args.siteName && args.holderName) {
+      cfg.bySite[args.siteName.trim()] = args.holderName.trim();
+      saveTeaHolders(cfg);
+      return {
+        success: true,
+        messageTamil: `✅ *டீ காசு பொறுப்பாளர் நிர்ணயிக்கப்பட்டார்!*\n\n📍 *சைட்:* ${args.siteName.trim()}\n👤 *அங்கீகரிக்கப்பட்ட நபர்:* *${args.holderName.trim()}* மட்டுமே\n\n_இனி இந்த சைட்டுக்கு வேறு யார் பெயரிலும் டீ காசு பதிவு செய்யப்படாது._`
+      };
+    }
+
+    if (action === 'set_global' && Array.isArray(args.allowedHolders) && args.allowedHolders.length > 0) {
+      cfg.globalAllowed = args.allowedHolders.map(h => h.trim()).filter(Boolean);
+      saveTeaHolders(cfg);
+      return {
+        success: true,
+        messageTamil: `✅ *டீ காசு அங்கீகரிக்கப்பட்ட நபர்கள் பட்டியல் சேமிக்கப்பட்டது!*\n\n👥 *அனுமதிக்கப்பட்டவர்கள்:* ${cfg.globalAllowed.join(', ')}\n\n_இவர்கள் தவிர வேறு யாருக்கும் டீ காசு பதிவு செய்யப்படாது._`
+      };
+    }
+
+    if (action === 'remove_site' && args.siteName) {
+      const k = Object.keys(cfg.bySite).find(x => namesMatch(x, args.siteName));
+      if (k) delete cfg.bySite[k];
+      saveTeaHolders(cfg);
+      return {
+        success: true,
+        messageTamil: `✅ *${args.siteName}* சைட் டீ காசு பொறுப்பாளர் கட்டுப்பாடு நீக்கப்பட்டது.`
+      };
+    }
+
+    const siteEntries = Object.entries(cfg.bySite).map(([s, h]) => `• 📍 *${s}:* ${h}`).join('\n');
+    const globalText = cfg.globalAllowed.length > 0 ? cfg.globalAllowed.join(', ') : 'இன்னும் அமைக்கப்படவில்லை';
+    return {
+      success: true,
+      messageTamil: `☕ *தற்போதைய டீ காசு பொறுப்பாளர்கள்:*\n\n*சைட் வாரியாக:*\n${siteEntries || '• தனிப்பட்ட சைட் விதி இல்லை'}\n\n*பொதுவான அனுமதி பட்டியல்:*\n• ${globalText}`
     };
   }
 
