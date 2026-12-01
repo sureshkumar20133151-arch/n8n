@@ -551,6 +551,22 @@ async function connectToWhatsApp() {
             } catch (mediaErr) {
               console.error('Failed to download video message:', mediaErr.message);
             }
+          } else if (innerMsg.documentMessage && /^image\//i.test(innerMsg.documentMessage.mimetype || '')) {
+            try {
+              const buffer = await downloadMediaMessage(msg, 'buffer', {});
+              const docCtx = innerMsg.documentMessage.contextInfo || {};
+              mediaPayload = {
+                mimetype: innerMsg.documentMessage.mimetype || 'image/jpeg',
+                data: buffer.toString('base64'),
+                isImage: true,
+                isDocumentImage: true,
+                isForwarded: Boolean(docCtx.isForwarded || (docCtx.forwardingScore && docCtx.forwardingScore > 0)),
+                forwardingScore: Number(docCtx.forwardingScore || 0)
+              };
+              console.log(`📎 [Image Document Downloaded] Preserved original EXIF metadata (${buffer.length} bytes)`);
+            } catch (mediaErr) {
+              console.error('Failed to download image document:', mediaErr.message);
+            }
           } else if (contextInfo?.quotedMessage?.audioMessage) {
             try {
               console.log(`🎙️ [Quoted Voice Note] Downloading quoted audio from ${remoteJid}...`);
@@ -740,7 +756,7 @@ async function connectToWhatsApp() {
               ? `[User is replying to this previous message: "${quotedText.slice(0, 1200)}"]\n\nUser reply: ${prompt}`
               : prompt;
 
-            // Photo Guard: Detect duplicate / already-uploaded / forwarded old photos
+            // Photo Guard: Detect duplicate / forwarded / old EXIF date & extract GPS/timestamp metadata
             if (mediaPayload && mediaPayload.isImage) {
               const photoCheck = photoGuard.inspectPhoto({
                 base64Data: mediaPayload.data,
@@ -749,8 +765,12 @@ async function connectToWhatsApp() {
                 senderName: senderName || msg.pushName || replyJid,
                 caption: prompt
               });
+              if (photoCheck.metaContext) {
+                console.log(`📍 [PhotoGuard EXIF] ${photoCheck.metaContext.trim()}`);
+                effectivePrompt = `${effectivePrompt || '[Image sent]'}${photoCheck.metaContext}`;
+              }
               if (photoCheck.warningPrompt) {
-                console.log(`🚨 [PhotoGuard] Alert triggered for ${senderName} (dup=${photoCheck.isDuplicate}, fwd=${photoCheck.isForwarded})`);
+                console.log(`🚨 [PhotoGuard] Alert triggered for ${senderName} (dup=${photoCheck.isDuplicate}, fwd=${photoCheck.isForwarded}, oldExif=${photoCheck.isOldExifDate})`);
                 effectivePrompt = `${effectivePrompt || '[Image sent]'}${photoCheck.warningPrompt}`;
               }
             }
