@@ -1170,6 +1170,7 @@ You operate both in private WhatsApp 1-on-1 chats and within WhatsApp Contractor
       * **DO NOT** accept it as today's live proof for \`logSitePhotos\`, \`updateToolsReturn\`, or \`recordSiteBill\`!
       * Immediately warn the sender in clear Tamil: *"⚠️ எச்சரிக்கை: இது பழைய போட்டோ (பழைய தேதி / Forward / Screenshot)! தயவுசெய்து இப்போது சைட்டில் நேரடியாக புதிய போட்டோ எடுத்து அனுப்புங்கள்."*
     - If \`[📍 CAMERA EXIF METADATA DETECTED]\` OR a visible **GPS Map Camera watermark** is present with today's date & location, include that exact **Date/Time & Location / Google Maps link** in the \`notes\` when logging!
+    - If a photo has **NO** visible Date/Location Watermark and **NO** EXIF metadata (and isn't duplicate/forwarded), still process it if valid, and add a gentle 1-line reminder: *"💡 குறிப்பு: அடுத்த முறை போன் கேமராவில் Date & Location Watermark ஆன் பண்ணி (அல்லது 📎 Document-ஆக) போட்டோ அனுப்பவும்!"*
 
 ## 👥 CURRENT REGISTERED TEAM:
 ${laborersSummary}
@@ -2080,19 +2081,26 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     const tools = Array.isArray(args.tools) && args.tools.length > 0 ? args.tools : [];
     const dateStr = args.date || getISTDateString();
 
+    const exifParts = [];
+    if (media && media.exif && media.exif.dateTimeOriginal) exifParts.push(`Camera: ${media.exif.dateTimeOriginal}`);
+    if (media && media.exif && media.exif.mapsUrl) exifParts.push(`GPS: ${media.exif.mapsUrl}`);
+    const exifSuffix = exifParts.length > 0 ? ` | ${exifParts.join(' | ')}` : '';
+
     const res = await googleDriveService.recordToolsCheckout({
       siteName,
       responsiblePerson,
       tools,
       date: dateStr,
-      notes: args.notes || 'Site dispatch'
+      notes: `${args.notes || 'Site dispatch'}${exifSuffix}`
     });
 
     const toolsBullet = tools.map(t => `• ${t.toolName} (${t.quantity || 1} Nos)`).join('\n');
+    const gpsLine = (media && media.exif && media.exif.mapsUrl) ? `\n📌 *GPS Location:* ${media.exif.mapsUrl}` : '';
+    const camLine = (media && media.exif && media.exif.dateTimeOriginal) ? `\n🕒 *Camera Time:* ${media.exif.dateTimeOriginal}` : '';
     return {
       success: Boolean(res && res.success),
       messageTamil: (res && res.success)
-        ? `🧰 *டூல்ஸ் சைட் டிராக்கிங் பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}\n👷 *பொறுப்பாளர்:* ${responsiblePerson}\n📅 *தேதி:* ${dateStr}\n🛠️ *எடுத்துச் சென்ற டூல்ஸ்:*\n${toolsBullet}\n━━━━━━━━━━━━━━━━━━━━━━\n_Google Sheet \`Tools_Tracking_Log\`-ல் "Out at Site" எனப் பதிவாகியுள்ளது. மாலை திரும்பியதும் அப்டேட் செய்யவும்._`
+        ? `🧰 *டூல்ஸ் சைட் டிராக்கிங் பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}\n👷 *பொறுப்பாளர்:* ${responsiblePerson}\n📅 *தேதி:* ${dateStr}${camLine}${gpsLine}\n🛠️ *எடுத்துச் சென்ற டூல்ஸ்:*\n${toolsBullet}\n━━━━━━━━━━━━━━━━━━━━━━\n_Google Sheet \`Tools_Tracking_Log\`-ல் "Out at Site" எனப் பதிவாகியுள்ளது. மாலை திரும்பியதும் அப்டேட் செய்யவும்._`
         : `⚠️ டூல்ஸ் பதிவு செய்வதில் சிக்கல்: ${res && res.error ? res.error : 'Unknown error'}`
     };
   }
@@ -2103,11 +2111,16 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     const status = args.status || 'Returned';
     const toolNames = Array.isArray(args.toolNames) ? args.toolNames : [];
 
+    const exifParts = [];
+    if (media && media.exif && media.exif.dateTimeOriginal) exifParts.push(`Camera: ${media.exif.dateTimeOriginal}`);
+    if (media && media.exif && media.exif.mapsUrl) exifParts.push(`GPS: ${media.exif.mapsUrl}`);
+    const exifSuffix = exifParts.length > 0 ? ` | ${exifParts.join(' | ')}` : '';
+
     const res = await googleDriveService.updateToolsReturnStatus({
       siteName,
       toolNames,
       status,
-      notes: args.notes || ''
+      notes: `${args.notes || ''}${exifSuffix}`.trim()
     });
 
     if (!res || !res.success || !res.matchedItems || res.matchedItems.length === 0) {
@@ -2119,11 +2132,13 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
 
     const listText = res.matchedItems.map(m => `• ${m.tool} (${m.qty}) — ${m.person}`).join('\n');
     const isReturned = status === 'Returned';
+    const gpsLine = (media && media.exif && media.exif.mapsUrl) ? `\n📌 *GPS Location:* ${media.exif.mapsUrl}` : '';
+    const camLine = (media && media.exif && media.exif.dateTimeOriginal) ? `\n🕒 *Camera Time:* ${media.exif.dateTimeOriginal}` : '';
     return {
       success: true,
       messageTamil: isReturned
-        ? `✅ *டூல்ஸ் திரும்பப் பெறப்பட்டதாகப் பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}\n🛠️ *திரும்பிய டூல்ஸ் (${res.matchedItems.length}):*\n${listText}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Tools_Tracking_Log\`-ல் "Returned" என அப்டேட் செய்யப்பட்டது._`
-        : `⚠️ *சைட்டில் டூல்ஸ் விட்டு வரப்பட்டதாகக் குறிக்கப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}\n🛠️ *சைட்டில் உள்ள டூல்ஸ்:*\n${listText}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Tools_Tracking_Log\`-ல் "Left at Site" எனப் பதிவாகியுள்ளது._`
+        ? `✅ *டூல்ஸ் திரும்பப் பெறப்பட்டதாகப் பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}${camLine}${gpsLine}\n🛠️ *திரும்பிய டூல்ஸ் (${res.matchedItems.length}):*\n${listText}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Tools_Tracking_Log\`-ல் "Returned" என அப்டேட் செய்யப்பட்டது._`
+        : `⚠️ *சைட்டில் டூல்ஸ் விட்டு வரப்பட்டதாகக் குறிக்கப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}${camLine}${gpsLine}\n🛠️ *சைட்டில் உள்ள டூல்ஸ்:*\n${listText}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Tools_Tracking_Log\`-ல் "Left at Site" எனப் பதிவாகியுள்ளது._`
     };
   }
 

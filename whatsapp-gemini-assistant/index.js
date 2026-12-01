@@ -767,6 +767,7 @@ async function connectToWhatsApp() {
               });
               if (photoCheck.metaContext) {
                 console.log(`📍 [PhotoGuard EXIF] ${photoCheck.metaContext.trim()}`);
+                mediaPayload.exif = photoCheck.exif;
                 effectivePrompt = `${effectivePrompt || '[Image sent]'}${photoCheck.metaContext}`;
               }
               if (photoCheck.warningPrompt) {
