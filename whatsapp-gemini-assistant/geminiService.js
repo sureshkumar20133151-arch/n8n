@@ -1052,7 +1052,7 @@ Suresh's message: "${userText.trim()}"`;
             const pc = options.prospectContext;
             const hasSite = Boolean(pc.website && pc.website.length > 7 && !/(facebook|instagram|indiamart|justdial|linkedin)/i.test(pc.website));
             const outreachSummary = hasSite
-              ? `We complimented their Google Maps profile & website (${pc.website}) and offered: 24/7 AI Lead & Inquiry Assistant, Site & Office Ops on WhatsApp, Excel/Tally integration (no software change), and On-Site Photo Vault.`
+              ? `We complimented their Google Maps profile & website (${pc.website}) and offered: 24/7 AI Lead & Inquiry Assistant, Site & Office Ops on WhatsApp, Excel/Tally integration (no software change), and On-Site Photo Vault. IMPORTANT: They ALREADY have a website (${pc.website}) — NEVER pitch building a new Website to them; focus ONLY on WhatsApp AI Lead Conversion, Site & Office Ops, and Excel/Tally sync!`
               : `We noticed they don't have a website on Google Maps and offered: Custom High-Trust Website (Done For You), 24/7 AI Lead & Inquiry Assistant, Site & Office Ops on WhatsApp, Excel/Tally integration (no software change), and On-Site Photo Vault.`;
             contextualText = `[CRM PROSPECT CONTEXT: This person is "${pc.businessName}" (${pc.category || 'Construction / Builder'}), Website: ${pc.website || 'None'}, Stage: ${pc.stage || 'Cold outreach'}, Need: ${pc.need || 'Website / WhatsApp AI Automation'}${pc.painPoint ? `, Pain Point: ${pc.painPoint}` : ''}. ${outreachSummary} They are replying AFTER reading that English outreach message. NEVER ask "What kind of business are you running?" — greet "${pc.businessName}" warmly, acknowledge the outreach we sent, and ask what doubts they have or which part (Website / WhatsApp AI / Site Ops) they want to explore!]: ${contextualText}`;
           }
@@ -1412,7 +1412,7 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
         return "Vanakkam! Unga message vandhuchu, server-la chinna delay. Unga business requirements-ah innoru vaati share panna mudiyuma?";
       }
 
-      return "Vanakkam! I've noted down what you shared. Could you please tell me a little more about what specific business or automation requirements you have in mind?";
+      return "Hi! வணக்கம், உங்கள் Message கிடைத்தது. Server-ல் ஒரு சிறிய Delay ஏற்பட்டது — உங்கள் Business அல்லது Automation தேவை பற்றி மீண்டும் ஒருமுறை சொல்ல முடியுமா?";
     }
   }
 }
