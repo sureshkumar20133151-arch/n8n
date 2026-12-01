@@ -777,6 +777,7 @@ async function connectToWhatsApp() {
             }
 
             // Attach CRM Prospect Context for 1-to-1 DMs so AI remembers we sent them builder outreach
+            // AND force SoloDeveloper ('dev') mode for Prospects so they never receive Taj Hotel / other persona replies!
             let prospectContext = null;
             if (!isOwner && !remoteJid.endsWith('@g.us') && !remoteJid.endsWith('@broadcast')) {
               prospectContext = await solodevPa.getProspectContextForChat(replyJid, remoteJid, altDigits).catch(() => null);
@@ -793,7 +794,8 @@ async function connectToWhatsApp() {
               remoteJidAlt,
               altDigits,
               participant: msg.key?.participant,
-              prospectContext
+              prospectContext,
+              overrideMode: prospectContext ? 'dev' : null
             });
 
             sock.sendPresenceUpdate('paused', replyJid).catch(() => {});

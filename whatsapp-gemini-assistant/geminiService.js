@@ -512,7 +512,20 @@ class GeminiService {
   recordOutboundMessage(chatId, text) {
     try {
       if (!chatId || !text) return;
-      const history = this.getHistory(chatId);
+      let history = this.getHistory(chatId);
+    // Prevent stale Taj Hotel / Wholesale / Builder history from bleeding into SoloDeveloper ('dev') mode
+    if (mode === 'dev' && history.length > 0) {
+      const hasOtherPersonaBleed = history.some(h =>
+        h.role === 'model' &&
+        Array.isArray(h.parts) &&
+        h.parts.some(p => /Taj Hotel|Seeraga Samba|Annamaliyar Oil Store|Danam Holdings/i.test(p.text || ''))
+      );
+      if (hasOtherPersonaBleed) {
+        console.log(`🧹 [Mode Guard] Cleared stale non-dev history for ${chatId} to prevent persona bleed.`);
+        this.resetHistory(chatId);
+        history = this.getHistory(chatId);
+      }
+    }
       // Ensure conversation starts with a 'user' turn for strict Gemini API turn alternation
       if (history.length === 0) {
         history.push({ role: 'user', parts: [{ text: '[System: Outbound outreach/follow-up message sent to this prospect]' }] });
