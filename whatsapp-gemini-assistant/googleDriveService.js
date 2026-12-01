@@ -1440,57 +1440,81 @@ class GoogleDriveService {
 
   async recordSiteTeaExpense(entry) {
     try {
-      await this.ensureSheetTab('Site_Tea_Expense_Log', [
-        'Date', 'Site_Name', 'Labor_Count', 'Workers_List', 'Tea_Cash_Holder', 'Amount_INR', 'Notes'
-      ]);
+      const headers = [
+        'Date', 'Entry_Type', 'Category', 'Time_Slot', 'Site_Name',
+        'Tea_Cash_Holder', 'Labor_Count', 'Workers_List',
+        'Cash_Given_INR', 'Expense_Spent_INR', 'Notes'
+      ];
+      await this.ensureSheetTab('Site_Tea_Expense_Log', headers);
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
       const dateStr = entry.date || this.getISTDateString();
       const cleanSite = (entry.siteName || 'General Site').trim();
       const cleanHolder = (entry.teaCashHolder || 'Site Lead').trim();
+      const entryType = entry.entryType === 'Cash_Given' ? 'Cash_Given' : 'Expense_Spent';
+      const category = entry.category || (entryType === 'Cash_Given' ? 'Top_Up' : 'Tea_Snacks');
+      const timeSlot = entry.timeSlot || (entryType === 'Cash_Given' ? 'Lump-Sum' : 'Morning');
+      const amount = Number(entry.amount) || 0;
 
-      // Check if tea cash was already issued to a designated holder for this site today
-      if (!entry.allowExtra) {
-        const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Site_Tea_Expense_Log!A2:G`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const rows = JSON.parse(res).values || [];
-        const existing = rows.find(r =>
-          (r[0] || '').trim() === dateStr &&
-          (r[1] || '').trim().toLowerCase() === cleanSite.toLowerCase()
-        );
-        if (existing) {
-          const existingHolder = (existing[4] || '').trim();
-          const holderMatches = existingHolder.toLowerCase().includes(cleanHolder.toLowerCase()) ||
-            cleanHolder.toLowerCase().includes(existingHolder.toLowerCase());
-          if (!holderMatches) {
-            return {
-              success: false,
-              duplicateBlocked: true,
-              existing: {
-                date: existing[0],
-                siteName: existing[1],
-                laborCount: existing[2],
-                workersList: existing[3],
-                teaCashHolder: existingHolder,
-                amount: Number(existing[5]) || 0
-              }
-            };
-          }
+      // Read existing rows to compute running wallet balance for this holder
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Site_Tea_Expense_Log!A2:K`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const rows = JSON.parse(res).values || [];
+
+      let totalGiven = 0;
+      let totalSpent = 0;
+      let totalTeaSpent = 0;
+      let totalMaterialSpent = 0;
+
+      for (const r of rows) {
+        const rHolder = (r[5] || '').trim().toLowerCase();
+        if (rHolder && (rHolder.includes(cleanHolder.toLowerCase()) || cleanHolder.toLowerCase().includes(rHolder))) {
+          const g = Number(r[8]) || 0;
+          const s = Number(r[9]) || 0;
+          totalGiven += g;
+          totalSpent += s;
+          if ((r[2] || '') === 'Site_Material_Bill') totalMaterialSpent += s;
+          else totalTeaSpent += s;
         }
       }
 
+      const currentBalance = totalGiven - totalSpent;
+
+      // Block new Cash_Given top-up if holder still has unaccounted/remaining balance > 0 (unless allowExtra=true)
+      if (entryType === 'Cash_Given' && currentBalance > 0 && !entry.allowExtra) {
+        return {
+          success: false,
+          unaccountedBalanceBlocked: true,
+          wallet: {
+            holder: cleanHolder,
+            totalGiven,
+            totalSpent,
+            totalTeaSpent,
+            totalMaterialSpent,
+            balance: currentBalance
+          }
+        };
+      }
+
+      const cashGivenVal = entryType === 'Cash_Given' ? amount : 0;
+      const expenseSpentVal = entryType === 'Expense_Spent' ? amount : 0;
+
       const row = [
         dateStr,
+        entryType,
+        category,
+        timeSlot,
         cleanSite,
+        cleanHolder,
         String(entry.laborCount || 1),
         entry.workersList || cleanHolder,
-        cleanHolder,
-        String(entry.amount || 0),
-        entry.notes || 'Tea & Snacks'
+        String(cashGivenVal),
+        String(expenseSpentVal),
+        entry.notes || (entryType === 'Cash_Given' ? 'Petty Cash Top-Up' : 'Tea & Snacks')
       ];
       const appendBody = JSON.stringify({ values: [row] });
-      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Site_Tea_Expense_Log!A:G:append?valueInputOption=USER_ENTERED`, {
+      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Site_Tea_Expense_Log!A:K:append?valueInputOption=USER_ENTERED`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1499,8 +1523,40 @@ class GoogleDriveService {
         }
       }, appendBody);
 
-      console.log(`☕ [GoogleSheet] Logged site tea expense: ${cleanSite} -> ${cleanHolder} (₹${entry.amount})`);
-      return { success: true };
+      const newGiven = totalGiven + cashGivenVal;
+      const newSpent = totalSpent + expenseSpentVal;
+      const newBalance = newGiven - newSpent;
+
+      // If emergency material bill was paid out of Tea Cash, also log to Site_Bills_Log as Pending recovery!
+      let billSynced = false;
+      if (entryType === 'Expense_Spent' && category === 'Site_Material_Bill' && amount > 0) {
+        const billRes = await this.recordSiteBill({
+          date: dateStr,
+          siteName: cleanSite,
+          worker: cleanHolder,
+          paidOutBy: `Tea Cash (${cleanHolder})`,
+          billOwedBy: entry.billOwedBy || 'Contractor',
+          billAmount: amount,
+          collectionStatus: 'Pending',
+          billDetails: entry.notes || 'Emergency site material paid from tea petty cash'
+        });
+        billSynced = Boolean(billRes && billRes.success);
+      }
+
+      console.log(`☕ [GoogleSheet] Logged ${entryType}/${category}: ${cleanSite} -> ${cleanHolder} (₹${amount}, New Balance: ₹${newBalance})`);
+      return {
+        success: true,
+        entryType,
+        category,
+        timeSlot,
+        billSynced,
+        wallet: {
+          holder: cleanHolder,
+          totalGiven: newGiven,
+          totalSpent: newSpent,
+          balance: newBalance
+        }
+      };
     } catch (err) {
       console.warn('[GoogleSheet] Error recording site tea expense:', err.message);
       return { success: false, error: err.message };
@@ -1510,11 +1566,13 @@ class GoogleDriveService {
   async querySiteTeaExpenses({ date = null, siteName = null, holderName = null } = {}) {
     try {
       await this.ensureSheetTab('Site_Tea_Expense_Log', [
-        'Date', 'Site_Name', 'Labor_Count', 'Workers_List', 'Tea_Cash_Holder', 'Amount_INR', 'Notes'
+        'Date', 'Entry_Type', 'Category', 'Time_Slot', 'Site_Name',
+        'Tea_Cash_Holder', 'Labor_Count', 'Workers_List',
+        'Cash_Given_INR', 'Expense_Spent_INR', 'Notes'
       ]);
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
-      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Site_Tea_Expense_Log!A2:G`, {
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Site_Tea_Expense_Log!A2:K`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(res).values || [];
@@ -1523,29 +1581,54 @@ class GoogleDriveService {
       const cleanHolder = holderName ? holderName.trim().toLowerCase() : null;
 
       const records = [];
-      let totalAmount = 0;
+      const wallets = {};
+      let totalGiven = 0;
+      let totalSpent = 0;
+
       for (const row of rows) {
-        const [rDate, rSite, rCount, rWorkers, rHolder, rAmt, rNotes] = row;
+        const [rDate, rType, rCat, rSlot, rSite, rHolder, rCount, rWorkers, rGiven, rSpent, rNotes] = row;
+        const holderKey = (rHolder || 'Site Lead').trim();
+        const g = Number(rGiven) || 0;
+        const s = Number(rSpent) || 0;
+
+        if (!wallets[holderKey]) {
+          wallets[holderKey] = { holder: holderKey, totalGiven: 0, totalSpent: 0, teaSpent: 0, materialSpent: 0, balance: 0 };
+        }
+        wallets[holderKey].totalGiven += g;
+        wallets[holderKey].totalSpent += s;
+        if (rCat === 'Site_Material_Bill') wallets[holderKey].materialSpent += s;
+        else wallets[holderKey].teaSpent += s;
+        wallets[holderKey].balance = wallets[holderKey].totalGiven - wallets[holderKey].totalSpent;
+
         if (cleanDate && rDate !== cleanDate) continue;
         if (cleanSite && cleanSite !== 'all' && !(rSite || '').toLowerCase().includes(cleanSite)) continue;
-        if (cleanHolder && !(rHolder || '').toLowerCase().includes(cleanHolder)) continue;
+        if (cleanHolder && !holderKey.toLowerCase().includes(cleanHolder)) continue;
 
-        const amt = Number(rAmt) || 0;
-        totalAmount += amt;
+        totalGiven += g;
+        totalSpent += s;
         records.push({
           date: rDate || '-',
+          entryType: rType || '-',
+          category: rCat || '-',
+          timeSlot: rSlot || '-',
           siteName: rSite || '-',
+          teaCashHolder: holderKey,
           laborCount: rCount || '-',
           workersList: rWorkers || '-',
-          teaCashHolder: rHolder || '-',
-          amount: amt,
+          cashGiven: g,
+          expenseSpent: s,
           notes: rNotes || ''
         });
       }
-      return { success: true, records, totalAmount };
+
+      const walletList = Object.values(wallets).filter(w =>
+        !cleanHolder || w.holder.toLowerCase().includes(cleanHolder)
+      );
+
+      return { success: true, records, totalGiven, totalSpent, walletList };
     } catch (err) {
       console.warn('[GoogleSheet] Error querying site tea expenses:', err.message);
-      return { success: false, error: err.message, records: [], totalAmount: 0 };
+      return { success: false, error: err.message, records: [], totalGiven: 0, totalSpent: 0, walletList: [] };
     }
   }
 
@@ -1611,7 +1694,7 @@ class GoogleDriveService {
         `=SUMIFS(Daily_Attendance_Site_Log!E:E, Daily_Attendance_Site_Log!D:D, "*"&A${nextRow}&"*", Daily_Attendance_Site_Log!F:F, "<>Absent", Daily_Attendance_Site_Log!H:H, "Plumbing")`,
         `=SUMIFS(Daily_Attendance_Site_Log!E:E, Daily_Attendance_Site_Log!D:D, "*"&A${nextRow}&"*", Daily_Attendance_Site_Log!F:F, "<>Absent")-F${nextRow}-G${nextRow}`,
         `=F${nextRow}+G${nextRow}+H${nextRow}`,
-        `=SUMIFS(Site_Tea_Expense_Log!F:F, Site_Tea_Expense_Log!B:B, "*"&A${nextRow}&"*")`,
+        `=SUMIFS(Site_Tea_Expense_Log!J:J, Site_Tea_Expense_Log!E:E, "*"&A${nextRow}&"*", Site_Tea_Expense_Log!B:B, "Expense_Spent", Site_Tea_Expense_Log!C:C, "Tea_Snacks")`,
         `=E${nextRow}-I${nextRow}-J${nextRow}`,
         `=IF(E${nextRow}>0, ROUND((K${nextRow}/E${nextRow})*100, 1), 0)`,
         status || 'Active',
@@ -1729,6 +1812,150 @@ class GoogleDriveService {
       return { success: true, count: rows.length };
     } catch (err) {
       console.warn('[GoogleSheet] Error logging site payment splits:', err.message);
+      return { success: false, error: err.message };
+    }
+  }
+
+  /**
+   * Dhanam Holdings Monthly Attendance & Petrol Allowance CRUD (Dhanam_Monthly_Attendance tab)
+   */
+  async dhanamAttendanceCrud({
+    operation,
+    date = null,
+    month = null,
+    staffName = '',
+    siteName = '',
+    status = 'Present',
+    petrolAllowance = 0,
+    notes = ''
+  }) {
+    const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
+    const tabName = 'Dhanam_Monthly_Attendance';
+    const op = (operation || 'read').toLowerCase();
+    const dateStr = date || this.getISTDateString();
+    const monthStr = month || dateStr.slice(0, 7);
+
+    try {
+      const token = await this.getAccessToken();
+
+      // Ensure tab exists
+      const metaRaw = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=sheets.properties`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const meta = JSON.parse(metaRaw);
+      const exists = (meta.sheets || []).some((s) => s.properties && s.properties.title === tabName);
+      if (!exists) {
+        const addBody = JSON.stringify({ requests: [{ addSheet: { properties: { title: tabName } } }] });
+        await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}:batchUpdate`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(addBody) }
+        }, addBody);
+        const headerBody = JSON.stringify({
+          values: [['Date', 'Month', 'Staff_Name', 'Site_Visited', 'Attendance_Status', 'Petrol_Allowance_INR', 'Notes', 'Logged_At']]
+        });
+        await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${tabName}!A1:H1?valueInputOption=USER_ENTERED`, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(headerBody) }
+        }, headerBody);
+      }
+
+      if (op === 'create') {
+        const row = [
+          dateStr,
+          monthStr,
+          staffName || 'Supervisor',
+          siteName || 'General Site',
+          status || 'Present',
+          String(Number(petrolAllowance) || 0),
+          notes || '-',
+          new Date().toISOString()
+        ];
+        const appendBody = JSON.stringify({ values: [row] });
+        await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${tabName}!A:H:append?valueInputOption=USER_ENTERED`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(appendBody) }
+        }, appendBody);
+        return {
+          success: true,
+          operation: 'create',
+          tabName,
+          sheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}`,
+          entry: { date: dateStr, month: monthStr, staffName: row[2], siteName: row[3], status: row[4], petrolAllowance: Number(row[5]), notes: row[6] }
+        };
+      }
+
+      const raw = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${tabName}!A2:H`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const rows = JSON.parse(raw).values || [];
+      const sFilter = (staffName || '').toLowerCase().trim();
+      const siteFilter = (siteName || '').toLowerCase().trim();
+
+      if (op === 'read' || op === 'list' || op === 'get') {
+        const matched = [];
+        const summaryByStaff = {};
+        for (const r of rows) {
+          const [rDate, rMonth, rStaff, rSite, rStatus, rPetrol, rNotes] = r;
+          if (!rDate && !rStaff) continue;
+          if (month && rMonth !== month) continue;
+          if (date && rDate !== date) continue;
+          if (sFilter && !(rStaff || '').toLowerCase().includes(sFilter)) continue;
+          if (siteFilter && !(rSite || '').toLowerCase().includes(siteFilter)) continue;
+
+          const pAmt = Number(rPetrol) || 0;
+          const dayWeight = (rStatus || '').toLowerCase().includes('half') ? 0.5 : ((rStatus || '').toLowerCase().includes('absent') ? 0 : 1);
+          matched.push({ date: rDate, month: rMonth, staffName: rStaff, siteName: rSite, status: rStatus, petrolAllowance: pAmt, notes: rNotes || '' });
+          if (!summaryByStaff[rStaff]) summaryByStaff[rStaff] = { totalDays: 0, totalPetrolAllowance: 0 };
+          summaryByStaff[rStaff].totalDays += dayWeight;
+          summaryByStaff[rStaff].totalPetrolAllowance += pAmt;
+        }
+        return { success: true, operation: 'read', tabName, count: matched.length, summaryByStaff, logs: matched.slice(-25) };
+      }
+
+      // Find latest matching row for update or delete
+      let targetIdx = -1;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const [rDate, , rStaff, rSite] = rows[i];
+        const dateOk = !date || rDate === date;
+        const staffOk = !sFilter || (rStaff || '').toLowerCase().includes(sFilter);
+        const siteOk = !siteFilter || (rSite || '').toLowerCase().includes(siteFilter);
+        if (dateOk && staffOk && siteOk) {
+          targetIdx = i;
+          break;
+        }
+      }
+      if (targetIdx === -1) {
+        return { success: false, error: 'Matching Dhanam attendance row not found.' };
+      }
+
+      if (op === 'update') {
+        const cur = rows[targetIdx];
+        const updatedRow = [
+          date || cur[0],
+          (date || cur[0]).slice(0, 7),
+          staffName || cur[2],
+          siteName || cur[3],
+          status || cur[4],
+          petrolAllowance !== undefined && petrolAllowance !== null ? String(Number(petrolAllowance)) : (cur[5] || '0'),
+          notes || cur[6] || '-',
+          new Date().toISOString()
+        ];
+        const rowNum = targetIdx + 2;
+        const putBody = JSON.stringify({ values: [updatedRow] });
+        await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${tabName}!A${rowNum}:H${rowNum}?valueInputOption=USER_ENTERED`, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(putBody) }
+        }, putBody);
+        return { success: true, operation: 'update', tabName, rowNumber: rowNum, entry: { date: updatedRow[0], staffName: updatedRow[2], siteName: updatedRow[3], status: updatedRow[4], petrolAllowance: Number(updatedRow[5]) } };
+      }
+
+      if (op === 'delete') {
+        const delRes = await this.deleteRowFromSheet(tabName, targetIdx + 2);
+        return { success: Boolean(delRes && delRes.success), operation: 'delete', tabName, deletedStaff: rows[targetIdx][2], deletedDate: rows[targetIdx][0] };
+      }
+
+      return { success: false, error: `Unsupported operation: ${operation}` };
+    } catch (err) {
       return { success: false, error: err.message };
     }
   }

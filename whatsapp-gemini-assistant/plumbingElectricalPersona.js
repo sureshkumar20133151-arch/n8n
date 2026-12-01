@@ -923,11 +923,31 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
           },
           teaCashHolder: {
             type: 'STRING',
-            description: 'The ONE designated person who received/holds the tea cash for this site'
+            description: 'The ONE designated person who received/holds the tea cash wallet'
+          },
+          entryType: {
+            type: 'STRING',
+            enum: ['Cash_Given', 'Expense_Spent'],
+            description: 'Cash_Given when boss/Suresh sends lump-sum petty cash (e.g. ₹500 or ₹1000 to Vicky); Expense_Spent when worker/lead reports spending from that cash on tea or emergency site materials'
+          },
+          category: {
+            type: 'STRING',
+            enum: ['Top_Up', 'Tea_Snacks', 'Site_Material_Bill'],
+            description: 'Top_Up (for Cash_Given), Tea_Snacks (tea/vada/snacks), or Site_Material_Bill (when emergency electrical/plumbing material was bought out of tea cash and needs recovery from Contractor/Owner)'
+          },
+          timeSlot: {
+            type: 'STRING',
+            enum: ['Morning', 'Afternoon', 'Evening', 'Night', 'Lump-Sum'],
+            description: 'Time slot when tea/expense occurred: Morning, Afternoon, Evening, Night, or Lump-Sum'
+          },
+          billOwedBy: {
+            type: 'STRING',
+            enum: ['Contractor', 'House Owner', 'Self'],
+            description: 'For category=Site_Material_Bill: who owes this material bill back (default Contractor)'
           },
           amount: {
             type: 'NUMBER',
-            description: 'Tea cash amount in INR (₹)'
+            description: 'Amount in INR (₹)'
           },
           date: {
             type: 'STRING',
@@ -935,11 +955,11 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
           },
           notes: {
             type: 'STRING',
-            description: 'Optional notes (e.g. Morning & evening tea, GPay)'
+            description: 'Optional notes (e.g. GPay, 2 bends + tape, morning tea)'
           },
           allowExtra: {
             type: 'BOOLEAN',
-            description: 'Set true ONLY if Suresh explicitly approves an additional tea cash entry for the same site today'
+            description: 'Set true ONLY if Suresh explicitly approves another top-up even when balance > 0'
           }
         },
         required: ['siteName', 'teaCashHolder', 'amount']
@@ -1221,12 +1241,11 @@ You operate both in private WhatsApp 1-on-1 chats and within WhatsApp Contractor
    - **Check Missing / Pending Tools:**
      * Whenever anyone asks *"என்னென்ன டூல்ஸ் இன்னும் திரும்ப வரல?"*, *"ட்ரில்லிங் மெஷின் எங்க இருக்கு?"*, or *"missing tools"*, call \`queryToolsStatus\`!
 
-12. **☕ SITE TEA EXPENSE & DESIGNATED HOLDER (சைட் டீ காசு — ஒரு சைட்டுக்கு ஒரு குறிப்பிட்ட நபருக்கு மட்டும் — \`Site_Tea_Expense_Log\`):**
-   - **IMPORTANT RULE:** Site tea/snacks money is a **site expense** (NOT personal salary advance — do NOT use \`recordLaborAdvance\` for site tea cash!). It is given ONLY to **ONE designated particular person** (never to everyone).
-   - If Suresh specifies who is authorized to receive tea cash (e.g. *"பொன்மேனி சைட் டீ காசு சஞ்சய்க்கு மட்டும் தான்"*, *"டீ காசு பிரபு, சஞ்சய் கிட்ட மட்டும் கொடு"*), call \`manageTeaCashHolder\`!
-   - Whenever Suresh or supervisor logs site tea cash (e.g. *"அண்ணா நகர் 3 லேபர் (பிரபு, பாண்டி, மணி) டீ காசு பிரபு கிட்ட ₹150"*):
-     * Call \`logSiteTeaExpense\`! It checks BOTH the designated holder rule AND same-day duplicate blocks. If an unauthorized person asks for tea cash, it automatically blocks and tells who the designated holder is.
-   - Whenever anyone asks *"இன்னைக்கு டீ காசு யாருக்கு கொடுத்தோம்?"* or *"tea expense list"*, call \`querySiteTeaExpenses\`!
+12. **☕ SITE TEA WALLET, TIME SLOTS & EMERGENCY MATERIAL DEDUCTION (\`Site_Tea_Expense_Log\` + \`Site_Bills_Log\`):**
+   - **Wallet Top-Up (\`entryType: "Cash_Given"\`):** When Suresh gives ₹500 or ₹1,000 lump-sum to a lead (e.g., *"விக்கிக்கு ₹500 டீ காசு போட்டுட்டேன்"*), call \`logSiteTeaExpense\` with \`entryType: "Cash_Given"\`, \`category: "Top_Up"\`, \`timeSlot: "Lump-Sum"\`. If that person still has an unaccounted/remaining balance > 0, the tool blocks the new top-up and reports their exact remaining balance!
+   - **Time-Slot Tea Expense (\`entryType: "Expense_Spent"\`, \`category: "Tea_Snacks"\`):** When they report tea expenses (e.g., *"விக்கி: பொன்மேனி மார்னிங் டீ 80, ஈவினிங் டீ 70"* or *"நைட் லேட் ஒர்க் டீ 100"*), log with the matching \`timeSlot\` (\`Morning\`, \`Afternoon\`, \`Evening\`, \`Night\`).
+   - **Emergency Material Bought from Tea Cash (\`category: "Site_Material_Bill"\`):** When a contractor/owner item runs out on site and they pay for it out of the Tea Cash Wallet (e.g., *"பொருள் தீர்ந்துருச்சு, டீ காசுல இருந்து ₹220 கொடுத்து பெண்ட் வாங்கிட்டோம், கான்ட்ராக்டர் பில்லு"*), call \`logSiteTeaExpense\` with \`entryType: "Expense_Spent"\`, \`category: "Site_Material_Bill"\`, \`billOwedBy: "Contractor"\` (or \`House Owner\`). It **automatically deducts from the tea wallet AND logs a Pending bill in \`Site_Bills_Log\`** for recovery!
+   - **Designated Holder Rule:** Use \`manageTeaCashHolder\` if Suresh restricts tea cash to particular person(s). Use \`querySiteTeaExpenses\` to check running wallet balances (\`கொடுத்தது / செலவு / பாக்கி\`).
 
 13. **🏗️ SITE MASTER, SQ.FT RATE & LIVE PROFIT TRACKER (\`Sites_Master_Profit\`):**
    - When Suresh adds or updates a site with Engineer/Contractor name, Sq.ft. area, and Sq.ft. rate (e.g. *"புது சைட்: பொன்மேனி, இன்ஜினியர் ராமச்சந்திரன், 1500 sq.ft, ரேட் ₹120"*):
@@ -2273,29 +2292,50 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       }
     }
 
+    const entryType = args.entryType === 'Cash_Given' ? 'Cash_Given' : 'Expense_Spent';
+    const category = args.category || (entryType === 'Cash_Given' ? 'Top_Up' : 'Tea_Snacks');
+    const timeSlot = args.timeSlot || (entryType === 'Cash_Given' ? 'Lump-Sum' : 'Morning');
+
     const res = await googleDriveService.recordSiteTeaExpense({
       date: dateStr,
       siteName,
       laborCount,
       workersList,
       teaCashHolder,
+      entryType,
+      category,
+      timeSlot,
+      billOwedBy: args.billOwedBy || 'Contractor',
       amount,
-      notes: args.notes || 'Tea & Snacks',
+      notes: args.notes || (entryType === 'Cash_Given' ? 'Petty Cash Top-Up' : 'Tea & Snacks'),
       allowExtra: Boolean(args.allowExtra)
     });
 
-    if (res && res.duplicateBlocked && res.existing) {
+    if (res && res.unaccountedBalanceBlocked && res.wallet) {
+      const w = res.wallet;
       return {
         success: false,
-        duplicateBlocked: true,
-        messageTamil: `⚠️ *டீ காசு எச்சரிக்கை (Duplicate Blocked)!*\n\n📍 *${res.existing.siteName}* சைட்டுக்கு இன்று (${res.existing.date}) ஏற்கனவே *${res.existing.teaCashHolder}* கிட்ட *₹${res.existing.amount}* டீ காசு கொடுக்கப்பட்டுவிட்டது.\n👷 *சைட் ஆட்கள்:* ${res.existing.workersList}\n\n_எல்லாருக்கும் தனித்தனியா டீ காசு கொடுக்கப்படாது. கூடுதல் செலவு அவசியம் என்றால் "கூடுதல் டீ காசு சேர்" எனக் குறிப்பிடவும்._`
+        unaccountedBalanceBlocked: true,
+        messageTamil: `⚠️ *புதிய டீ காசு நிறுத்தப்பட்டது (பழைய கணக்கு பாக்கி உள்ளது)!*\n\n👤 *பொறுப்பாளர்:* ${w.holder}\n💵 *ஏற்கனவே கொடுத்தது:* ₹${w.totalGiven}\n🧾 *செலவு கணக்கு வந்தது:* ₹${w.totalSpent} (டீ: ₹${w.teaSpent || 0}, பொருள்: ₹${w.materialSpent || 0})\n💰 *கையில் உள்ள பாக்கி (Balance):* *₹${w.balance}*\n\n_முதலில் கையில் உள்ள ₹${w.balance}-க்கு கணக்கு கொடுத்தால் தான் அடுத்த அமௌன்ட் போட முடியும்! (கட்டாயம் சேர்க்க வேண்டுமென்றால் "கூடுதல் டீ காசு சேர்" எனக் குறிப்பிடவும்)._`
       };
+    }
+
+    const w = res && res.wallet ? res.wallet : { totalGiven: amount, totalSpent: 0, balance: 0 };
+    let msg = '';
+    if (res && res.success) {
+      if (entryType === 'Cash_Given') {
+        msg = `💰 *டீ காசு Wallet Top-Up பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n👤 *பொறுப்பாளர்:* ${teaCashHolder}\n📍 *சைட்:* ${siteName}\n💵 *புதிதாகக் கொடுத்தது:* ₹${amount}\n💳 *மொத்த கையிருப்பு (Balance):* *₹${w.balance}*\n📅 *தேதி:* ${dateStr}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Site_Tea_Expense_Log\`-ல் பதிவானது._`;
+      } else if (category === 'Site_Material_Bill') {
+        msg = `🛠️☕ *டீ காசுல இருந்து அவசர சைட் பொருள் பில் கழிக்கப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName} (${timeSlot})\n👤 *செலவு செய்தவர்:* ${teaCashHolder}\n💵 *பொருள் செலவு:* ₹${amount}\n🧾 *யாருடைய கணக்கு:* ${args.billOwedBy || 'Contractor'} (${res.billSynced ? 'Site_Bills_Log-ல் Pending-ஆகப் பதிவானது ✅' : 'பதிவானது'})\n💳 *${teaCashHolder} கையில் மீதி Balance:* *₹${w.balance}*\n━━━━━━━━━━━━━━━━━━━━━━`;
+      } else {
+        msg = `☕ *சைட் டீ காசு செலவு பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName} (*${timeSlot}*)\n👷 *ஆட்கள் (${laborCount} பேர்):* ${workersList}\n👤 *பொறுப்பாளர்:* ${teaCashHolder}\n💵 *டீ செலவு:* ₹${amount}\n💳 *${teaCashHolder} கையில் மீதி Balance:* *₹${w.balance}*\n📅 *தேதி:* ${dateStr}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Site_Tea_Expense_Log\`-ல் சேமிக்கப்பட்டது._`;
+      }
     }
 
     return {
       success: Boolean(res && res.success),
       messageTamil: (res && res.success)
-        ? `☕ *சைட் டீ காசு கணக்கு பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${siteName}\n👷 *ஆட்கள் (${laborCount} பேர்):* ${workersList}\n👤 *டீ காசு பொறுப்பாளர்:* ${teaCashHolder}\n💵 *தொகை:* ₹${amount}\n📅 *தேதி:* ${dateStr}\n━━━━━━━━━━━━━━━━━━━━━━\n_Google Sheet \`Site_Tea_Expense_Log\`-ல் சேமிக்கப்பட்டது (சம்பளத்தில் கழியாது)._`
+        ? msg
         : `⚠️ டீ காசு பதிவு செய்வதில் சிக்கல்: ${res && res.error ? res.error : 'Unknown error'}`
     };
   }
@@ -2309,21 +2349,27 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       holderName: args.holderName || null
     });
 
-    if (!res || !res.success || res.records.length === 0) {
+    if (!res || !res.success || (res.records.length === 0 && (!res.walletList || res.walletList.length === 0))) {
       return {
         success: true,
         messageTamil: `ℹ️ *${args.date === 'all' ? 'இதுவரை' : targetDate}* சைட் டீ காசு பதிவுகள் எதுவும் \`Site_Tea_Expense_Log\`-ல் இல்லை.`
       };
     }
 
-    const lines = res.records.map((r, idx) =>
-      `${idx + 1}. 📍 *${r.siteName}* (${r.laborCount} பேர்) — ₹${r.amount}\n   👤 பொறுப்பாளர்: *${r.teaCashHolder}* | 📅 ${r.date}`
+    const lines = res.records.map((r, idx) => {
+      const amtText = r.entryType === 'Cash_Given' ? `+₹${r.cashGiven} (கொடுத்தது)` : `-₹${r.expenseSpent} (${r.category === 'Site_Material_Bill' ? 'பொருள் பில்' : 'டீ'})`;
+      return `${idx + 1}. 📍 *${r.siteName}* [${r.timeSlot}] — *${amtText}*\n   👤 *${r.teaCashHolder}* | 📅 ${r.date}`;
+    }).join('\n');
+
+    const walletLines = (res.walletList || []).map(w =>
+      `• 👤 *${w.holder}:* கொடுத்தது ₹${w.totalGiven} | செலவு ₹${w.totalSpent} | *பாக்கி: ₹${w.balance}*`
     ).join('\n');
 
     return {
       success: true,
-      totalAmount: res.totalAmount,
-      messageTamil: `☕ *சைட் டீ காசு விபரம்:*\n━━━━━━━━━━━━━━━━━━━━━━\n${lines}\n━━━━━━━━━━━━━━━━━━━━━━\n💰 *மொத்த டீ செலவு:* ₹${res.totalAmount}\n📊 *Google Sheet:* \`Site_Tea_Expense_Log\``
+      totalGiven: res.totalGiven,
+      totalSpent: res.totalSpent,
+      messageTamil: `☕ *சைட் டீ காசு & கையிருப்பு விபரம்:*\n━━━━━━━━━━━━━━━━━━━━━━\n${lines || '_(இன்றைய பதிவுகள் இல்லை)_'}\n\n💳 *நபர் வாரியாக கையிருப்பு (Running Balance):*\n${walletLines || 'இல்லை'}\n━━━━━━━━━━━━━━━━━━━━━━\n📊 *Google Sheet:* \`Site_Tea_Expense_Log\``
     };
   }
 
