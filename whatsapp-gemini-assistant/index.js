@@ -31,6 +31,7 @@ const MultiSessionManager = require('./multiSessionManager');
 const solodevPa = require('./solodevPersonalAssistant');
 const telegramPa = require('./telegramPaService');
 const gmailService = require('./gmailService');
+const photoGuard = require('./photoGuard');
 
 const gemini = new GeminiService();
 const multiSession = new MultiSessionManager(gemini);
@@ -496,10 +497,13 @@ async function connectToWhatsApp() {
           if (innerMsg.imageMessage) {
             try {
               const buffer = await downloadMediaMessage(msg, 'buffer', {});
+              const imgCtx = innerMsg.imageMessage.contextInfo || {};
               mediaPayload = {
                 mimetype: innerMsg.imageMessage.mimetype || 'image/jpeg',
                 data: buffer.toString('base64'),
-                isImage: true
+                isImage: true,
+                isForwarded: Boolean(imgCtx.isForwarded || (imgCtx.forwardingScore && imgCtx.forwardingScore > 0)),
+                forwardingScore: Number(imgCtx.forwardingScore || 0)
               };
             } catch (mediaErr) {
               console.error('Failed to download image:', mediaErr.message);
@@ -732,9 +736,24 @@ async function connectToWhatsApp() {
               qMsg?.documentMessage?.caption ||
               ''
             ).trim();
-            const effectivePrompt = quotedText
+            let effectivePrompt = quotedText
               ? `[User is replying to this previous message: "${quotedText.slice(0, 1200)}"]\n\nUser reply: ${prompt}`
               : prompt;
+
+            // Photo Guard: Detect duplicate / already-uploaded / forwarded old photos
+            if (mediaPayload && mediaPayload.isImage) {
+              const photoCheck = photoGuard.inspectPhoto({
+                base64Data: mediaPayload.data,
+                isForwarded: mediaPayload.isForwarded,
+                forwardingScore: mediaPayload.forwardingScore,
+                senderName: senderName || msg.pushName || replyJid,
+                caption: prompt
+              });
+              if (photoCheck.warningPrompt) {
+                console.log(`🚨 [PhotoGuard] Alert triggered for ${senderName} (dup=${photoCheck.isDuplicate}, fwd=${photoCheck.isForwarded})`);
+                effectivePrompt = `${effectivePrompt || '[Image sent]'}${photoCheck.warningPrompt}`;
+              }
+            }
 
             // Attach CRM Prospect Context for 1-to-1 DMs so AI remembers we sent them builder outreach
             let prospectContext = null;

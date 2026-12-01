@@ -123,6 +123,24 @@ const DHANAM_INTERNAL_TOOLS = [{
       }
     },
     {
+      name: 'dhanamAttendanceCrud',
+      description: 'Log, read, update, or delete Dhanam Holdings internal staff/supervisor Monthly Attendance & Petrol Allowance in Google Sheets (Dhanam_Monthly_Attendance tab) when they report site visits or send site photos.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          operation: { type: 'STRING', enum: ['create', 'read', 'update', 'delete'], description: 'CRUD operation' },
+          date: { type: 'STRING', description: 'Date YYYY-MM-DD (defaults to today IST)' },
+          month: { type: 'STRING', description: 'Month YYYY-MM for monthly summary' },
+          staffName: { type: 'STRING', description: 'Supervisor or internal staff name (e.g. Suresh, Dhilip, Karthik)' },
+          siteName: { type: 'STRING', description: 'Site visited (e.g. Ponmeni, Aanaiyur, Ram Nagar)' },
+          status: { type: 'STRING', enum: ['Present', 'Half Day', 'Absent'], description: 'Attendance status' },
+          petrolAllowance: { type: 'NUMBER', description: 'Petrol allowance in INR (default 0 if not mentioned)' },
+          notes: { type: 'STRING', description: 'Site visit details or photo summary' }
+        },
+        required: ['operation']
+      }
+    },
+    {
       name: 'createDhanamTallyVoucher',
       description: 'Quick-create a Tally Prime financial voucher for Dhanam Holdings.',
       parameters: {
@@ -195,6 +213,7 @@ You receive **voice notes, text, and bill/site photos from internal office staff
 4. **Slack** (\`slackCrud\`) — Team channel updates, read history, edit/delete posts.
 5. **Zoho Arattai** (\`arattaiCrud\`) — Site team messages, read/update/delete channel logs.
 6. **Local Excel (.xlsx)** (\`excelCrud\`) — Local Microsoft Excel workbook (\`Dhanam_Holdings_Master.xlsx\`) rows Create/Read/Update/Delete.
+7. **Google Sheet Monthly Attendance & Petrol Allowance** (\`dhanamAttendanceCrud\`) — \`Dhanam_Monthly_Attendance\` tab in Google Sheets. When internal staff/supervisors post a site visit message, voice note, or site photo in the group, immediately log their **Attendance + Site Visited + Petrol Allowance (₹)**!
 
 ### Voice & Command Execution Rules:
 - When the user speaks in Tamil, Tanglish, or English (voice note or text), **identify the target system(s) and CRUD operation immediately** and call the matching tool(s) without asking unnecessary confirmation questions.
@@ -204,6 +223,7 @@ You receive **voice notes, text, and bill/site photos from internal office staff
   * **Status:** Received (காசு வந்தாச்சு ✅) vs Pending (இன்னும் காசு வாங்கணும் ⏳)
 - If a system returns \`needsConfig: true\`, clearly inform the user which \`.env\` keys are needed while still completing the other connected systems.
 - **Email Invite Rule:** If someone drops an email ID in the chat/group to add or invite a person (e.g. *"add dhilip@gmail.com"* or *"invite ..."*), immediately call \`zohoBooksCrud\` with \`operation: "create"\`, \`entity: "user"\`, \`data: { name: "<Name or email prefix>", email: "<email>", user_role: "staff" }\` (or \`entity: "contact"\` if they specifically asked for a vendor/customer contact).
+- **🛡️ Anti-Old-Photo Guard:** If you see a \`[🚨 SYSTEM PHOTO GUARD ALERT]\` in the message (duplicate or forwarded photo) OR visually see a phone screenshot/gallery UI, DO NOT accept it as today's live site/bill proof — warn the sender in Tamil and ask for a fresh live camera photo!
 
 ### 🗣️ Language & Style:
 - Crisp, respectful Tamil & Tanglish (அண்ணே, வணக்கம், பதிவு செய்யப்பட்டது).
@@ -287,6 +307,19 @@ async function executeDhanamInternalToolCall(fnCall, chatId) {
       payer: args.payer,
       status: args.status,
       isReceived: args.isReceived,
+      notes: args.notes
+    });
+  }
+
+  if (fnName === 'dhanamAttendanceCrud') {
+    return await googleDriveService.dhanamAttendanceCrud({
+      operation: args.operation,
+      date: args.date,
+      month: args.month,
+      staffName: args.staffName,
+      siteName: args.siteName,
+      status: args.status,
+      petrolAllowance: args.petrolAllowance,
       notes: args.notes
     });
   }
