@@ -736,6 +736,12 @@ async function connectToWhatsApp() {
               ? `[User is replying to this previous message: "${quotedText.slice(0, 1200)}"]\n\nUser reply: ${prompt}`
               : prompt;
 
+            // Attach CRM Prospect Context for 1-to-1 DMs so AI remembers we sent them builder outreach
+            let prospectContext = null;
+            if (!isOwner && !remoteJid.endsWith('@g.us') && !remoteJid.endsWith('@broadcast')) {
+              prospectContext = await solodevPa.getProspectContextForChat(replyJid, remoteJid, altDigits).catch(() => null);
+            }
+
             // Generate response with Gemini AI
             recordGeminiRequest();
             const reply = await gemini.generateResponse(replyJid, effectivePrompt, mediaPayload, {
@@ -746,7 +752,8 @@ async function connectToWhatsApp() {
               remoteJid,
               remoteJidAlt,
               altDigits,
-              participant: msg.key?.participant
+              participant: msg.key?.participant,
+              prospectContext
             });
 
             sock.sendPresenceUpdate('paused', replyJid).catch(() => {});

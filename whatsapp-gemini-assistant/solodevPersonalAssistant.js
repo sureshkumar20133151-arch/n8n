@@ -650,6 +650,39 @@ function matchDropdownEnum(rawVal, allowedList) {
   return allowedList.find(opt => opt.toLowerCase() === cleaned) || null;
 }
 
+async function getProspectContextForChat(phone = '', remoteJid = '', altDigits = '') {
+  try {
+    const candidates = [phone, remoteJid, altDigits]
+      .map(v => (v || '').toString().replace(/\D/g, '').slice(-10))
+      .filter(d => d.length === 10);
+    if (candidates.length === 0) return null;
+
+    const now = Date.now();
+    if (!_prospectsCache.leads.length || now - _prospectsCache.ts > 60000) {
+      const sheetRes = await readProspectsSheet();
+      if (!sheetRes.success) return null;
+      _prospectsCache = { ts: now, headers: sheetRes.headers, leads: sheetRes.leads };
+    }
+
+    const match = _prospectsCache.leads.find(l => {
+      const p = (l['Phone'] || '').replace(/\D/g, '').slice(-10);
+      return p.length === 10 && candidates.includes(p);
+    });
+    if (!match) return null;
+
+    return {
+      businessName: (match['Business'] || match['Business Name'] || '').trim(),
+      category: (match['Category'] || 'Construction / Builder').trim(),
+      website: (match['Website'] || '').trim(),
+      stage: (match['Stage'] || '').trim(),
+      need: (match['Need'] || '').trim(),
+      painPoint: (match['pain point'] || '').trim()
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altDigits = '', userMessage = '', aiReply = '' } = {}) {
   try {
     const candidates = [phone, remoteJid, altDigits]
@@ -2911,6 +2944,7 @@ module.exports = {
   handleFacebookCrud,
   upsertWhatsAppContacts,
   getDailyBriefingSummary,
+  getProspectContextForChat,
   syncProspectInteractionToSheet,
   runAutonomousFollowUpCycle,
   startAutonomousFollowUpScheduler

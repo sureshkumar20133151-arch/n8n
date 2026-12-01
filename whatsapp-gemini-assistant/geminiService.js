@@ -1047,6 +1047,21 @@ Suresh's message: "${userText.trim()}"`;
             }
           }
 
+          // PROSPECT CRM CONTEXT + DEFAULT TAMIL-ENGLISH LANGUAGE ENFORCEMENT
+          if (!isOwner && options.prospectContext && options.prospectContext.businessName) {
+            const pc = options.prospectContext;
+            const hasSite = Boolean(pc.website && pc.website.length > 7 && !/(facebook|instagram|indiamart|justdial|linkedin)/i.test(pc.website));
+            const outreachSummary = hasSite
+              ? `We complimented their Google Maps profile & website (${pc.website}) and offered: 24/7 AI Lead & Inquiry Assistant, Site & Office Ops on WhatsApp, Excel/Tally integration (no software change), and On-Site Photo Vault.`
+              : `We noticed they don't have a website on Google Maps and offered: Custom High-Trust Website (Done For You), 24/7 AI Lead & Inquiry Assistant, Site & Office Ops on WhatsApp, Excel/Tally integration (no software change), and On-Site Photo Vault.`;
+            contextualText = `[CRM PROSPECT CONTEXT: This person is "${pc.businessName}" (${pc.category || 'Construction / Builder'}), Website: ${pc.website || 'None'}, Stage: ${pc.stage || 'Cold outreach'}, Need: ${pc.need || 'Website / WhatsApp AI Automation'}${pc.painPoint ? `, Pain Point: ${pc.painPoint}` : ''}. ${outreachSummary} They are replying AFTER reading that English outreach message. NEVER ask "What kind of business are you running?" — greet "${pc.businessName}" warmly, acknowledge the outreach we sent, and ask what doubts they have or which part (Website / WhatsApp AI / Site Ops) they want to explore!]: ${contextualText}`;
+          }
+
+          const isShortOrAmbiguous = /^(hi|hello|hey|good morning|good afternoon|good evening|yes|ok|okay|yeah|yep|sure|demo|info|details|price|vanakkam|வணக்கம்)[\s!.,?]*$/i.test(trimmedLower);
+          if (!isOwner && (isShortOrAmbiguous || hasTamil || isTanglishText || asksForTamil)) {
+            contextualText = `[LANGUAGE DIRECTIVE: Reply in warm, respectful Tamil script (தமிழ் எழுத்துக்களில்) while keeping greeting, business & tech words in English script ("Hi", "Good morning", "AI", "Automation", "Business", "Builder", "Website", "WhatsApp", "Demo", "Price", "Excel", "Tally"). Do NOT reply in pure English!]: ${contextualText}`;
+          }
+
           // INTERRUPTION & INQUIRY HANDLING DIRECTIVE
           const isAskingQuestion = /\?|price|cost|rate|pricing|how much|epdi|evalo|evvalavu|enge|where|portfolio|sample|demo|website irukka/i.test(trimmedLower);
           if (isAskingQuestion && !isOwner) {
