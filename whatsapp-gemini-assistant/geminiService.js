@@ -1330,17 +1330,15 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
           replyText = "வணக்கம் சார்! Danam Holdings Civil Engineering & Turnkey EPC 🏡. உங்கள் புதிய வீடு கட்டும் திட்டம், பிளாட் அளவு (Sq.Ft) அல்லது இடம் கூறினால் உடனடி மதிப்பீடு தருகிறோம்!";
         } else if (mode === 'solodev_pa') {
           replyText = "வணக்கம் சுரேஷ்! உங்கள் கோரிக்கையைச் செயலாக்குவதில் ஒரு சிறிய தாமதம் ஏற்பட்டது. தயவுசெய்து மீண்டும் ஒருமுறை அனுப்புங்கள் (Todoist, Budget Tracker, Leads அல்லது Outreach எதுவாக இருந்தாலும் கேளுங்கள்!).";
-        } else if (hasTamil) {
-          replyText = "நன்றி! உங்கள் விபரங்களை குறித்துக் கொண்டேன். உங்களுக்கு மிகச் சரியான தீர்வை பரிந்துரைக்க, மேலும் ஒரு சிறிய விபரம்...";
-        } else if (asksForTanglish || isTanglishText) {
-          replyText = "Great! Unga details note pannikitten. Ungalukku perfect solution architecture ready panna, oru small question...";
+        } else if (/[\u0B80-\u0BFF]/.test(userText || '') || /[\u0B80-\u0BFF]/.test(JSON.stringify(history.slice(-2)))) {
+          replyText = "நன்றி சார்! உங்கள் விவரங்களை குறித்துக்கொண்டேன். சுரேஷ் குறிப்பிட்ட நேரத்தில் உங்களைத் தொடர்பு கொள்வார். வேறு ஏதாவது doubts இருந்தால் கேளுங்கள்!";
         } else {
-          replyText = "Great! I've noted down these details. Just one more question so I can prepare the right tailored recommendation...";
+          replyText = "நன்றி சார்! உங்கள் விவரங்களை குறித்துக்கொண்டேன். மேலும் ஏதாவது விவரம் அல்லது Demo நேரம் தேவைப்பட்டால் சொல்லுங்கள்!";
         }
       }
 
-      // Cleanse foreign Sinhala / Malayalam script and corrupted text from Tamil responses
-      replyText = this.sanitizeTamilText(replyText);
+      // Cleanse foreign Sinhala / Malayalam script and convert Markdown **bold** to WhatsApp *bold*
+      replyText = this.sanitizeTamilText(replyText).replace(/\*\*(.+?)\*\*/g, '*$1*');
 
       // Append assistant's turn to history
       if (response.candidates && response.candidates[0] && response.candidates[0].content) {
