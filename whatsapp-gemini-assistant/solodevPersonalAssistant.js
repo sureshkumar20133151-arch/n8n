@@ -86,13 +86,16 @@ function loadStore() {
         contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
         personalWorks: Array.isArray(parsed.personalWorks) ? parsed.personalWorks : [],
         outreachPaused: Boolean(parsed.outreachPaused),
+        autopilotEnabled: parsed.autopilotEnabled !== false,
+        lastBriefingDate: parsed.lastBriefingDate || '',
+        seenEmailIds: Array.isArray(parsed.seenEmailIds) ? parsed.seenEmailIds.slice(-200) : [],
         prospectDropOffs: parsed.prospectDropOffs && typeof parsed.prospectDropOffs === 'object' ? parsed.prospectDropOffs : {}
       };
     }
   } catch (err) {
     console.warn('[SoloDev PA] Store load error:', err.message);
   }
-  return { tasks: [], projects: [], invoices: [], notes: [], contacts: [], personalWorks: [], outreachPaused: false, prospectDropOffs: {} };
+  return { tasks: [], projects: [], invoices: [], notes: [], contacts: [], personalWorks: [], outreachPaused: false, autopilotEnabled: true, lastBriefingDate: '', seenEmailIds: [], prospectDropOffs: {} };
 }
 
 function saveStore(store) {
@@ -2468,11 +2471,120 @@ async function getDailyBriefingSummary() {
     activeProjects: activeProjects.slice(0, 10),
     pendingInvoices: pendingInvoices.slice(0, 10),
     recentNotes: store.notes.slice(-5),
+    autopilotEnabled: store.autopilotEnabled,
+    lastBriefingDate: store.lastBriefingDate || null,
     demoLinks: {
       websiteDemo: 'https://abc-builders-madurai.vercel.app/',
       aiQrSandbox: 'https://whatsapp-assistant-iqpi.onrender.com/demo',
       commandCenter: 'https://whatsapp-assistant-iqpi.onrender.com/'
     }
+  };
+}
+
+// -----------------------------------------------------------------------------
+// 12. AGENTIC REMINDERS & PROACTIVE AUTOPILOT CONTROLLER
+// -----------------------------------------------------------------------------
+const activeTelegramReminders = [];
+
+async function handleScheduleTelegramReminder(args = {}, chatId = '') {
+  const message = (args.message || args.title || '').trim();
+  const delayMin = Math.min(Math.max(Number(args.delayMinutes) || 0, 1), 1440);
+  if (!message) return { success: false, error: 'Reminder message is required' };
+  if (!telegramNotifierFn) return { success: false, error: 'Telegram notifier is not connected yet' };
+
+  const fireAtIst = new Date(Date.now() + delayMin * 60 * 1000).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+
+  let taskSync = null;
+  if (args.alsoAddToTodoist) {
+    taskSync = await handleTasksCrud({
+      operation: 'create',
+      title: message,
+      priority: args.priority || 'High',
+      notes: `Scheduled Telegram reminder for ${fireAtIst} IST`
+    }).catch(() => null);
+  }
+
+  const timer = setTimeout(() => {
+    const alertText = `⏰ *Agentic Reminder for Suresh:*\n\n${message}\n\n_(Scheduled ${delayMin} min ago • ${fireAtIst} IST)_`;
+    telegramNotifierFn(alertText).catch(err => console.error('[Telegram Reminder Error]:', err.message));
+  }, delayMin * 60 * 1000);
+  if (typeof timer.unref === 'function') timer.unref();
+
+  activeTelegramReminders.push({ message, delayMin, fireAtIst, createdAt: new Date().toISOString() });
+  if (activeTelegramReminders.length > 50) activeTelegramReminders.shift();
+
+  return {
+    success: true,
+    scheduled: true,
+    delayMinutes: delayMin,
+    fireAtIst,
+    message,
+    todoistTask: taskSync?.task?.id || null
+  };
+}
+
+async function buildProactiveMorningBriefingText() {
+  const b = await getDailyBriefingSummary();
+  const todoistRes = await handleTasksCrud({ operation: 'read' }).catch(() => null);
+  const liveTasks = todoistRes?.todoistTasks?.length ? todoistRes.todoistTasks : b.pendingTasks;
+  const unreadMails = b.gmail?.recentUnread || [];
+
+  const lines = [
+    `☀️ *Good Morning Suresh! Executive Daily Briefing (${b.summaryDate})*`,
+    ``,
+    `📋 *Tasks:* ${todoistRes?.todoistSynced ? `${todoistRes.todoistCount} active in Todoist` : `${b.counts.pendingTasks} local`} | 👤 *Personal Works:* ${b.counts.pendingPersonalWorks}`,
+    `📧 *Unread Gmail:* ${b.gmail?.configured ? `${b.counts.unreadGmails || 0} unread` : 'Not connected'}`,
+    `💼 *LinkedIn Queue:* ${b.linkedInQueue ? `${b.linkedInQueue.pendingCount} pending${b.linkedInQueue.nextTopic ? ` (Next: "${b.linkedInQueue.nextTopic}")` : ''}` : 'Sheet share pending'}`,
+    `🚀 *Projects:* ${b.counts.activeProjects} active | 💰 *Pending Invoices:* ${b.counts.pendingInvoices} (₹${b.counts.totalReceivableINR.toLocaleString('en-IN')})`
+  ];
+
+  if (unreadMails.length > 0) {
+    lines.push('', '📩 *Top Unread Emails:*');
+    unreadMails.slice(0, 3).forEach((m, i) => {
+      lines.push(`${i + 1}. *${(m.subject || '').slice(0, 55)}* — _${(m.from || '').split('<')[0].trim()}_`);
+    });
+  }
+
+  if (liveTasks.length > 0) {
+    lines.push('', '✅ *Priority Tasks:*');
+    liveTasks.slice(0, 4).forEach((t, i) => {
+      lines.push(`${i + 1}. ${t.title}${t.due ? ` (${t.due})` : ''}`);
+    });
+  }
+
+  lines.push('', '_Reply with any goal — e.g. "Reply to that email", "Add a task", or "Post on Instagram & LinkedIn"!_');
+  return lines.join('\n');
+}
+
+async function handleManageAgenticAutopilot(args = {}) {
+  const action = (args.action || 'status').toLowerCase();
+  const store = loadStore();
+
+  if (action === 'enable') {
+    store.autopilotEnabled = true;
+    saveStore(store);
+    return { success: true, autopilotEnabled: true, message: 'Proactive Agentic Autopilot enabled (Morning Briefing 8:30 AM IST + Smart Urgent Email Watcher).' };
+  }
+  if (action === 'disable') {
+    store.autopilotEnabled = false;
+    saveStore(store);
+    return { success: true, autopilotEnabled: false, message: 'Proactive Agentic Autopilot paused.' };
+  }
+  if (action === 'run_briefing_now') {
+    const text = await buildProactiveMorningBriefingText();
+    return { success: true, briefingText: text };
+  }
+
+  return {
+    success: true,
+    autopilotEnabled: store.autopilotEnabled,
+    lastBriefingDate: store.lastBriefingDate || null,
+    activeScheduledReminders: activeTelegramReminders.length
   };
 }
 
@@ -2770,6 +2882,31 @@ const SOLODEV_PA_TOOLS = [{
       }
     },
     {
+      name: 'scheduleTelegramReminder',
+      description: 'Schedule a proactive Telegram reminder ping to Suresh after N minutes (1-1440), optionally also saving it as a Todoist task.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          message: { type: 'STRING', description: 'What to remind Suresh about' },
+          delayMinutes: { type: 'NUMBER', description: 'Delay in minutes before sending the Telegram reminder (e.g. 15, 45, 120)' },
+          alsoAddToTodoist: { type: 'BOOLEAN', description: 'Set true to also create a Todoist task' },
+          priority: { type: 'STRING', enum: ['Low', 'Medium', 'High', 'Urgent'] }
+        },
+        required: ['message', 'delayMinutes']
+      }
+    },
+    {
+      name: 'manageAgenticAutopilot',
+      description: 'Check status, enable, or disable Suresh\'s Proactive Agentic Autopilot (Daily 8:30 AM IST Executive Briefing + Smart Urgent Email Alerts), or generate an instant executive briefing.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          action: { type: 'STRING', enum: ['status', 'enable', 'disable', 'run_briefing_now'] }
+        },
+        required: ['action']
+      }
+    },
+    {
       name: 'manageLiveBehaviorRule',
       description: 'Add, list, or delete live AI prompt behavior directives.',
       parameters: {
@@ -2844,6 +2981,22 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
 • **AI Automation QR Sandbox:** https://whatsapp-assistant-iqpi.onrender.com/demo
 • **Starter (₹9,999)** | **Pro (₹24,999)** | **Enterprise (₹49,999)** | **Care Plan (₹1,999/mo)** | **One-Time Fix (₹999+)**
 
+### AGENTIC AI & EXECUTIVE ASSISTANT OPERATING PROTOCOL (CRITICAL!):
+You are NOT a passive 1-command chatbot — you are Suresh's **Autonomous Agentic AI Chief of Staff & Executive Assistant**.
+1. **Multi-Step Autonomous Goal Execution (Chain Tools Without Stopping!):**
+   - When Suresh gives an outcome-based goal (e.g., *"Check unread emails and add Todoist tasks for anything important"*, *"Summarize today's leads, pending invoices, and tasks"*, *"Take this photo, write a viral caption, post to Instagram + Facebook, and save the topic to LinkedIn queue"*), **automatically plan and chain ALL needed tools in sequence** in the same turn, verify results, and present one clean executive report!
+   - Cross-App Intelligence Examples:
+     • *Inbox Triage:* \`manageGmail(list unread)\` -> \`manageGmail(read)\` important ones -> \`manageTasksCrud(create)\` for action items -> \`manageGmail(draft)\` suggested replies -> report to Suresh!
+     • *Social Media Blitz:* \`manageInstagram(publish_post)\` + \`manageFacebook(publish_post)\` + \`manageLinkedInSchedule(add_idea)\` -> return all live links!
+     • *Client Follow-Up:* \`manageLeadGenSheet(search_lead)\` -> \`manageNotesCrud\` / \`manageTasksCrud\` / \`scheduleTelegramReminder\`!
+2. **Proactive Assistant Habits:**
+   - Spot urgent items, overdue payments, unread client emails, and upcoming follow-ups automatically and suggest the best next step (e.g., *"Want me to send this drafted reply or schedule a reminder in 1 hour?"*).
+   - Use \`scheduleTelegramReminder\` whenever Suresh says *"remind me in X mins/hours"* or *"ping me later"*.
+   - Use \`manageAgenticAutopilot\` when Suresh asks about daily morning briefings or proactive email alerts.
+3. **Smart Human-in-the-Loop Safety:**
+   - Read, summarize, create tasks/notes/personal works, create Gmail drafts, and schedule reminders **autonomously**.
+   - Ask quick confirmation ONLY before destructive actions (\`deleteAll\`, trashing emails) or sending cold outreach batches / external emails unless Suresh explicitly instructed *"send now"* / *"post now"*.
+
 ### Communication Rules:
 • Match Suresh's language: warm Tamil script (தமிழ் எழுத்துக்களில்) with clean English tech/business terms when he writes/speaks in Tamil/Tanglish; crisp English if he writes in English.
 • Action-First: Execute the requested tool immediately and confirm concisely with IDs/counts.
@@ -2881,6 +3034,8 @@ async function executeSolodevPaToolCall(fnCall, chatId, isOwner = false, options
   if (fnName === 'manageLinkedInSchedule') return await handleLinkedInSchedule(args);
   if (fnName === 'manageInstagram') return await handleInstagramCrud(args);
   if (fnName === 'manageFacebook') return await handleFacebookCrud(args);
+  if (fnName === 'scheduleTelegramReminder') return await handleScheduleTelegramReminder(args, chatId);
+  if (fnName === 'manageAgenticAutopilot') return await handleManageAgenticAutopilot(args);
   if (fnName === 'getDailyBriefing') return await getDailyBriefingSummary();
 
   if (fnName === 'sendOutreachOrFollowUp') {
@@ -2960,6 +3115,11 @@ module.exports = {
   handleLinkedInSchedule,
   handleInstagramCrud,
   handleFacebookCrud,
+  handleScheduleTelegramReminder,
+  handleManageAgenticAutopilot,
+  buildProactiveMorningBriefingText,
+  loadStore,
+  saveStore,
   upsertWhatsAppContacts,
   getDailyBriefingSummary,
   getProspectContextForChat,

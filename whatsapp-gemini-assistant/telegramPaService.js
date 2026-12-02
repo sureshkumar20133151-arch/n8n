@@ -270,6 +270,87 @@ class TelegramPaService {
       await this.apiCall('deleteWebhook', { drop_pending_updates: false }).catch(() => {});
       this.startPolling();
     }
+
+    this.startAgenticAutopilot();
+  }
+
+  startAgenticAutopilot() {
+    if (this.autopilotStarted || process.env.TELEGRAM_AUTOPILOT === 'false' || !this.isConfigured()) return;
+    this.autopilotStarted = true;
+    console.log('🤖 [TelegramPA] Agentic Autopilot active (Morning Briefing 8:30 AM IST + Smart Email Watcher)');
+
+    const initialTimer = setTimeout(() => {
+      this.runAutopilotTick().catch(e => console.warn('[TelegramPA Autopilot]:', e.message));
+    }, 45000);
+    if (typeof initialTimer.unref === 'function') initialTimer.unref();
+
+    const loopTimer = setInterval(() => {
+      this.runAutopilotTick().catch(e => console.warn('[TelegramPA Autopilot]:', e.message));
+    }, 15 * 60 * 1000);
+    if (typeof loopTimer.unref === 'function') loopTimer.unref();
+  }
+
+  async runAutopilotTick() {
+    if (!this.isConfigured() || this.loadAuthorizedChats().size === 0) return;
+
+    const solodevPa = require('./solodevPersonalAssistant');
+    const gmailService = require('./gmailService');
+    const store = solodevPa.loadStore();
+    if (!store.autopilotEnabled) return;
+
+    // 1. Daily 8:30 AM IST Executive Briefing (runs once per IST day at/after 08:30)
+    const nowIst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const pad = n => String(n).padStart(2, '0');
+    const todayIst = `${nowIst.getFullYear()}-${pad(nowIst.getMonth() + 1)}-${pad(nowIst.getDate())}`;
+    const istMinutes = nowIst.getHours() * 60 + nowIst.getMinutes();
+
+    if (istMinutes >= 8 * 60 + 30 && store.lastBriefingDate !== todayIst) {
+      store.lastBriefingDate = todayIst;
+      solodevPa.saveStore(store);
+      const briefText = await solodevPa.buildProactiveMorningBriefingText().catch(() => '');
+      if (briefText) {
+        await this.notifyAuthorizedUsers(briefText);
+      }
+    }
+
+    // 2. Smart Urgent Email Watcher (alerts only on NEW non-automated unread emails)
+    if (gmailService.isConfigured()) {
+      const listRes = await gmailService.listMessages({ query: 'in:inbox is:unread', maxResults: 10 }).catch(() => null);
+      const msgs = listRes?.messages || [];
+      if (msgs.length === 0) return;
+
+      const seenSet = new Set(store.seenEmailIds || []);
+      // First-run seed: record current unread IDs silently so we never flood old emails
+      if (seenSet.size === 0) {
+        store.seenEmailIds = msgs.map(m => m.id).slice(0, 200);
+        solodevPa.saveStore(store);
+        return;
+      }
+
+      const freshImportant = [];
+      for (const m of msgs) {
+        if (seenSet.has(m.id)) continue;
+        seenSet.add(m.id);
+        const fromLower = (m.from || '').toLowerCase();
+        const isBulk = /(no-?reply|notifications?@|mailer-daemon|newsletter|promotions|digest@|updates?@)/i.test(fromLower);
+        if (!isBulk) freshImportant.push(m);
+      }
+
+      store.seenEmailIds = Array.from(seenSet).slice(-200);
+      solodevPa.saveStore(store);
+
+      for (const m of freshImportant.slice(0, 3)) {
+        const alertText = [
+          '📩 *New Email Alert*',
+          `• *From:* ${m.from}`,
+          `• *Subject:* ${m.subject}`,
+          m.snippet ? `• *Preview:* ${m.snippet.slice(0, 160)}` : '',
+          '',
+          `_Reply "Read email ${m.id}" or "Draft reply to ${(m.from || '').split('<')[0].trim()}"!_`
+        ].filter(Boolean).join('\n');
+        await this.notifyAuthorizedUsers(alertText);
+      }
+    }
   }
 
   startPolling() {
@@ -423,7 +504,10 @@ class TelegramPaService {
       '/contacts': 'List my saved Personal Contacts and synced WhatsApp contacts count',
       '/balance': 'Check my Budget Tracker balance and monthly summary',
       '/leads': 'Give me the Prospects summary from solo dev lead gen Google Sheet',
-      '/briefing': 'Give me my full daily briefing'
+      '/briefing': 'Give me my full daily briefing',
+      '/autopilot': 'Check my Agentic Autopilot status (morning briefing and email watcher)',
+      '/autopilot on': 'Enable Agentic Autopilot',
+      '/autopilot off': 'Disable Agentic Autopilot'
     }[text.toLowerCase()];
 
     // Handle Voice / Audio / Photo downloads

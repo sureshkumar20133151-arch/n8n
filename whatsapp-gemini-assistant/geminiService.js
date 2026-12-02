@@ -1175,11 +1175,12 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
         try {
           const contentsToSend = this.sanitizeHistory(history);
           const isAdminAudio = Boolean(media && media.isAudio && (options.isWholesaleAdminGroup || mode === 'dhanam_internal'));
+          const isAgenticPa = mode === 'solodev_pa';
           const requestConfig = {
             systemInstruction: systemInstruction,
-            temperature: 0.2,
-            maxOutputTokens: 1000,
-            thinkingConfig: { thinkingBudget: isAdminAudio ? 512 : 0 },
+            temperature: isAgenticPa ? 0.3 : 0.2,
+            maxOutputTokens: isAgenticPa ? 2048 : 1000,
+            thinkingConfig: { thinkingBudget: isAgenticPa ? 1024 : (isAdminAudio ? 512 : 0) },
             tools: activeTools
           };
 
@@ -1189,8 +1190,8 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             config: requestConfig
           });
 
-          // 12s safety timeout (20s for admin voice note transcription + tool call)
-          const timeoutMs = isAdminAudio ? 20000 : 12000;
+          // 35s timeout for agentic PA multi-tool chains, 20s for admin audio, 12s for standard chat
+          const timeoutMs = isAgenticPa ? 35000 : (isAdminAudio ? 20000 : 12000);
           const timeoutPromise = new Promise((_, reject) =>
             setTimeout(() => reject(new Error(`Timeout after ${timeoutMs}ms on model ${m}`)), timeoutMs)
           );
@@ -1265,7 +1266,7 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
 
       // Process tool calls in a loop (supports multiple tools in one turn + recursive follow-ups)
       let toolRounds = 0;
-      const MAX_TOOL_ROUNDS = 5;
+      const MAX_TOOL_ROUNDS = mode === 'solodev_pa' ? 8 : 5;
 
       while (response.functionCalls && response.functionCalls.length > 0 && toolRounds < MAX_TOOL_ROUNDS) {
         toolRounds++;
@@ -1312,14 +1313,15 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
 
         // Generate follow-up conversational text response or next tool call
         try {
+          const isAgenticPa = mode === 'solodev_pa';
           const followupConfig = {
             systemInstruction: systemInstruction,
-            temperature: 0.2,
-            maxOutputTokens: 1000,
+            temperature: isAgenticPa ? 0.3 : 0.2,
+            maxOutputTokens: isAgenticPa ? 2048 : 1000,
             tools: activeTools
           };
           if (!chosenModel.includes('lite')) {
-            followupConfig.thinkingConfig = { thinkingBudget: 0 };
+            followupConfig.thinkingConfig = { thinkingBudget: isAgenticPa ? 512 : 0 };
           }
 
           const followupPromise = this.ai.models.generateContent({
@@ -1327,8 +1329,9 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             contents: this.sanitizeHistory(history),
             config: followupConfig
           });
+          const followTimeoutMs = isAgenticPa ? 35000 : 12000;
           const followTimeout = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Follow-up call timed out after 12000ms')), 12000)
+            setTimeout(() => reject(new Error(`Follow-up call timed out after ${followTimeoutMs}ms`)), followTimeoutMs)
           );
           response = await Promise.race([followupPromise, followTimeout]);
         } catch (followupErr) {
