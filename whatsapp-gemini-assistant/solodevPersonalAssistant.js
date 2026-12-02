@@ -638,7 +638,7 @@ let _prospectsCache = { ts: 0, headers: [], leads: [] };
 
 const PROSPECT_DROPDOWNS = {
   Stage: ['Pending', 'Cold outreach', 'Follow up 1', 'Follow up 2', 'Follow up 3', 'Call booked', 'Rejected', 'Maybe later'],
-  TicketSize: ['Low', 'Mid', 'High'],
+  TicketSize: ['Low', 'Mid', 'Med', 'High', 'Dream client'],
   DealValue: ['10-20k', '20-30k', '30-50k'],
   Need: ['Website', 'Ai automation for Buissnes', 'Whatsapp agent']
 };
@@ -748,7 +748,7 @@ async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altD
       `- Deal value: ${match['Deal value'] || ''}\n` +
       `- Need: ${match['Need'] || ''}\n` +
       `- Objection Reason: ${match['Objection Reason'] || ''}\n` +
-      `- Next follow-up: ${match['Next follow-up'] || ''}\n\n` +
+      `- Next follow-up: ${match['Next follow-up date'] || match['Next follow-up'] || ''}\n\n` +
       `Latest customer message: """${safeUserMsg}"""\n` +
       `AI assistant reply: """${safeAiReply}"""\n\n` +
       `Return ONLY valid JSON with keys (use null if unknown or unchanged):\n` +
@@ -1334,7 +1334,7 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
       const transition = stageMap[stLower];
       if (!transition) continue;
 
-      const dueDate = (l['Next follow-up'] || '').trim();
+      const dueDate = (l['Next follow-up date'] || l['Next follow-up'] || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || dueDate > ist.dateStr) continue;
 
       const phone = normalizePhone(l['Phone'] || l['WhatsApp'] || l['Mobile'] || '');
