@@ -1016,25 +1016,39 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
     },
     {
       name: 'manageSiteMaster',
-      description: 'Call this tool when Suresh adds a new site or updates site contract details: Engineer/Contractor name, Sq.ft. area, and Sq.ft. rate (e.g. "புது சைட் ஆட் பண்ணு: பொன்மேனி, இன்ஜினியர் ராமச்சந்திரன், 1500 sq.ft, ரேட் ₹120", "update Anna Nagar site 2000 sqft rate 130"). Saves to Google Sheet Sites_Master_Profit with live auto-deducting formulas for Electrical & Plumbing labor charges and profit.',
+      description: 'Call this tool when Suresh adds a new site or updates site work contract details across any of the 3 work types: (1) Sqft_Contract (builder sq.ft rate), (2) Daily_Salary (சில்லறை / local 1-2 day per-day salary work), (3) Fixed_LumpSum (total budget fixed rate e.g. ₹20,000, where materialPaidBy can be Buyer or Self). Saves to Google Sheet Sites_Master_Profit with live auto-deducting formulas.',
       parameters: {
         type: 'OBJECT',
         properties: {
           siteName: {
             type: 'STRING',
-            description: 'Site name (e.g. Ponmeni, Anna Nagar, Ram Nagar)'
+            description: 'Site or job name (e.g. Ponmeni, Anna Nagar, Ram Nagar House Repair)'
+          },
+          workType: {
+            type: 'STRING',
+            enum: ['Sqft_Contract', 'Daily_Salary', 'Fixed_LumpSum'],
+            description: 'Work billing model: Sqft_Contract (sq.ft rate with builder), Daily_Salary (local 1-2 day per-day salary work), Fixed_LumpSum (fixed total budget like ₹20,000)'
           },
           engineerName: {
             type: 'STRING',
-            description: 'Engineer or Contractor name under whom this site is handled (e.g. Ramachandran, Sabiek)'
+            description: 'Builder, Engineer, Contractor, or House Owner name (e.g. Ramachandran, Sabiek, Murugan)'
           },
           sqftArea: {
             type: 'NUMBER',
-            description: 'Total built-up/contract area in square feet (e.g. 1500)'
+            description: 'For Sqft_Contract: total area in sq.ft (e.g. 1500)'
           },
           sqftRate: {
             type: 'NUMBER',
-            description: 'Rate per square foot in INR (e.g. 120)'
+            description: 'For Sqft_Contract: rate per sq.ft in INR (e.g. 120)'
+          },
+          fixedBudgetAmount: {
+            type: 'NUMBER',
+            description: 'For Fixed_LumpSum (e.g. 20000) or Daily_Salary agreed total bill amount in INR'
+          },
+          materialPaidBy: {
+            type: 'STRING',
+            enum: ['Buyer', 'Self'],
+            description: 'Who pays for materials: Buyer (builder/owner supplies material) or Self (we buy materials out of the ₹20,000 fixed budget)'
           },
           status: {
             type: 'STRING',
@@ -1247,9 +1261,12 @@ You operate both in private WhatsApp 1-on-1 chats and within WhatsApp Contractor
    - **Emergency Material Bought from Tea Cash (\`category: "Site_Material_Bill"\`):** When a contractor/owner item runs out on site and they pay for it out of the Tea Cash Wallet (e.g., *"பொருள் தீர்ந்துருச்சு, டீ காசுல இருந்து ₹220 கொடுத்து பெண்ட் வாங்கிட்டோம், கான்ட்ராக்டர் பில்லு"*), call \`logSiteTeaExpense\` with \`entryType: "Expense_Spent"\`, \`category: "Site_Material_Bill"\`, \`billOwedBy: "Contractor"\` (or \`House Owner\`). It **automatically deducts from the tea wallet AND logs a Pending bill in \`Site_Bills_Log\`** for recovery!
    - **Designated Holder Rule:** Use \`manageTeaCashHolder\` if Suresh restricts tea cash to particular person(s). Use \`querySiteTeaExpenses\` to check running wallet balances (\`கொடுத்தது / செலவு / பாக்கி\`).
 
-13. **🏗️ SITE MASTER, SQ.FT RATE & LIVE PROFIT TRACKER (\`Sites_Master_Profit\`):**
-   - When Suresh adds or updates a site with Engineer/Contractor name, Sq.ft. area, and Sq.ft. rate (e.g. *"புது சைட்: பொன்மேனி, இன்ஜினியர் ராமச்சந்திரன், 1500 sq.ft, ரேட் ₹120"*):
-     * Call \`manageSiteMaster\`! It calculates \`Total_Contract_Amount = Sqft * Rate\` and wires live \`SUMIFS\` formulas so every day's **Electrical Labor Cost**, **Plumbing Labor Cost**, and **Tea Expense** automatically deduct from the site's contract amount!
+13. **🏗️ SITE MASTER (3 WORK TYPES) & LIVE PROFIT TRACKER (\`Sites_Master_Profit\`):**
+   - Support all **3 Work Types** when Suresh adds or updates a site/job via \`manageSiteMaster\`:
+     1. **\`Sqft_Contract\`** (Builder sq.ft rate): e.g. *"புது சைட்: பொன்மேனி, இன்ஜினியர் ராமச்சந்திரன், 1500 sq.ft, ரேட் ₹120"*.
+     2. **\`Daily_Salary\`** (சில்லறை / Local 1-2 day per-day salary work): e.g. *"சில்லறை வேலை: கே.புதூர் முருகன் வீடு, 2 நாள் சம்பள வேலை"*.
+     3. **\`Fixed_LumpSum\`** (Total Budget / Fixed Amount): e.g. *"பிக்ஸ்டு பட்ஜெட் வேலை: அண்ணா நகர் பாத்ரூம் + டிபி ஒர்க் ₹20,000, மெட்டீரியல் நம்மளுது (Self)"* OR *"மெட்டீரியல் அவங்களுது (Buyer)"*.
+     * Note: If \`materialPaidBy = "Self"\`, any material bills recorded with \`billOwedBy: "Self"\` automatically deduct from Net Profit!
    - When Suresh asks *"இந்த சைட்ல எவ்வளவு ப்ராஃபிட்?"*, *"எலக்ட்ரிக்கல் vs பிளம்பிங் லேபர் சார்ஜ் எவ்வளவு?"*, or *"சைட் லிஸ்ட் காட்டு"*:
      * Call \`getSiteProfitReport\`! Show Contract Value, Amount Received, Balance Receivable, Electrical Labor Cost, Plumbing Labor Cost, Tea Expense, and Net Profit (₹ & %).
    - **Staged Payments & Multi-Site Lump-Sum Split (\`Site_Payments_Received_Log\`):**
@@ -2418,16 +2435,22 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
   if (fnName === 'manageSiteMaster') {
     const siteName = args.siteName || lastActiveSiteName || 'General Site';
     lastActiveSiteName = siteName;
+    const workType = args.workType || (Number(args.sqftArea) > 0 ? 'Sqft_Contract' : (Number(args.fixedBudgetAmount) > 0 ? 'Fixed_LumpSum' : 'Daily_Salary'));
     const engineerName = args.engineerName || 'Arasan Team';
     const sqftArea = Number(args.sqftArea) || 0;
     const sqftRate = Number(args.sqftRate) || 0;
+    const fixedBudgetAmount = Number(args.fixedBudgetAmount) || 0;
+    const materialPaidBy = args.materialPaidBy || 'Buyer';
     const status = args.status || 'Active';
 
     const res = await googleDriveService.upsertSiteMaster({
       siteName,
+      workType,
       engineerName,
       sqftArea,
       sqftRate,
+      fixedBudgetAmount,
+      materialPaidBy,
       status
     });
 
@@ -2438,10 +2461,17 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       };
     }
 
+    const typeLabel = workType === 'Sqft_Contract'
+      ? `Sq.ft காண்ட்ராக்ட் (${res.sqftArea.toLocaleString('en-IN')} sq.ft × ₹${res.sqftRate})`
+      : (workType === 'Fixed_LumpSum'
+        ? `பிக்ஸ்டு பட்ஜெட் (Fixed ₹${res.fixedBudgetAmount.toLocaleString('en-IN')})`
+        : `சில்லறை / தினசரி சம்பள வேலை (Daily Salary)`);
+    const matLabel = materialPaidBy === 'Self' ? 'நாம் வாங்குகிறோம் (Self — பட்ஜெட்டில் கழியும்)' : 'பார்ட்டி / பில்டர் (Buyer)';
+
     return {
       success: true,
       ...res,
-      messageTamil: `🏗️ *சைட் மாஸ்டர் & ப்ராஃபிட் டிராக்கர் ${res.action === 'updated' ? 'அப்டேட் செய்யப்பட்டது' : 'சேர்க்கப்பட்டது'}!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட்:* ${res.siteName}\n👷‍♂️ *இன்ஜினியர் / கான்ட்ராக்டர்:* ${res.engineerName}\n📐 *அளவு (Sq.ft):* ${res.sqftArea.toLocaleString('en-IN')} sq.ft\n💵 *ரேட் / Sq.ft:* ₹${res.sqftRate}\n💰 *மொத்த காண்ட்ராக்ட் மதிப்பு:* ₹${res.totalContract.toLocaleString('en-IN')}\n━━━━━━━━━━━━━━━━━━━━━━\n_இனி இந்த சைட்டுக்குப் போகும் Electrical, Plumbing லேபர் சார்ஜ் & டீ காசு அனைத்தும் \`Sites_Master_Profit\` ஷீட்டில் தானாகக் கழிந்து நிகர ப்ராஃபிட் (Net Profit) காட்டும்._`
+      messageTamil: `🏗️ *சைட் மாஸ்டர் & ப்ராஃபிட் டிராக்கர் ${res.action === 'updated' ? 'அப்டேட் செய்யப்பட்டது' : 'சேர்க்கப்பட்டது'}!*\n━━━━━━━━━━━━━━━━━━━━━━\n📍 *சைட் / வேலை:* ${res.siteName}\n🏷️ *வேலை வகை:* ${typeLabel}\n👷‍♂️ *பார்ட்டி / கான்ட்ராக்டர்:* ${res.engineerName}\n🧱 *மெட்டீரியல்:* ${matLabel}\n${res.totalContract > 0 ? `💰 *மொத்த மதிப்பு:* ₹${res.totalContract.toLocaleString('en-IN')}\n` : ''}━━━━━━━━━━━━━━━━━━━━━━\n_இனி இந்த வேலைக்குப் போகும் Electrical, Plumbing லேபர், டீ & மெட்டீரியல் செலவு அனைத்தும் \`Sites_Master_Profit\` ஷீட்டில் தானாகக் கழிந்து நிகர ப்ராஃபிட் (Net Profit) காட்டும்._`
     };
   }
 
@@ -2458,16 +2488,22 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       };
     }
 
-    const lines = res.sites.map((s, idx) =>
-      `${idx + 1}. 📍 *${s.siteName}* (${s.engineerName}) [${s.status}]\n` +
-      `   📐 ${s.sqftArea.toLocaleString('en-IN')} sq.ft × ₹${s.sqftRate} = *₹${s.totalContractAmount.toLocaleString('en-IN')}*\n` +
-      `   💵 இதுவரை வாங்கியது: ₹${s.amountReceived.toLocaleString('en-IN')} | பாக்கி: ₹${s.balanceReceivable.toLocaleString('en-IN')}\n` +
-      `   ⚡ Electrical லேபர்: ₹${s.electricalLaborCost.toLocaleString('en-IN')}\n` +
-      `   🔧 Plumbing லேபர்: ₹${s.plumbingLaborCost.toLocaleString('en-IN')}\n` +
-      (s.otherLaborCost > 0 ? `   👷 General லேபர்: ₹${s.otherLaborCost.toLocaleString('en-IN')}\n` : '') +
-      `   ☕ டீ செலவு: ₹${s.teaExpense.toLocaleString('en-IN')}\n` +
-      `   ✨ *நிகர ப்ராஃபிட் (Net Profit): ₹${s.netProfit.toLocaleString('en-IN')} (${s.profitPercent}%)*`
-    ).join('\n\n');
+    const lines = res.sites.map((s, idx) => {
+      const rateInfo = s.workType === 'Sqft_Contract'
+        ? `📐 ${s.sqftArea.toLocaleString('en-IN')} sq.ft × ₹${s.sqftRate} = *₹${s.totalContractAmount.toLocaleString('en-IN')}*`
+        : (s.workType === 'Fixed_LumpSum'
+          ? `💼 Fixed Budget: *₹${s.totalContractAmount.toLocaleString('en-IN')}* (மெட்டீரியல்: ${s.materialPaidBy})`
+          : `🛠️ சில்லறை / Daily Salary வேலை (பில்: *₹${s.totalContractAmount.toLocaleString('en-IN')}*)`);
+      return `${idx + 1}. 📍 *${s.siteName}* (${s.engineerName}) [${s.status}]\n` +
+        `   ${rateInfo}\n` +
+        `   💵 இதுவரை வாங்கியது: ₹${s.amountReceived.toLocaleString('en-IN')} | பாக்கி: ₹${s.balanceReceivable.toLocaleString('en-IN')}\n` +
+        `   ⚡ Electrical லேபர்: ₹${s.electricalLaborCost.toLocaleString('en-IN')}\n` +
+        `   🔧 Plumbing லேபர்: ₹${s.plumbingLaborCost.toLocaleString('en-IN')}\n` +
+        (s.otherLaborCost > 0 ? `   👷 General லேபர்: ₹${s.otherLaborCost.toLocaleString('en-IN')}\n` : '') +
+        `   ☕ டீ செலவு: ₹${s.teaExpense.toLocaleString('en-IN')}\n` +
+        (s.materialCostByUs > 0 ? `   🧱 நமது மெட்டீரியல் செலவு: ₹${s.materialCostByUs.toLocaleString('en-IN')}\n` : '') +
+        `   ✨ *நிகர ப்ராஃபிட் (Net Profit): ₹${s.netProfit.toLocaleString('en-IN')} (${s.profitPercent}%)*`;
+    }).join('\n\n');
 
     return {
       success: true,

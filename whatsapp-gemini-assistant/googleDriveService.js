@@ -1632,12 +1632,22 @@ class GoogleDriveService {
     }
   }
 
-  async upsertSiteMaster({ siteName, engineerName = 'Arasan Team', sqftArea = 0, sqftRate = 0, status = 'Active' }) {
+  async upsertSiteMaster({
+    siteName,
+    workType = 'Sqft_Contract',
+    engineerName = 'Arasan Team',
+    sqftArea = 0,
+    sqftRate = 0,
+    fixedBudgetAmount = 0,
+    materialPaidBy = 'Buyer',
+    status = 'Active'
+  }) {
     try {
       const headers = [
-        'Site_Name', 'Engineer_Contractor', 'Sqft_Area', 'Sqft_Rate',
-        'Total_Contract_Amount', 'Electrical_Labor_Cost', 'Plumbing_Labor_Cost',
-        'Other_Labor_Cost', 'Total_Labor_Cost', 'Tea_Expense',
+        'Site_Name', 'Work_Type', 'Engineer_Contractor', 'Sqft_Area', 'Sqft_Rate',
+        'Fixed_Budget_Amount', 'Material_Paid_By', 'Total_Contract_Amount',
+        'Electrical_Labor_Cost', 'Plumbing_Labor_Cost', 'Other_Labor_Cost',
+        'Total_Labor_Cost', 'Tea_Expense', 'Material_Cost_By_Us',
         'Net_Profit', 'Profit_Percent', 'Status',
         'Amount_Received', 'Balance_Receivable', 'Cash_Balance_On_Site'
       ];
@@ -1648,7 +1658,7 @@ class GoogleDriveService {
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
 
-      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A2:P`, {
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A2:T`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(res).values || [];
@@ -1658,16 +1668,19 @@ class GoogleDriveService {
       if (existingIdx !== -1) {
         const rowNum = existingIdx + 2;
         const existingRow = rows[existingIdx];
-        const finalEng = engineerName && engineerName !== 'Arasan Team' ? engineerName : (existingRow[1] || 'Arasan Team');
-        const finalSqft = Number(sqftArea) > 0 ? Number(sqftArea) : (Number(existingRow[2]) || 0);
-        const finalRate = Number(sqftRate) > 0 ? Number(sqftRate) : (Number(existingRow[3]) || 0);
-        const finalStatus = status || existingRow[12] || 'Active';
+        const finalWorkType = workType || existingRow[1] || 'Sqft_Contract';
+        const finalEng = engineerName && engineerName !== 'Arasan Team' ? engineerName : (existingRow[2] || 'Arasan Team');
+        const finalSqft = Number(sqftArea) > 0 ? Number(sqftArea) : (Number(existingRow[3]) || 0);
+        const finalRate = Number(sqftRate) > 0 ? Number(sqftRate) : (Number(existingRow[4]) || 0);
+        const finalBudget = Number(fixedBudgetAmount) > 0 ? Number(fixedBudgetAmount) : (Number(existingRow[5]) || 0);
+        const finalMatPaidBy = materialPaidBy || existingRow[6] || 'Buyer';
+        const finalStatus = status || existingRow[16] || 'Active';
 
         const updateBody = JSON.stringify({
           valueInputOption: 'USER_ENTERED',
           data: [
-            { range: `Sites_Master_Profit!B${rowNum}:D${rowNum}`, values: [[finalEng, finalSqft, finalRate]] },
-            { range: `Sites_Master_Profit!M${rowNum}`, values: [[finalStatus]] }
+            { range: `Sites_Master_Profit!B${rowNum}:G${rowNum}`, values: [[finalWorkType, finalEng, finalSqft, finalRate, finalBudget, finalMatPaidBy]] },
+            { range: `Sites_Master_Profit!Q${rowNum}`, values: [[finalStatus]] }
           ]
         });
         await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchUpdate`, {
@@ -1679,32 +1692,48 @@ class GoogleDriveService {
           }
         }, updateBody);
 
-        console.log(`🏗️ [GoogleSheet] Updated site "${cleanSite}" in Sites_Master_Profit (row ${rowNum})`);
-        return { success: true, action: 'updated', siteName: cleanSite, engineerName: finalEng, sqftArea: finalSqft, sqftRate: finalRate, totalContract: finalSqft * finalRate };
+        const totalContract = finalWorkType === 'Sqft_Contract' ? (finalSqft * finalRate) : finalBudget;
+        console.log(`🏗️ [GoogleSheet] Updated site "${cleanSite}" (${finalWorkType}) in Sites_Master_Profit (row ${rowNum})`);
+        return {
+          success: true,
+          action: 'updated',
+          siteName: cleanSite,
+          workType: finalWorkType,
+          engineerName: finalEng,
+          sqftArea: finalSqft,
+          sqftRate: finalRate,
+          fixedBudgetAmount: finalBudget,
+          materialPaidBy: finalMatPaidBy,
+          totalContract
+        };
       }
 
       const nextRow = rows.length + 2;
       const newRow = [
         cleanSite,
+        workType || 'Sqft_Contract',
         engineerName || 'Arasan Team',
         Number(sqftArea) || 0,
         Number(sqftRate) || 0,
-        `=C${nextRow}*D${nextRow}`,
+        Number(fixedBudgetAmount) || 0,
+        materialPaidBy || 'Buyer',
+        `=IF(B${nextRow}="Sqft_Contract", D${nextRow}*E${nextRow}, IF(F${nextRow}>0, F${nextRow}, L${nextRow}))`,
         `=SUMIFS(Daily_Attendance_Site_Log!E:E, Daily_Attendance_Site_Log!D:D, "*"&A${nextRow}&"*", Daily_Attendance_Site_Log!F:F, "<>Absent", Daily_Attendance_Site_Log!H:H, "Electrical")`,
         `=SUMIFS(Daily_Attendance_Site_Log!E:E, Daily_Attendance_Site_Log!D:D, "*"&A${nextRow}&"*", Daily_Attendance_Site_Log!F:F, "<>Absent", Daily_Attendance_Site_Log!H:H, "Plumbing")`,
-        `=SUMIFS(Daily_Attendance_Site_Log!E:E, Daily_Attendance_Site_Log!D:D, "*"&A${nextRow}&"*", Daily_Attendance_Site_Log!F:F, "<>Absent")-F${nextRow}-G${nextRow}`,
-        `=F${nextRow}+G${nextRow}+H${nextRow}`,
+        `=SUMIFS(Daily_Attendance_Site_Log!E:E, Daily_Attendance_Site_Log!D:D, "*"&A${nextRow}&"*", Daily_Attendance_Site_Log!F:F, "<>Absent")-I${nextRow}-J${nextRow}`,
+        `=I${nextRow}+J${nextRow}+K${nextRow}`,
         `=SUMIFS(Site_Tea_Expense_Log!J:J, Site_Tea_Expense_Log!E:E, "*"&A${nextRow}&"*", Site_Tea_Expense_Log!B:B, "Expense_Spent", Site_Tea_Expense_Log!C:C, "Tea_Snacks")`,
-        `=E${nextRow}-I${nextRow}-J${nextRow}`,
-        `=IF(E${nextRow}>0, ROUND((K${nextRow}/E${nextRow})*100, 1), 0)`,
+        `=IF(G${nextRow}="Self", SUMIFS(Site_Bills_Log!F:F, Site_Bills_Log!B:B, "*"&A${nextRow}&"*", Site_Bills_Log!E:E, "*Self*"), 0)`,
+        `=H${nextRow}-L${nextRow}-M${nextRow}-N${nextRow}`,
+        `=IF(H${nextRow}>0, ROUND((O${nextRow}/H${nextRow})*100, 1), 0)`,
         status || 'Active',
         `=SUMIFS(Site_Payments_Received_Log!D:D, Site_Payments_Received_Log!B:B, "*"&A${nextRow}&"*")`,
-        `=E${nextRow}-N${nextRow}`,
-        `=N${nextRow}-I${nextRow}-J${nextRow}`
+        `=H${nextRow}-R${nextRow}`,
+        `=R${nextRow}-L${nextRow}-M${nextRow}-N${nextRow}`
       ];
 
       const appendBody = JSON.stringify({ values: [newRow] });
-      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A:P:append?valueInputOption=USER_ENTERED`, {
+      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A:T:append?valueInputOption=USER_ENTERED`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1713,8 +1742,20 @@ class GoogleDriveService {
         }
       }, appendBody);
 
-      console.log(`🏗️ [GoogleSheet] Added new site "${cleanSite}" to Sites_Master_Profit (row ${nextRow})`);
-      return { success: true, action: 'created', siteName: cleanSite, engineerName, sqftArea: Number(sqftArea) || 0, sqftRate: Number(sqftRate) || 0, totalContract: (Number(sqftArea) || 0) * (Number(sqftRate) || 0) };
+      const totalContract = (workType === 'Sqft_Contract') ? ((Number(sqftArea) || 0) * (Number(sqftRate) || 0)) : (Number(fixedBudgetAmount) || 0);
+      console.log(`🏗️ [GoogleSheet] Added new site "${cleanSite}" (${workType}) to Sites_Master_Profit (row ${nextRow})`);
+      return {
+        success: true,
+        action: 'created',
+        siteName: cleanSite,
+        workType,
+        engineerName,
+        sqftArea: Number(sqftArea) || 0,
+        sqftRate: Number(sqftRate) || 0,
+        fixedBudgetAmount: Number(fixedBudgetAmount) || 0,
+        materialPaidBy,
+        totalContract
+      };
     } catch (err) {
       console.warn('[GoogleSheet] Error upserting site master:', err.message);
       return { success: false, error: err.message };
@@ -1724,9 +1765,10 @@ class GoogleDriveService {
   async getSiteProfitReport(siteName = null, engineerName = null) {
     try {
       const headers = [
-        'Site_Name', 'Engineer_Contractor', 'Sqft_Area', 'Sqft_Rate',
-        'Total_Contract_Amount', 'Electrical_Labor_Cost', 'Plumbing_Labor_Cost',
-        'Other_Labor_Cost', 'Total_Labor_Cost', 'Tea_Expense',
+        'Site_Name', 'Work_Type', 'Engineer_Contractor', 'Sqft_Area', 'Sqft_Rate',
+        'Fixed_Budget_Amount', 'Material_Paid_By', 'Total_Contract_Amount',
+        'Electrical_Labor_Cost', 'Plumbing_Labor_Cost', 'Other_Labor_Cost',
+        'Total_Labor_Cost', 'Tea_Expense', 'Material_Cost_By_Us',
         'Net_Profit', 'Profit_Percent', 'Status',
         'Amount_Received', 'Balance_Receivable', 'Cash_Balance_On_Site'
       ];
@@ -1734,7 +1776,7 @@ class GoogleDriveService {
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
 
-      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A2:P`, {
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A2:T`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(res).values || [];
@@ -1746,25 +1788,29 @@ class GoogleDriveService {
         const sName = (r[0] || '').trim();
         if (!sName) continue;
         if (cleanSite && cleanSite !== 'all' && !sName.toLowerCase().includes(cleanSite)) continue;
-        if (cleanEng && !(r[1] || '').toLowerCase().includes(cleanEng)) continue;
+        if (cleanEng && !(r[2] || '').toLowerCase().includes(cleanEng)) continue;
 
         sites.push({
           siteName: sName,
-          engineerName: r[1] || '-',
-          sqftArea: Number(r[2]) || 0,
-          sqftRate: Number(r[3]) || 0,
-          totalContractAmount: Number(r[4]) || 0,
-          electricalLaborCost: Number(r[5]) || 0,
-          plumbingLaborCost: Number(r[6]) || 0,
-          otherLaborCost: Number(r[7]) || 0,
-          totalLaborCost: Number(r[8]) || 0,
-          teaExpense: Number(r[9]) || 0,
-          netProfit: Number(r[10]) || 0,
-          profitPercent: Number(r[11]) || 0,
-          status: r[12] || 'Active',
-          amountReceived: Number(r[13]) || 0,
-          balanceReceivable: Number(r[14]) || 0,
-          cashBalanceOnSite: Number(r[15]) || 0
+          workType: r[1] || 'Sqft_Contract',
+          engineerName: r[2] || '-',
+          sqftArea: Number(r[3]) || 0,
+          sqftRate: Number(r[4]) || 0,
+          fixedBudgetAmount: Number(r[5]) || 0,
+          materialPaidBy: r[6] || 'Buyer',
+          totalContractAmount: Number(r[7]) || 0,
+          electricalLaborCost: Number(r[8]) || 0,
+          plumbingLaborCost: Number(r[9]) || 0,
+          otherLaborCost: Number(r[10]) || 0,
+          totalLaborCost: Number(r[11]) || 0,
+          teaExpense: Number(r[12]) || 0,
+          materialCostByUs: Number(r[13]) || 0,
+          netProfit: Number(r[14]) || 0,
+          profitPercent: Number(r[15]) || 0,
+          status: r[16] || 'Active',
+          amountReceived: Number(r[17]) || 0,
+          balanceReceivable: Number(r[18]) || 0,
+          cashBalanceOnSite: Number(r[19]) || 0
         });
       }
       return { success: true, sites };
