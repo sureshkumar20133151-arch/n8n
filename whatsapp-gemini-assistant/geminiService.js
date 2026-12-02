@@ -746,12 +746,25 @@ class GeminiService {
     if (fnName === 'bookStrategyDemo') {
       console.log(`📅 [Strategy Demo Booked]:`, args);
       const meetLink = process.env.GOOGLE_MEET_LINK || 'https://meet.google.com/jdf-qrvw-tkm';
+      const phoneDigits = chatId.replace(/[^0-9]/g, '');
       const bookingPayload = {
         ...args,
-        phone: chatId.replace(/[^0-9]/g, ''),
+        phone: phoneDigits,
         meetingLink: meetLink
       };
       dispatchDemoBookingToN8n(bookingPayload);
+      // Deterministically update Prospects Google Sheet Stage -> 'Call booked'
+      try {
+        const { handleLeadGenSheet } = require('./solodevPersonalAssistant');
+        handleLeadGenSheet({
+          operation: 'update_stage',
+          phone: phoneDigits,
+          businessName: args.company || args.prospectName || '',
+          stage: 'Call booked',
+          painPoint: args.painPoint || '',
+          nextFollowUp: ''
+        }).catch(() => {});
+      } catch {}
       return {
         status: 'confirmed',
         meetingLink: meetLink,

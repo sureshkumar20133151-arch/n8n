@@ -731,7 +731,7 @@ async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altD
     if (!apiKey) return { skipped: true, reason: 'no_gemini_key' };
 
     const todayStr = new Date().toISOString().split('T')[0];
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+    const candidateModels = [...new Set([process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'])];
     const existingTicket = match['Ticket size'] || match['Ticket size (Low/Mid/High)'] || Object.entries(match).find(([k]) => k.toLowerCase().startsWith('ticket size'))?.[1] || '';
     const safeUserMsg = (userMessage || '').replace(/"""/g, '"').slice(0, 1200);
     const safeAiReply = (aiReply || '').replace(/"""/g, '"').slice(0, 1200);
@@ -762,14 +762,18 @@ async function syncProspectInteractionToSheet({ phone = '', remoteJid = '', altD
       `  "nextFollowUp": "YYYY-MM-DD" date for next follow-up (or null)\n` +
       `}`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const gemRes = await httpJsonRequest(url, { method: 'POST' }, {
-      contents: [{ role: 'user', parts: [{ text: extractionPrompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-    });
+    let gemRes = null;
+    for (const mdl of candidateModels) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${apiKey}`;
+      gemRes = await httpJsonRequest(url, { method: 'POST' }, {
+        contents: [{ role: 'user', parts: [{ text: extractionPrompt }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+      });
+      if (gemRes?.ok) break;
+      console.warn(`⚠️ [Prospect CRM Sync] Model ${mdl} failed (${gemRes?.status}): ${gemRes?.data?.error?.message || 'unknown'}`);
+    }
 
     if (!gemRes?.ok) {
-      console.warn(`⚠️ [Prospect CRM Sync] Gemini API error (${gemRes?.status}): ${gemRes?.data?.error?.message || 'unknown'}`);
       return { skipped: true, reason: 'gemini_api_error' };
     }
 
@@ -1274,16 +1278,34 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
 
   _followUpCycleRunning = true;
   try {
-    // 1. Check 2-hour mid-chat drop-off reminders (for builders who got busy mid-chat)
+    // 1. Read live Prospects sheet first so manual Call booked / Rejected edits are always respected
+    const sheetRes = await readProspectsSheet();
+    if (!sheetRes.success) return { success: false, error: sheetRes.error };
+
+    const { headers, leads } = sheetRes;
+    const liveStageByPhone = {};
+    for (const l of leads) {
+      const p10 = (l['Phone'] || '').replace(/\D/g, '').slice(-10);
+      if (p10.length === 10) liveStageByPhone[p10] = (l['Stage'] || '').trim();
+    }
+
+    // 2. Check 2-hour mid-chat drop-off reminders (skipping any lead now Call booked / Rejected / No WhatsApp)
     const dropOffSentLogs = [];
     const nowMs = Date.now();
     const dropStore = loadStore();
-    const dropEntries = Object.entries(dropStore.prospectDropOffs || {}).filter(([, entry]) => {
+    let dropStoreChanged = false;
+    const dropEntries = Object.entries(dropStore.prospectDropOffs || {}).filter(([k, entry]) => {
       if (!entry || entry.reminderSent) return false;
-      if (entry.stage === 'Call booked' || entry.stage === 'Rejected') return false;
+      const liveSt = liveStageByPhone[k] || entry.stage || '';
+      if (liveSt === 'Call booked' || liveSt === 'Rejected' || liveSt === 'No WhatsApp') {
+        delete dropStore.prospectDropOffs[k];
+        dropStoreChanged = true;
+        return false;
+      }
       const elapsed = nowMs - (entry.lastInteractionAt || 0);
       return elapsed >= 2 * 60 * 60 * 1000 && elapsed <= 18 * 60 * 60 * 1000;
     });
+    if (dropStoreChanged) saveStore(dropStore);
 
     if (!dryRun && dropEntries.length > 0) {
       for (const [key, entry] of dropEntries.slice(0, 3)) {
@@ -1300,10 +1322,6 @@ async function runAutonomousFollowUpCycle({ dryRun = false, force = false, maxPe
       }
     }
 
-    const sheetRes = await readProspectsSheet();
-    if (!sheetRes.success) return { success: false, error: sheetRes.error, dropOffSentLogs };
-
-    const { headers, leads } = sheetRes;
     const stageMap = {
       'cold outreach': { next: 'Follow up 1', nextDays: 3 },
       'follow up 1': { next: 'Follow up 2', nextDays: 4 },
