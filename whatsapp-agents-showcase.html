@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WhatsApp AI Assistants for Your Business — Live Agent Showcase</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E8F0EA;--ink:#12261F;--mute:#4A6358;--card:#FFFFFF;--line:#C9D8CE;--acc:#0F6B4F;--acc-ink:#FFFFFF;--out:#D3F0C2;--in:#FFFFFF;--chat:#EFE9DD;--hl:#F2C94C;--tick:#2F8FD0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1A15;--ink:#E4EFE8;--mute:#9DB5A9;--card:#16261F;--line:#2A3E34;--acc:#43C593;--acc-ink:#0E1A15;--out:#1E4A37;--in:#1F3029;--chat:#13211B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A15;--ink:#E4EFE8;--mute:#9DB5A9;--card:#16261F;--line:#2A3E34;--acc:#43C593;--acc-ink:#0E1A15;--out:#1E4A37;--in:#1F3029;--chat:#13211B;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 'DM Sans',system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.08;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 18px 40px}
+.hero{display:grid;gap:18px;grid-template-areas:"intro" "tabs" "phone" "log"}
+@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr;column-gap:48px;row-gap:16px;grid-template-areas:"intro phone" "tabs phone" "log phone";grid-template-rows:auto auto 1fr}.phone{position:sticky;top:20px}}
+.intro{grid-area:intro}.tabs{grid-area:tabs}.phone{grid-area:phone}.log{grid-area:log}
+h1{font-size:clamp(32px,6vw,54px);font-weight:800;letter-spacing:-.02em}
+.lead{color:var(--mute);max-width:48ch;margin:14px 0 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:500 14.5px 'DM Sans',sans-serif;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:9px 15px;border-radius:999px;cursor:pointer;min-height:42px;transition:background .15s,border-color .15s}
+.tab[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.tab:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.log h3{font-size:17px;margin-bottom:8px}
+.log ul{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);min-height:108px}
+.log li{padding:2px 0 8px 14px;color:var(--mute);font-size:14.5px;position:relative}
+.log li b{display:block;color:var(--ink);font-weight:500}
+.log li.new{border-left:3px solid var(--hl);margin-left:-3px}
+.log li.empty{font-style:italic}
+.phone{width:100%;max-width:380px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:30px;overflow:hidden;box-shadow:0 18px 50px rgba(10,40,28,.18)}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--acc);color:var(--acc-ink)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--acc-ink);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.bar span{font-weight:500;display:block;line-height:1.2}.bar small{display:block;opacity:.85;font-size:12px}
+.bar .btn{margin-left:auto;background:transparent;border:1.5px solid currentColor;color:inherit;padding:5px 12px;font-size:13px;min-height:32px}
+.chat{height:400px;overflow-y:auto;background:var(--chat);padding:12px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;font-size:12px;color:var(--mute);background:var(--in);padding:2px 10px;border-radius:8px;margin-bottom:4px}
+.m{max-width:84%;padding:7px 11px 5px;border-radius:14px;font-size:14.5px;line-height:1.4;white-space:pre-line;animation:pop .18s ease-out}
+.m.c{align-self:flex-end;background:var(--out);border-bottom-right-radius:4px}
+.m.b{align-self:flex-start;background:var(--in);border-bottom-left-radius:4px}
+.m time{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:1px}
+.m.c time:after{content:" ✓✓";color:var(--tick)}
+.typing{align-self:flex-start;background:var(--in);padding:10px 14px;border-radius:14px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.m,.typing i{animation:none}html{scroll-behavior:auto}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-top:1px solid var(--line);scrollbar-width:none}
+.chip{flex:none;font:400 13.5px 'DM Sans',sans-serif;background:transparent;color:var(--acc);border:1.5px solid var(--acc);border-radius:999px;padding:6px 12px;cursor:pointer}
+.send{display:flex;gap:8px;padding:8px 10px 12px}
+.send input{flex:1;min-width:0;font:400 15.5px 'DM Sans',sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 14px}
+.btn{font:500 14px 'DM Sans',sans-serif;background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block;min-height:40px}
+section{margin-top:56px}
+h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin-bottom:18px}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:700px){ol.flow{grid-template-columns:repeat(4,1fr)}}
+.flow li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.flow h3{font-size:18px;margin-bottom:6px}
+.flow p,.feat p{margin:0;color:var(--mute);font-size:14.5px}
+.feats{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:700px){.feats{grid-template-columns:repeat(3,1fr)}}
+.feat{border-top:3px solid var(--acc);padding-top:12px}
+.feat h3{font-size:19px;margin-bottom:4px}
+.cta{background:var(--acc);color:var(--acc-ink);border-radius:22px;padding:30px 22px}
+.cta h2{margin-bottom:10px}.cta p{margin:0 0 18px;max-width:52ch;opacity:.92}
+.cta .btn{background:var(--acc-ink);color:var(--acc);font-size:16px;padding:12px 22px}
+#sheet{margin-bottom:20px}
+.sheetwrap{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.sheet{width:100%;border-collapse:collapse;font-size:13.5px}
+.sheet th,.sheet td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
+.sheet th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:500}
+.sheet .n{text-align:right;white-space:nowrap}
+.sheet tfoot td{font-weight:500;border-bottom:0}
+.sheet tr.new td{animation:flash 2.2s ease-out forwards}
+@keyframes flash{from{background:var(--hl);color:#12261F}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.sheet tr.new td{animation:none;background:var(--hl);color:#12261F}}
+.app:not(.more){cursor:pointer}.app:not(.more):hover{border-color:var(--acc)}.app:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.apps{display:flex;flex-wrap:wrap;gap:8px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500;font-size:15px}
+.app.more{background:transparent;border-style:dashed;color:var(--mute);font-weight:400}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.dock span{font-size:14px;color:var(--mute)}
+.qr-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:22px;align-items:center}
+@media(min-width:740px){.qr-card{grid-template-columns:1.15fr .85fr}}
+.qr-badge{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);margin-bottom:12px}
+.qr-dot{width:9px;height:9px;border-radius:50%;background:var(--hl);display:inline-block}
+.qr-dot.ok{background:#25D366}.qr-dot.err{background:#E05252}
+.qr-box{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--bg);border:1px dashed var(--line);border-radius:16px;padding:20px;min-height:240px}
+.qr-frame{background:#FFFFFF;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.qr-frame img{display:block;width:200px;height:200px}
+.qr-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn-sec{font:500 14px 'DM Sans',sans-serif;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:40px}
+.btn-sec:hover{border-color:var(--acc)}
+.qr-msg{font-size:13.5px;color:var(--mute);margin-top:10px;min-height:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="intro">
+      <h1>Run your business from WhatsApp. Your AI agents do the real work.</h1>
+      <p class="lead">Send a Tamil, Tanglish, or English message and your assistant updates Tally Prime, Google Sheets, Zoho Books, Google Drive, and customer orders automatically. Pick an agent below, then test it live.</p>
+    </div>
+
+    <div class="tabs" role="group" aria-label="Choose a WhatsApp AI agent">
+      <button class="tab" data-k="dhanam_internal" aria-pressed="true">Dhanam Ops &amp; Tally</button>
+      <button class="tab" data-k="meenakshi_traders" aria-pressed="false">SMT Edible Oils</button>
+      <button class="tab" data-k="restaurant" aria-pressed="false">Taj Hotel Biryani</button>
+      <button class="tab" data-k="builder" aria-pressed="false">Danam Builder AI</button>
+      <button class="tab" data-k="plumber" aria-pressed="false">Arasan MEP Site</button>
+      <button class="tab" data-k="wholesale" aria-pressed="false">Annamaliyar Oil</button>
+    </div>
+
+    <div class="phone">
+      <div class="bar">
+        <div class="av" id="av">D</div>
+        <div><span id="nm">Dhanam Holdings Ops</span><small id="sub">Business assistant · online</small></div>
+        <button class="btn" id="rp">Replay</button>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="send" id="f">
+        <input id="in" type="text" placeholder="Type a message" aria-label="Type a message" autocomplete="off">
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="log">
+      <div id="sheet">
+        <h3>Site Ledger &amp; Tally Vouchers (live)</h3>
+        <div class="sheetwrap">
+          <table class="sheet">
+            <thead><tr><th>Site</th><th>Item / Party</th><th>Payer</th><th class="n">Amount</th></tr></thead>
+            <tbody id="sb"></tbody>
+            <tfoot><tr><td colspan="3">Total Logged</td><td class="n" id="st"></td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <h3>What the workflow just did</h3>
+      <ul id="lg" aria-live="polite"></ul>
+    </div>
+  </div>
+
+  <section id="connect">
+    <h2>Connect &amp; Scan WhatsApp QR</h2>
+    <div class="qr-card">
+      <div>
+        <div class="qr-badge"><span class="qr-dot" id="qr-dot"></span><span id="qr-status">Checking Render server...</span></div>
+        <h3 style="font-size:22px;margin-bottom:8px">Link WhatsApp (+91 93615 99097)</h3>
+        <p class="lead" style="margin:0">Open <b>WhatsApp → Settings → Linked Devices → Link a Device</b> on your phone and scan the QR code. Once linked, switch the live bot to whichever agent tab you picked above.</p>
+        <div class="qr-actions">
+          <button class="btn" type="button" id="activate-btn">Activate “Dhanam Ops &amp; Tally” on Live Bot</button>
+          <button class="btn-sec" type="button" id="reset-qr-btn">Reset Session &amp; Fresh QR</button>
+        </div>
+        <div class="qr-msg" id="qr-msg"></div>
+      </div>
+      <div class="qr-box">
+        <div class="qr-frame" id="qr-frame" style="display:none">
+          <img id="qr-img" alt="WhatsApp Link QR Code" />
+        </div>
+        <p id="qr-placeholder" style="margin:0;color:var(--mute);font-size:14.5px">Loading live QR code from Render...</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What happens when a message arrives</h2>
+    <ol class="flow">
+      <li><h3>Message arrives</h3><p>Customer or site engineer sends a text, voice note, or site photo on WhatsApp.</p></li>
+      <li><h3>Intent &amp; memory load</h3><p>Baileys / Meta Cloud API + n8n loads the active business persona and customer history.</p></li>
+      <li><h3>Gemini AI executes tools</h3><p>The assistant picks the right tool — Tally Prime, Google Sheets, Zoho Books, Drive, or Calendar — and runs it.</p></li>
+      <li><h3>Instant reply &amp; token</h3><p>Sends a Tamil/English reply with bill totals, UPI link, or pickup token. Escalates edge cases to you.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>One WhatsApp chat, all your business tools</h2>
+    <p class="lead" style="margin:0 0 16px">Click any integration below to watch the assistant trigger it live in the phone preview.</p>
+    <div class="apps">
+      <span class="app">Tally Prime (Port 9000)</span>
+      <span class="app">Google Sheets</span>
+      <span class="app">Zoho Books</span>
+      <span class="app">Google Drive</span>
+      <span class="app">Google Calendar</span>
+      <span class="app">UPI &amp; Tokens</span>
+      <span class="app">n8n Workflows</span>
+      <span class="app">Slack &amp; Arattai</span>
+      <span class="app more">Gemini AI + Baileys / Meta API</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built for real Tamil Nadu &amp; Indian businesses</h2>
+    <div class="feats">
+      <div class="feat"><h3>Understands Tamil, Tanglish &amp; English</h3><p>Customers can type “Chicken biryani rendu parcel” or “Ponmeni site 2500 cement” — zero friction.</p></li>
+      </div>
+      <div class="feat"><h3>Zero-hallucination tool execution</h3><p>Prices, stock, and BOQ estimates come strictly from your live Sheets, Menu CSV, and Tally ledgers.</p></div>
+      <div class="feat"><h3>Owner controls &amp; team handoff</h3><p>Admins can update prices or switch modes via WhatsApp, while tricky queries alert your team.</p></div>
+    </div>
+  </section>
+
+  <section class="cta" id="try">
+    <h2>Test these agents live on WhatsApp</h2>
+    <p>Message our live demo number to try switching between Dhanam Ops, SMT, Taj Biryani, Danam Builder, Arasan MEP, or Annamaliyar Oil Store.</p>
+    <a class="btn" id="wa" href="https://wa.me/919361599097" target="_blank" rel="noopener">Message on WhatsApp (+91 93615 99097)</a>
+  </section>
+</div>
+
+<div class="dock">
+  <span>Want a custom WhatsApp AI agent for your business?</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <a class="btn-sec" href="#connect" style="text-decoration:none">Scan QR</a>
+    <a class="btn" href="#try">Try Live Demo</a>
+  </div>
+</div>
+
+<script>
+function fmtINR(n){return "₹"+Number(n).toLocaleString("en-IN")}
+
+var D={
+  dhanam_internal:{
+    nm:"Dhanam Holdings Ops",
+    sub:"Tally & Site Accounts · online",
+    av:"🏗️",
+    chips:["Paid 2500 cement Ponmeni","Show site total","Create Zoho invoice"],
+    faq:[
+      [/zoho|invoice|bill/i,"Created invoice in Zoho Books for Ponmeni site and synced the party ledger.","Zoho Books CRUD"],
+      [/slack|arattai|team/i,"Posted today’s site cash flow update to Er. Dhilip Kumar on Slack & Arattai.","Slack & Arattai sync"],
+      [/attendance|labor|advance/i,"Logged 8 masons & 4 helpers for Aanaiyur site. ₹1,500 labor advance recorded.","Site attendance ledger"],
+      [/tally|voucher|port 9000/i,"Tally Prime Payment voucher synced on Port 9000 and backed up to Dhanam Master Excel.","Tally XML Bridge"]
+    ],
+    steps:[
+      {f:"c",t:"Ponmeni site cement 4500 contractor paid"},
+      {f:"b",t:"Logged in Onsite Ledger & Tally Prime!\n• Site: Ponmeni\n• Item: Cement (₹4,500)\n• Payer: Contractor\nVoucher: TLY-PNM-104",n:["Tally Voucher + Ledger Updated","Created Payment voucher via Tally XML (Port 9000) and appended Ponmeni site row."],act:function(){addRow("Ponmeni","Cement","Contractor",4500)}},
+      {f:"c",t:"Owner paid 18000 steel Ram Nagar site"},
+      {f:"b",t:"Recorded! Owner payment of ₹18,000 for Steel at Ram Nagar site is saved.\nZoho Books & Master Excel synced.",n:["Owner vs Contractor Tracked","Tagged payer as Owner in onsiteOpsService and updated Zoho Books."],act:function(){addRow("Ram Nagar","Steel","Owner",18000)}},
+      {f:"c",t:"Send today's summary to Er. Dhilip"},
+      {f:"b",t:"Done. Sent today’s Ponmeni & Ram Nagar cash flow summary to Er. Dhilip on Arattai and Slack.",n:["Multi-Channel Dispatch","Triggered Arattai & Slack summary notification."]}
+    ]
+  },
+  meenakshi_traders:{
+    nm:"Sri Meenakshi Traders",
+    sub:"Edible Oils Wholesale · online",
+    av:"🛢️",
+    chips:["Gold Winner 5 box rate?","GST bill Lakshmi Store","Create Tally voucher"],
+    faq:[
+      [/gold winner|rate|price|box/i,"Gold Winner 1L Pouch Box (10 pcs) & 15L Tin are in stock today. Cash Bill or GST Bill?", "SMT price list"],
+      [/gst|lakshmi/i,"Matched registered buyer: லட்சுமி ஆயில் ஸ்டோர் (GST: 33AAACL5678G1Z2). Ready to generate GST Tax Invoice in Tally.","Customer memory"],
+      [/palm|fortune|idhayam/i,"Fortune Sunflower, Gemini, Idhayam Gingelly & Palm Oil tins are available for fast-lane pickup.","SMT catalog"]
+    ],
+    steps:[
+      {f:"c",t:"Hi, Kesavan Oil Store. 4 box Gold Winner 1L venum"},
+      {f:"b",t:"வணக்கம் கேசவன் ஆயில் ஸ்டோர் (பூக்கடை வீதி)! 🙏\n4 Box Gold Winner 1L Pouch ready.\nBilling mode: Cash Bill (your default). Confirm pannalama?",n:["Customer Memory Matched","Recognized Kesavan Oil Store (CUST-001) & default Cash billing."]},
+      {f:"c",t:"Confirm. Fast pickup token podunga"},
+      {f:"b",t:"Confirmed! ✅\n• Token: #SMT-208 (Fast-Lane Pickup)\n• Tally Sales Voucher pushed to Port 9000.\nCounter-la token kaaminga!",n:["Tally Sales Voucher Created","Generated Tally XML invoice and issued Fast-Lane Pickup Token #SMT-208."]}
+    ]
+  },
+  restaurant:{
+    nm:"Taj Hotel Madurai",
+    sub:"Seeraga Samba Biryani · online",
+    av:"🍗",
+    chips:["Chicken biryani irukka?","Fish biryani rate?","Confirm order"],
+    faq:[
+      [/chicken|biryani/i,"இருக்கு சார்! 🍗 நம்ம ஸ்பெஷல் சீரக சம்பா சிக்கன் பிரியாணி ₹190 (with Dalcha & Raitha). எத்தனை பார்சல் வேணும்?","Menu CSV"],
+      [/fish|vanjaram/i,"Yes! 🐟 Special Vanjaram Fish Biryani is ₹270. Shall I add it to your parcel cart?","Menu CSV"],
+      [/confirm|token|upi/i,"Order Confirmed! ✅\nDigital Token: #TAJ-412\nUPI ID: tajhotelmadurai@upi\nShow this token at the Express Parcel Counter!","bookRestaurantOrder"]
+    ],
+    steps:[
+      {f:"c",t:"Chicken biryani rendu parcel, Bread Halwa onnu"},
+      {f:"b",t:"சூப்பர்! 🍗 Cart updated:\n• 2x Seeraga Samba Chicken Biryani (₹380)\n• 1x Sweet Bread Halwa (₹70)\nTotal: ₹450. Confirm pannalama?",n:["Verified Cart Updated","Called updateRestaurantCart with exact prices from taj_hotel_menu.csv."]},
+      {f:"c",t:"Confirm, UPI payment"},
+      {f:"b",t:"Order Confirmed! 🎉\n• Token: #TAJ-412\n• Total: ₹450 via UPI (tajhotelmadurai@upi)\n• Pickup: Ready in 10 mins at Express Counter!",n:["Kitchen Display & Token Issued","Called bookRestaurantOrder, logged to kitchen_display.html & generated #TAJ-412."]}
+    ]
+  },
+  builder:{
+    nm:"Danam Holdings Builder",
+    sub:"Turnkey Construction · online",
+    av:"🏗️",
+    chips:["1500 sq.ft house cost?","Packages details?","Book site visit"],
+    faq:[
+      [/package|rate|sqft|sq\.ft/i,"Our Madurai Turnkey Packages:\n• Standard: ₹1,950/sq.ft\n• Premium (Popular): ₹2,350/sq.ft\n• Elite Royal Villa: ₹2,850/sq.ft","Builder Knowledge"],
+      [/visit|inspect|dhilip|book/i,"Free Site & Soil Inspection with Er. Dhilip Kumar scheduled! Share your plot area (e.g. Selvapuram, K.Pudur) & preferred day.","Site Visit Scheduler"],
+      [/1500|1200|2000|cost|estimate/i,"For 1,500 sq.ft:\n• Standard: ₹29.25 Lakhs\n• Premium: ₹35.25 Lakhs\nIncludes Civil, Tata Tiscon TMT, Flooring & Painting. Want a free site inspection?","BOQ Estimator"]
+    ],
+    steps:[
+      {f:"c",t:"Madurai Othakadai-la 1,800 sq.ft G+1 house katta evlo aagum?"},
+      {f:"b",t:"வணக்கம்! Danam Holdings-க்கு வரவேற்கிறோம் 🏗️\n1,800 sq.ft G+1 Turnkey Estimate:\n• Standard (₹1,950/sq.ft): ₹35.10 Lakhs\n• Premium (₹2,350/sq.ft): ₹42.30 Lakhs\nIncludes Fe550D TMT, GVT tiles & 3D Elevation.",n:["BOQ Cost Calculated","Calculated turnkey estimate from verified Danam Holdings rate card."]},
+      {f:"c",t:"Premium package OK. Saturday site visit book pannunga"},
+      {f:"b",t:"Booked! ✅\nEr. Dhilip Kumar will visit your Othakadai plot this Saturday at 10:30 AM for free soil & setback inspection.",n:["Calendar & CRM Logged","Saved lead in construction_enquiries.json & booked Google Calendar visit."]}
+    ]
+  },
+  plumber:{
+    nm:"Arasan Electrical & Plumbing",
+    sub:"Site Photo Vault · online",
+    av:"⚡",
+    chips:["Send roof pipe photo","Dispatch 2 plumbers","Check tea cash"],
+    faq:[
+      [/photo|roof|chasing|கார்டி/i,"Found 4 archived photos in Google Drive for Ponmeni Site (Roof Concrete Pipes & Wall Chasing). Sending them to your WhatsApp now!","Google Drive Vault"],
+      [/dispatch|labor|plumber|electrician/i,"Checked the 10-laborers roster: Assigned Muthu & Karthik (Plumbing) to tomorrow 8:30 AM at Selvapuram site.","Laborers Roster"],
+      [/tea|cash|expense/i,"Verified designated Tea Cash Holder for this site and logged ₹180 site tea expense.","Tea Cash Guard"]
+    ],
+    steps:[
+      {f:"c",t:"[Photo] Ponmeni 1st floor roof concrete electrical pipes"},
+      {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Arasan_Sites/Ponmeni/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in electrical_plumbing_photos.json."]},
+      {f:"c",t:"Nalaiku morning 2 electricians Aanaiyur site-ku anupunga"},
+      {f:"b",t:"Dispatched! ⚡\nAssigned 2 electricians from your 10-member roster to Aanaiyur site for tomorrow 8:30 AM.",n:["Labor Dispatch Updated","Matched available electricians in laborers_list.json and sent schedule."]}
+    ]
+  },
+  wholesale:{
+    nm:"Annamaliyar Oil Store",
+    sub:"Mattuthavani Shop 13 · online",
+    av:"📦",
+    chips:["Today's price list?","Stock enna irukku?","Owner: update price"],
+    faq:[
+      [/owner\s*:|update\s+price|admin/i,"Admin verified! Updated Gold Winner 1L Pouch rate in inventory and synced directly to your Google Sheet.","Google Sheet Sync"],
+      [/15\s*l|15\s*kg|tin/i,"Gold Winner Tins IN STOCK:\n• 15 Litre Commercial Tin: ₹2,180 (25 tins)\n• 15 Kg Bulk Tin: ₹2,420 (20 tins)\nMOQ: Strictly 1 Tin. Book for Mattuthavani pickup or lorry delivery?","Live Sheet Stock"],
+      [/price|rate|vilai|evlo|list|cost/i,"Gold Winner Wholesale Rates (MOQ 1 Box/Tin):\n• 1L Pouch (10/box): ₹1,420 (₹142/pc)\n• 500ml Pouch (10/box): ₹740 (₹74/pc)\n• 5L Can: ₹740/can | 15L Tin: ₹2,180\n• 15Kg Bulk Tin: ₹2,420\nWhich pack should I book?","Live Price List"],
+      [/stock|irukka|ierukku|available|enna/i,"Live Stock at Mattuthavani Shop 13:\n• 1L Pouch: 150 boxes\n• 500ml Pouch: 85 boxes\n• 5L Can: 30 cans | 15L Tin: 25 tins\n• 15Kg Tin: 20 tins\nTell me your quantity to book!","Live Sheet Stock"],
+      [/order|book|box|pouch/i,"Ready to book! Please share your Store Name, Madurai area (or Shop 13 Pickup), and number of boxes/tins.","bookWholesaleOrder"]
+    ],
+    steps:[
+      {f:"c",t:"Gold Winner 1L pouch 10 box stock irukka?"},
+      {f:"b",t:"இருக்கு சார்! 📦\nGold Winner Refined Sunflower Oil (1L Pouch, 10/box): 42 boxes in stock.\nMadurai delivery or Mattuthavani Shop 13 pickup?",n:["Live Inventory Checked","Read real-time stock from wholesaleInventoryService & Google Sheet."]},
+      {f:"c",t:"10 box book pannunga, Meenakshi Super Market, Anna Nagar"},
+      {f:"b",t:"Order Booked! ✅\n• Store: Meenakshi Super Market (Anna Nagar)\n• Item: 10 Boxes Gold Winner 1L Pouch\nLogged to Wholesale Orders Sheet for dispatch!",n:["bookWholesaleOrder Executed","Saved order to wholesale_orders.json & synced Google Sheet."]}
+    ]
+  }
+};
+
+var key="dhanam_internal",run=0,chat=document.getElementById("chat"),lg=document.getElementById("lg");
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function now(){return new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+function log(t,d){
+  var old=lg.querySelector(".new");if(old)old.className="";
+  var e=lg.querySelector(".empty");if(e)e.remove();
+  var li=document.createElement("li");li.className="new";
+  li.innerHTML="<b></b>";li.firstChild.textContent=t;
+  li.appendChild(document.createTextNode(d));
+  lg.appendChild(li);
+  while(lg.children.length>4)lg.firstChild.remove();
+}
+function resetLog(){lg.innerHTML='<li class="empty">Each reply will show the n8n / Gemini tool steps behind it.</li>'}
+function add(f,t){
+  var m=document.createElement("div");m.className="m "+f;
+  m.appendChild(document.createTextNode(t));
+  var tm=document.createElement("time");tm.textContent=now();m.appendChild(tm);
+  chat.appendChild(m);chat.scrollTop=chat.scrollHeight;
+}
+async function botSay(t,n,id,act){
+  var tp=document.createElement("div");tp.className="typing";tp.innerHTML="<i></i><i></i><i></i>";
+  chat.appendChild(tp);chat.scrollTop=chat.scrollHeight;
+  await sleep(950);
+  if(id!==run){tp.remove();return false}
+  tp.remove();add("b",t);
+  if(act)act();
+  if(n)log(n[0],n[1]);
+  return true;
+}
+function start(){
+  chat.innerHTML='<div class="day">Today</div>';
+  resetLog();
+  sh.length=2;drawSheet();
+  document.getElementById("sheet").style.display=key==="dhanam_internal"?"":"none";
+  document.getElementById("in").placeholder=key==="dhanam_internal"?"Try: Paid 2500 sand Ponmeni":"Type in Tamil / English...";
+}
+async function play(){
+  var id=++run,d=D[key];start();
+  document.getElementById("nm").textContent=d.nm;
+  document.getElementById("sub").textContent=d.sub;
+  document.getElementById("av").textContent=d.av;
+  var c=document.getElementById("chips");c.innerHTML="";
+  d.chips.forEach(function(x){
+    var b=document.createElement("button");b.className="chip";b.type="button";b.textContent=x;
+    b.onclick=function(){ask(x)};c.appendChild(b);
+  });
+  for(var i=0;i<d.steps.length;i++){
+    var s=d.steps[i];if(id!==run)return;
+    if(s.f==="b"){if(!await botSay(s.t,s.n,id,s.act))return}
+    else{await sleep(650);if(id!==run)return;add("c",s.t)}
+    await sleep(420);
+  }
+}
+async function ask(q){
+  q=q.trim();if(!q)return;var id=++run,d=D[key];
+  add("c",q);
+  var ex=key==="dhanam_internal"&&/paid|spent|cement|steel|sand|labor|brick|paint|site/i.test(q)&&q.match(/(\d+(?:\.\d+)?)/);
+  if(ex){
+    var amt=parseFloat(ex[1]);
+    var site=/aanaiyur/i.test(q)?"Aanaiyur":/ram nagar/i.test(q)?"Ram Nagar":/selvapuram/i.test(q)?"Selvapuram":"Ponmeni";
+    var payer=/owner/i.test(q)?"Owner":/self/i.test(q)?"Self":"Contractor";
+    var item=q.replace(/\b(paid|spent|for|site|owner|contractor|self|ponmeni|aanaiyur|ram nagar|selvapuram)\b|\₹|rs\.?|\d+(\.\d+)?/gi," ").replace(/\s+/g," ").trim()||"Site Material";
+    item=item.charAt(0).toUpperCase()+item.slice(1);
+    await botSay("Logged in Tally & Onsite Ledger!\n• Site: "+site+"\n• Item: "+item+" ("+fmtINR(amt)+")\n• Payer: "+payer+"\nNew total: "+fmtINR(total()+amt),["Tally + Sheet Synced","Appended “"+item+"” at "+site+" and created Tally voucher."],id,function(){addRow(site,item,payer,amt)});
+    return;
+  }
+  if(key==="dhanam_internal"&&/total|so far|summary/i.test(q)){
+    await botSay("Total logged across "+sh.length+" site entries so far: "+fmtINR(total())+".",["Ledger Total Read","Summed Amount column across Ponmeni, Aanaiyur & Ram Nagar."],id);
+    return;
+  }
+  var hit=null;d.faq.forEach(function(x){if(!hit&&x[0].test(q))hit=x});
+  if(hit)await botSay(hit[1],["Executed "+hit[2],"Processed via "+d.nm+" persona & verified data."],id);
+  else await botSay("Good question! I’m alerting the owner / team member with your full WhatsApp chat context right now.",["Handed to Owner / Team","Flagged the chat and sent an alert with full conversation history."],id);
+}
+document.querySelectorAll(".tab").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-pressed","false")});
+    b.setAttribute("aria-pressed","true");key=b.dataset.k;
+    var ab=document.getElementById("activate-btn");
+    if(ab)ab.textContent="Activate “"+D[key].nm+"” on Live Bot";
+    play();
+  };
+});
+document.getElementById("rp").onclick=play;
+var sh=[{s:"Aanaiyur",i:"M-Sand Load",p:"Owner",a:6800},{s:"Ponmeni",i:"Tea & Snacks",p:"Self",a:240}];
+function total(){return sh.reduce(function(s,r){return s+r.a},0)}
+function drawSheet(hl){
+  var b=document.getElementById("sb");b.innerHTML="";
+  sh.forEach(function(r,k){
+    var tr=document.createElement("tr");if(hl&&k===sh.length-1)tr.className="new";
+    [r.s,r.i,r.p,fmtINR(r.a)].forEach(function(x,j){
+      var td=document.createElement("td");td.textContent=x;if(j===3)td.className="n";tr.appendChild(td);
+    });
+    b.appendChild(tr);
+  });
+  document.getElementById("st").textContent=fmtINR(total());
+}
+function addRow(s,i,p,a){
+  sh.push({s:s,i:i,p:p,a:a});drawSheet(true);
+  var w=document.querySelector(".sheetwrap");w.scrollTop=w.scrollHeight;
+}
+var AQ={
+  "Tally Prime (Port 9000)":["dhanam_internal","Create Tally voucher for Ponmeni"],
+  "Google Sheets":["wholesale","Gold Winner 15L Tin stock?"],
+  "Zoho Books":["dhanam_internal","Create Zoho invoice for Ponmeni"],
+  "Google Drive":["plumber","Send roof pipe photo"],
+  "Google Calendar":["builder","Book site visit Saturday"],
+  "UPI & Tokens":["restaurant","Confirm order"],
+  "n8n Workflows":["meenakshi_traders","GST bill Lakshmi Store"],
+  "Slack & Arattai":["dhanam_internal","Send update to Er. Dhilip on Slack"]
+};
+document.querySelectorAll(".app").forEach(function(a){
+  var cfg=AQ[a.textContent];if(!cfg)return;
+  a.setAttribute("role","button");a.tabIndex=0;a.title="Tap to try: "+cfg[1];
+  function go(){
+    var t=document.querySelector('.tab[data-k="'+cfg[0]+'"]');
+    if(key!==cfg[0]&&t)t.click();
+    document.querySelector(".phone").scrollIntoView({behavior:"smooth",block:"center"});
+    setTimeout(function(){ask(cfg[1])},450);
+  }
+  a.onclick=go;
+  a.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};
+});
+document.getElementById("f").onsubmit=function(e){
+  e.preventDefault();var i=document.getElementById("in");var v=i.value;i.value="";ask(v);
+};
+
+var API_BASE="https://whatsapp-assistant-iqpi.onrender.com";
+async function checkQR(){
+  var dot=document.getElementById("qr-dot"),st=document.getElementById("qr-status"),fr=document.getElementById("qr-frame"),im=document.getElementById("qr-img"),ph=document.getElementById("qr-placeholder");
+  try{
+    var r=await fetch(API_BASE+"/api/qr-data");
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    var d=await r.json();
+    if(d.ready){
+      dot.className="qr-dot ok";st.textContent="WhatsApp Online (+91 93615 99097)";
+      fr.style.display="none";ph.style.display="block";ph.textContent="✅ WhatsApp is connected and ready! Use the button on the left to switch the active agent.";
+    }else{
+      dot.className="qr-dot";st.textContent="WhatsApp Needs QR Scan";
+      if(d.qrDataUrl){
+        im.src=d.qrDataUrl;fr.style.display="inline-block";ph.style.display="none";
+      }else{
+        fr.style.display="none";ph.style.display="block";ph.textContent="Waiting for fresh QR code from Render... (Click Reset Session if it takes a moment)";
+      }
+    }
+  }catch(e){
+    dot.className="qr-dot err";st.textContent="Render Server Sleeping / Offline";
+    fr.style.display="none";ph.style.display="block";ph.textContent="Could not reach Render backend ("+API_BASE+"). It may be waking up — retrying automatically.";
+  }
+}
+document.getElementById("reset-qr-btn").onclick=async function(){
+  var msg=document.getElementById("qr-msg");
+  msg.textContent="Requesting fresh QR session from Render...";
+  try{await fetch(API_BASE+"/api/restart",{method:"POST"});}catch(e){}
+  setTimeout(function(){checkQR();msg.textContent="QR refresh requested. Scan with WhatsApp → Linked Devices.";},2000);
+};
+document.getElementById("activate-btn").onclick=async function(){
+  var msg=document.getElementById("qr-msg");
+  msg.textContent="Switching live WhatsApp bot to "+D[key].nm+"...";
+  try{
+    var r=await fetch(API_BASE+"/api/persona",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:key,updatedBy:"WhatsApp Agents Showcase"})});
+    var d=await r.json();
+    msg.textContent=d.success?"✅ Live WhatsApp bot is now running: "+D[key].nm:"⚠️ "+(d.error||"Switch failed");
+  }catch(e){
+    msg.textContent="❌ Could not reach Render backend.";
+  }
+};
+checkQR();
+setInterval(checkQR,6000);
+play();
+</script>
+</body>
+</html>
