@@ -106,18 +106,18 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
     </div>
 
     <div class="tabs" role="group" aria-label="Choose a WhatsApp AI agent">
-      <button class="tab" data-k="dhanam_internal" aria-pressed="true">Dhanam Ops &amp; Tally</button>
-      <button class="tab" data-k="meenakshi_traders" aria-pressed="false">SMT Edible Oils</button>
-      <button class="tab" data-k="restaurant" aria-pressed="false">Taj Hotel Biryani</button>
-      <button class="tab" data-k="builder" aria-pressed="false">Danam Builder AI</button>
-      <button class="tab" data-k="plumber" aria-pressed="false">Arasan MEP Site</button>
-      <button class="tab" data-k="wholesale" aria-pressed="false">Annamaliyar Oil</button>
+      <button class="tab" data-k="dhanam_internal" aria-pressed="true">ABC Ops &amp; Tally</button>
+      <button class="tab" data-k="meenakshi_traders" aria-pressed="false">Metro Edible Oils</button>
+      <button class="tab" data-k="restaurant" aria-pressed="false">Royal Spice Biryani</button>
+      <button class="tab" data-k="builder" aria-pressed="false">ABC Builders AI</button>
+      <button class="tab" data-k="plumber" aria-pressed="false">Apex MEP Site</button>
+      <button class="tab" data-k="wholesale" aria-pressed="false">Star Wholesale Oil</button>
     </div>
 
     <div class="phone">
       <div class="bar">
-        <div class="av" id="av">D</div>
-        <div><span id="nm">Dhanam Holdings Ops</span><small id="sub">Business assistant · online</small></div>
+        <div class="av" id="av">A</div>
+        <div><span id="nm">ABC Construction Ops</span><small id="sub">Business assistant · online</small></div>
         <button class="btn" id="rp">Replay</button>
       </div>
       <div class="chat" id="chat" aria-live="polite"></div>
@@ -149,10 +149,10 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
     <div class="qr-card">
       <div>
         <div class="qr-badge"><span class="qr-dot" id="qr-dot"></span><span id="qr-status">Checking Render server...</span></div>
-        <h3 style="font-size:22px;margin-bottom:8px">Link WhatsApp (+91 93615 99097)</h3>
+        <h3 style="font-size:22px;margin-bottom:8px">Link Your WhatsApp Demo</h3>
         <p class="lead" style="margin:0">Open <b>WhatsApp → Settings → Linked Devices → Link a Device</b> on your phone and scan the QR code. Once linked, switch the live bot to whichever agent tab you picked above.</p>
         <div class="qr-actions">
-          <button class="btn" type="button" id="activate-btn">Activate “Dhanam Ops &amp; Tally” on Live Bot</button>
+          <button class="btn" type="button" id="activate-btn">Activate “ABC Construction Ops” on Live Bot</button>
           <button class="btn-sec" type="button" id="reset-qr-btn">Reset Session &amp; Fresh QR</button>
         </div>
         <div class="qr-msg" id="qr-msg"></div>
@@ -195,8 +195,7 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
   <section>
     <h2>Built for real Tamil Nadu &amp; Indian businesses</h2>
     <div class="feats">
-      <div class="feat"><h3>Understands Tamil, Tanglish &amp; English</h3><p>Customers can type “Chicken biryani rendu parcel” or “Ponmeni site 2500 cement” — zero friction.</p></li>
-      </div>
+      <div class="feat"><h3>Understands Tamil, Tanglish &amp; English</h3><p>Customers can type “Chicken biryani rendu parcel” or “North Zone site 2500 cement” — zero friction.</p></div>
       <div class="feat"><h3>Zero-hallucination tool execution</h3><p>Prices, stock, and BOQ estimates come strictly from your live Sheets, Menu CSV, and Tally ledgers.</p></div>
       <div class="feat"><h3>Owner controls &amp; team handoff</h3><p>Admins can update prices or switch modes via WhatsApp, while tricky queries alert your team.</p></div>
     </div>
@@ -204,8 +203,8 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
 
   <section class="cta" id="try">
     <h2>Test these agents live on WhatsApp</h2>
-    <p>Message our live demo number to try switching between Dhanam Ops, SMT, Taj Biryani, Danam Builder, Arasan MEP, or Annamaliyar Oil Store.</p>
-    <a class="btn" id="wa" href="https://wa.me/919361599097" target="_blank" rel="noopener">Message on WhatsApp (+91 93615 99097)</a>
+    <p>Message our live demo bot to try switching between ABC Ops, Metro Oils, Royal Spice Biryani, ABC Builders, Apex MEP, or Star Wholesale Oils.</p>
+    <a class="btn" id="wa" href="https://wa.me/919361599097" target="_blank" rel="noopener">Message Demo Bot on WhatsApp</a>
   </section>
 </div>
 
@@ -222,110 +221,110 @@ function fmtINR(n){return "₹"+Number(n).toLocaleString("en-IN")}
 
 var D={
   dhanam_internal:{
-    nm:"Dhanam Holdings Ops",
+    nm:"ABC Construction Ops",
     sub:"Tally & Site Accounts · online",
     av:"🏗️",
-    chips:["Paid 2500 cement Ponmeni","Show site total","Create Zoho invoice"],
+    chips:["Paid 2500 cement North Zone","Show site total","Create Zoho invoice"],
     faq:[
-      [/zoho|invoice|bill/i,"Created invoice in Zoho Books for Ponmeni site and synced the party ledger.","Zoho Books CRUD"],
-      [/slack|arattai|team/i,"Posted today’s site cash flow update to Er. Dhilip Kumar on Slack & Arattai.","Slack & Arattai sync"],
-      [/attendance|labor|advance/i,"Logged 8 masons & 4 helpers for Aanaiyur site. ₹1,500 labor advance recorded.","Site attendance ledger"],
-      [/tally|voucher|port 9000/i,"Tally Prime Payment voucher synced on Port 9000 and backed up to Dhanam Master Excel.","Tally XML Bridge"]
+      [/zoho|invoice|bill/i,"Created invoice in Zoho Books for North Zone site and synced the party ledger.","Zoho Books CRUD"],
+      [/slack|arattai|team/i,"Posted today’s site cash flow update to Er. Karthik on Slack & Arattai.","Slack & Arattai sync"],
+      [/attendance|labor|advance/i,"Logged 8 masons & 4 helpers for East Phase site. ₹1,500 labor advance recorded.","Site attendance ledger"],
+      [/tally|voucher|port 9000/i,"Tally Prime Payment voucher synced on Port 9000 and backed up to ABC Master Excel.","Tally XML Bridge"]
     ],
     steps:[
-      {f:"c",t:"Ponmeni site cement 4500 contractor paid"},
-      {f:"b",t:"Logged in Onsite Ledger & Tally Prime!\n• Site: Ponmeni\n• Item: Cement (₹4,500)\n• Payer: Contractor\nVoucher: TLY-PNM-104",n:["Tally Voucher + Ledger Updated","Created Payment voucher via Tally XML (Port 9000) and appended Ponmeni site row."],act:function(){addRow("Ponmeni","Cement","Contractor",4500)}},
-      {f:"c",t:"Owner paid 18000 steel Ram Nagar site"},
-      {f:"b",t:"Recorded! Owner payment of ₹18,000 for Steel at Ram Nagar site is saved.\nZoho Books & Master Excel synced.",n:["Owner vs Contractor Tracked","Tagged payer as Owner in onsiteOpsService and updated Zoho Books."],act:function(){addRow("Ram Nagar","Steel","Owner",18000)}},
-      {f:"c",t:"Send today's summary to Er. Dhilip"},
-      {f:"b",t:"Done. Sent today’s Ponmeni & Ram Nagar cash flow summary to Er. Dhilip on Arattai and Slack.",n:["Multi-Channel Dispatch","Triggered Arattai & Slack summary notification."]}
+      {f:"c",t:"North Zone site cement 4500 contractor paid"},
+      {f:"b",t:"Logged in Onsite Ledger & Tally Prime!\n• Site: North Zone\n• Item: Cement (₹4,500)\n• Payer: Contractor\nVoucher: TLY-NZ-104",n:["Tally Voucher + Ledger Updated","Created Payment voucher via Tally XML (Port 9000) and appended North Zone site row."],act:function(){addRow("North Zone","Cement","Contractor",4500)}},
+      {f:"c",t:"Owner paid 18000 steel South Block site"},
+      {f:"b",t:"Recorded! Owner payment of ₹18,000 for Steel at South Block site is saved.\nZoho Books & Master Excel synced.",n:["Owner vs Contractor Tracked","Tagged payer as Owner in onsiteOpsService and updated Zoho Books."],act:function(){addRow("South Block","Steel","Owner",18000)}},
+      {f:"c",t:"Send today's summary to Er. Karthik"},
+      {f:"b",t:"Done. Sent today’s North Zone & South Block cash flow summary to Er. Karthik on Arattai and Slack.",n:["Multi-Channel Dispatch","Triggered Arattai & Slack summary notification."]}
     ]
   },
   meenakshi_traders:{
-    nm:"Sri Meenakshi Traders",
+    nm:"Metro Edible Oils",
     sub:"Edible Oils Wholesale · online",
     av:"🛢️",
-    chips:["Gold Winner 5 box rate?","GST bill Lakshmi Store","Create Tally voucher"],
+    chips:["Sunflower Oil 5 box rate?","GST bill Anand Trading","Create Tally voucher"],
     faq:[
-      [/gold winner|rate|price|box/i,"Gold Winner 1L Pouch Box (10 pcs) & 15L Tin are in stock today. Cash Bill or GST Bill?", "SMT price list"],
-      [/gst|lakshmi/i,"Matched registered buyer: லட்சுமி ஆயில் ஸ்டோர் (GST: 33AAACL5678G1Z2). Ready to generate GST Tax Invoice in Tally.","Customer memory"],
-      [/palm|fortune|idhayam/i,"Fortune Sunflower, Gemini, Idhayam Gingelly & Palm Oil tins are available for fast-lane pickup.","SMT catalog"]
+      [/sunflower|rate|price|box/i,"Refined Sunflower Oil 1L Pouch Box (10 pcs) & 15L Tin are in stock today. Cash Bill or GST Bill?","Metro price list"],
+      [/gst|anand/i,"Matched registered buyer: Anand Trading Co. (GST: 33AAAXX0000A1Z5). Ready to generate GST Tax Invoice in Tally.","Customer memory"],
+      [/palm|gingelly|oil/i,"Sunflower, Gingelly & Palm Oil tins are available for fast-lane pickup.","Metro catalog"]
     ],
     steps:[
-      {f:"c",t:"Hi, Kesavan Oil Store. 4 box Gold Winner 1L venum"},
-      {f:"b",t:"வணக்கம் கேசவன் ஆயில் ஸ்டோர் (பூக்கடை வீதி)! 🙏\n4 Box Gold Winner 1L Pouch ready.\nBilling mode: Cash Bill (your default). Confirm pannalama?",n:["Customer Memory Matched","Recognized Kesavan Oil Store (CUST-001) & default Cash billing."]},
+      {f:"c",t:"Hi, Sri Balaji Stores. 4 box Sunflower Oil 1L venum"},
+      {f:"b",t:"வணக்கம் Sri Balaji Stores (Market Road)! 🙏\n4 Box Sunflower Oil 1L Pouch ready.\nBilling mode: Cash Bill (your default). Confirm pannalama?",n:["Customer Memory Matched","Recognized Sri Balaji Stores (CUST-001) & default Cash billing."]},
       {f:"c",t:"Confirm. Fast pickup token podunga"},
-      {f:"b",t:"Confirmed! ✅\n• Token: #SMT-208 (Fast-Lane Pickup)\n• Tally Sales Voucher pushed to Port 9000.\nCounter-la token kaaminga!",n:["Tally Sales Voucher Created","Generated Tally XML invoice and issued Fast-Lane Pickup Token #SMT-208."]}
+      {f:"b",t:"Confirmed! ✅\n• Token: #MTR-208 (Fast-Lane Pickup)\n• Tally Sales Voucher pushed to Port 9000.\nCounter-la token kaaminga!",n:["Tally Sales Voucher Created","Generated Tally XML invoice and issued Fast-Lane Pickup Token #MTR-208."]}
     ]
   },
   restaurant:{
-    nm:"Taj Hotel Madurai",
+    nm:"Royal Spice Kitchen",
     sub:"Seeraga Samba Biryani · online",
     av:"🍗",
     chips:["Chicken biryani irukka?","Fish biryani rate?","Confirm order"],
     faq:[
       [/chicken|biryani/i,"இருக்கு சார்! 🍗 நம்ம ஸ்பெஷல் சீரக சம்பா சிக்கன் பிரியாணி ₹190 (with Dalcha & Raitha). எத்தனை பார்சல் வேணும்?","Menu CSV"],
       [/fish|vanjaram/i,"Yes! 🐟 Special Vanjaram Fish Biryani is ₹270. Shall I add it to your parcel cart?","Menu CSV"],
-      [/confirm|token|upi/i,"Order Confirmed! ✅\nDigital Token: #TAJ-412\nUPI ID: tajhotelmadurai@upi\nShow this token at the Express Parcel Counter!","bookRestaurantOrder"]
+      [/confirm|token|upi/i,"Order Confirmed! ✅\nDigital Token: #RSK-412\nUPI ID: royalspice@upi\nShow this token at the Express Parcel Counter!","bookRestaurantOrder"]
     ],
     steps:[
       {f:"c",t:"Chicken biryani rendu parcel, Bread Halwa onnu"},
-      {f:"b",t:"சூப்பர்! 🍗 Cart updated:\n• 2x Seeraga Samba Chicken Biryani (₹380)\n• 1x Sweet Bread Halwa (₹70)\nTotal: ₹450. Confirm pannalama?",n:["Verified Cart Updated","Called updateRestaurantCart with exact prices from taj_hotel_menu.csv."]},
+      {f:"b",t:"சூப்பர்! 🍗 Cart updated:\n• 2x Seeraga Samba Chicken Biryani (₹380)\n• 1x Sweet Bread Halwa (₹70)\nTotal: ₹450. Confirm pannalama?",n:["Verified Cart Updated","Called updateRestaurantCart with exact prices from menu CSV."]},
       {f:"c",t:"Confirm, UPI payment"},
-      {f:"b",t:"Order Confirmed! 🎉\n• Token: #TAJ-412\n• Total: ₹450 via UPI (tajhotelmadurai@upi)\n• Pickup: Ready in 10 mins at Express Counter!",n:["Kitchen Display & Token Issued","Called bookRestaurantOrder, logged to kitchen_display.html & generated #TAJ-412."]}
+      {f:"b",t:"Order Confirmed! 🎉\n• Token: #RSK-412\n• Total: ₹450 via UPI (royalspice@upi)\n• Pickup: Ready in 10 mins at Express Counter!",n:["Kitchen Display & Token Issued","Called bookRestaurantOrder, logged to kitchen display & generated #RSK-412."]}
     ]
   },
   builder:{
-    nm:"Danam Holdings Builder",
+    nm:"ABC Builders",
     sub:"Turnkey Construction · online",
     av:"🏗️",
     chips:["1500 sq.ft house cost?","Packages details?","Book site visit"],
     faq:[
-      [/package|rate|sqft|sq\.ft/i,"Our Madurai Turnkey Packages:\n• Standard: ₹1,950/sq.ft\n• Premium (Popular): ₹2,350/sq.ft\n• Elite Royal Villa: ₹2,850/sq.ft","Builder Knowledge"],
-      [/visit|inspect|dhilip|book/i,"Free Site & Soil Inspection with Er. Dhilip Kumar scheduled! Share your plot area (e.g. Selvapuram, K.Pudur) & preferred day.","Site Visit Scheduler"],
-      [/1500|1200|2000|cost|estimate/i,"For 1,500 sq.ft:\n• Standard: ₹29.25 Lakhs\n• Premium: ₹35.25 Lakhs\nIncludes Civil, Tata Tiscon TMT, Flooring & Painting. Want a free site inspection?","BOQ Estimator"]
+      [/package|rate|sqft|sq\.ft/i,"Our Turnkey Packages:\n• Standard: ₹1,950/sq.ft\n• Premium (Popular): ₹2,350/sq.ft\n• Elite Royal Villa: ₹2,850/sq.ft","Builder Knowledge"],
+      [/visit|inspect|karthik|book/i,"Free Site & Soil Inspection with Er. Karthik scheduled! Share your plot area (e.g. Green Park, Lake View) & preferred day.","Site Visit Scheduler"],
+      [/1500|1200|2000|cost|estimate/i,"For 1,500 sq.ft:\n• Standard: ₹29.25 Lakhs\n• Premium: ₹35.25 Lakhs\nIncludes Civil, Fe550D TMT, Flooring & Painting. Want a free site inspection?","BOQ Estimator"]
     ],
     steps:[
-      {f:"c",t:"Madurai Othakadai-la 1,800 sq.ft G+1 house katta evlo aagum?"},
-      {f:"b",t:"வணக்கம்! Danam Holdings-க்கு வரவேற்கிறோம் 🏗️\n1,800 sq.ft G+1 Turnkey Estimate:\n• Standard (₹1,950/sq.ft): ₹35.10 Lakhs\n• Premium (₹2,350/sq.ft): ₹42.30 Lakhs\nIncludes Fe550D TMT, GVT tiles & 3D Elevation.",n:["BOQ Cost Calculated","Calculated turnkey estimate from verified Danam Holdings rate card."]},
+      {f:"c",t:"Green Park layout-la 1,800 sq.ft G+1 house katta evlo aagum?"},
+      {f:"b",t:"வணக்கம்! ABC Builders-க்கு வரவேற்கிறோம் 🏗️\n1,800 sq.ft G+1 Turnkey Estimate:\n• Standard (₹1,950/sq.ft): ₹35.10 Lakhs\n• Premium (₹2,350/sq.ft): ₹42.30 Lakhs\nIncludes Fe550D TMT, GVT tiles & 3D Elevation.",n:["BOQ Cost Calculated","Calculated turnkey estimate from verified ABC Builders rate card."]},
       {f:"c",t:"Premium package OK. Saturday site visit book pannunga"},
-      {f:"b",t:"Booked! ✅\nEr. Dhilip Kumar will visit your Othakadai plot this Saturday at 10:30 AM for free soil & setback inspection.",n:["Calendar & CRM Logged","Saved lead in construction_enquiries.json & booked Google Calendar visit."]}
+      {f:"b",t:"Booked! ✅\nEr. Karthik will visit your Green Park plot this Saturday at 10:30 AM for free soil & setback inspection.",n:["Calendar & CRM Logged","Saved lead in enquiries CRM & booked Google Calendar visit."]}
     ]
   },
   plumber:{
-    nm:"Arasan Electrical & Plumbing",
+    nm:"Apex MEP & Plumbing",
     sub:"Site Photo Vault · online",
     av:"⚡",
     chips:["Send roof pipe photo","Dispatch 2 plumbers","Check tea cash"],
     faq:[
-      [/photo|roof|chasing|கார்டி/i,"Found 4 archived photos in Google Drive for Ponmeni Site (Roof Concrete Pipes & Wall Chasing). Sending them to your WhatsApp now!","Google Drive Vault"],
-      [/dispatch|labor|plumber|electrician/i,"Checked the 10-laborers roster: Assigned Muthu & Karthik (Plumbing) to tomorrow 8:30 AM at Selvapuram site.","Laborers Roster"],
+      [/photo|roof|chasing|கார்டி/i,"Found 4 archived photos in Google Drive for Site A (Roof Concrete Pipes & Wall Chasing). Sending them to your WhatsApp now!","Google Drive Vault"],
+      [/dispatch|labor|plumber|electrician/i,"Checked the 10-laborers roster: Assigned 2 Plumbers (Team A) to tomorrow 8:30 AM at Lake View site.","Laborers Roster"],
       [/tea|cash|expense/i,"Verified designated Tea Cash Holder for this site and logged ₹180 site tea expense.","Tea Cash Guard"]
     ],
     steps:[
-      {f:"c",t:"[Photo] Ponmeni 1st floor roof concrete electrical pipes"},
-      {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Arasan_Sites/Ponmeni/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in electrical_plumbing_photos.json."]},
-      {f:"c",t:"Nalaiku morning 2 electricians Aanaiyur site-ku anupunga"},
-      {f:"b",t:"Dispatched! ⚡\nAssigned 2 electricians from your 10-member roster to Aanaiyur site for tomorrow 8:30 AM.",n:["Labor Dispatch Updated","Matched available electricians in laborers_list.json and sent schedule."]}
+      {f:"c",t:"[Photo] Site A 1st floor roof concrete electrical pipes"},
+      {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Apex_Sites/Site_A/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in photo vault."]},
+      {f:"c",t:"Nalaiku morning 2 electricians Site B-ku anupunga"},
+      {f:"b",t:"Dispatched! ⚡\nAssigned 2 electricians from your 10-member roster to Site B for tomorrow 8:30 AM.",n:["Labor Dispatch Updated","Matched available electricians in roster and sent schedule."]}
     ]
   },
   wholesale:{
-    nm:"Annamaliyar Oil Store",
-    sub:"Mattuthavani Shop 13 · online",
+    nm:"Star Wholesale Oils",
+    sub:"Central Market Hub · online",
     av:"📦",
     chips:["Today's price list?","Stock enna irukku?","Owner: update price"],
     faq:[
-      [/owner\s*:|update\s+price|admin/i,"Admin verified! Updated Gold Winner 1L Pouch rate in inventory and synced directly to your Google Sheet.","Google Sheet Sync"],
-      [/15\s*l|15\s*kg|tin/i,"Gold Winner Tins IN STOCK:\n• 15 Litre Commercial Tin: ₹2,180 (25 tins)\n• 15 Kg Bulk Tin: ₹2,420 (20 tins)\nMOQ: Strictly 1 Tin. Book for Mattuthavani pickup or lorry delivery?","Live Sheet Stock"],
-      [/price|rate|vilai|evlo|list|cost/i,"Gold Winner Wholesale Rates (MOQ 1 Box/Tin):\n• 1L Pouch (10/box): ₹1,420 (₹142/pc)\n• 500ml Pouch (10/box): ₹740 (₹74/pc)\n• 5L Can: ₹740/can | 15L Tin: ₹2,180\n• 15Kg Bulk Tin: ₹2,420\nWhich pack should I book?","Live Price List"],
-      [/stock|irukka|ierukku|available|enna/i,"Live Stock at Mattuthavani Shop 13:\n• 1L Pouch: 150 boxes\n• 500ml Pouch: 85 boxes\n• 5L Can: 30 cans | 15L Tin: 25 tins\n• 15Kg Tin: 20 tins\nTell me your quantity to book!","Live Sheet Stock"],
-      [/order|book|box|pouch/i,"Ready to book! Please share your Store Name, Madurai area (or Shop 13 Pickup), and number of boxes/tins.","bookWholesaleOrder"]
+      [/owner\s*:|update\s+price|admin/i,"Admin verified! Updated Sunflower Oil 1L Pouch rate in inventory and synced directly to your Google Sheet.","Google Sheet Sync"],
+      [/15\s*l|15\s*kg|tin/i,"Sunflower Oil Tins IN STOCK:\n• 15 Litre Commercial Tin: ₹2,180 (25 tins)\n• 15 Kg Bulk Tin: ₹2,420 (20 tins)\nMOQ: Strictly 1 Tin. Book for Hub pickup or lorry delivery?","Live Sheet Stock"],
+      [/price|rate|vilai|evlo|list|cost/i,"Wholesale Oil Rates (MOQ 1 Box/Tin):\n• 1L Pouch (10/box): ₹1,420 (₹142/pc)\n• 500ml Pouch (10/box): ₹740 (₹74/pc)\n• 5L Can: ₹740/can | 15L Tin: ₹2,180\n• 15Kg Bulk Tin: ₹2,420\nWhich pack should I book?","Live Price List"],
+      [/stock|irukka|ierukku|available|enna/i,"Live Stock at Central Market Hub:\n• 1L Pouch: 150 boxes\n• 500ml Pouch: 85 boxes\n• 5L Can: 30 cans | 15L Tin: 25 tins\n• 15Kg Tin: 20 tins\nTell me your quantity to book!","Live Sheet Stock"],
+      [/order|book|box|pouch/i,"Ready to book! Please share your Store Name, City area (or Hub Pickup), and number of boxes/tins.","bookWholesaleOrder"]
     ],
     steps:[
-      {f:"c",t:"Gold Winner 1L pouch 10 box stock irukka?"},
-      {f:"b",t:"இருக்கு சார்! 📦\nGold Winner Refined Sunflower Oil (1L Pouch, 10/box): 42 boxes in stock.\nMadurai delivery or Mattuthavani Shop 13 pickup?",n:["Live Inventory Checked","Read real-time stock from wholesaleInventoryService & Google Sheet."]},
-      {f:"c",t:"10 box book pannunga, Meenakshi Super Market, Anna Nagar"},
-      {f:"b",t:"Order Booked! ✅\n• Store: Meenakshi Super Market (Anna Nagar)\n• Item: 10 Boxes Gold Winner 1L Pouch\nLogged to Wholesale Orders Sheet for dispatch!",n:["bookWholesaleOrder Executed","Saved order to wholesale_orders.json & synced Google Sheet."]}
+      {f:"c",t:"Sunflower Oil 1L pouch 10 box stock irukka?"},
+      {f:"b",t:"இருக்கு சார்! 📦\nRefined Sunflower Oil (1L Pouch, 10/box): 42 boxes in stock.\nLocal delivery or Central Market Hub pickup?",n:["Live Inventory Checked","Read real-time stock from wholesale inventory & Google Sheet."]},
+      {f:"c",t:"10 box book pannunga, City Super Market, Park Road"},
+      {f:"b",t:"Order Booked! ✅\n• Store: City Super Market (Park Road)\n• Item: 10 Boxes Sunflower Oil 1L Pouch\nLogged to Wholesale Orders Sheet for dispatch!",n:["bookWholesaleOrder Executed","Saved order & synced Google Sheet."]}
     ]
   }
 };
@@ -364,7 +363,7 @@ function start(){
   resetLog();
   sh.length=2;drawSheet();
   document.getElementById("sheet").style.display=key==="dhanam_internal"?"":"none";
-  document.getElementById("in").placeholder=key==="dhanam_internal"?"Try: Paid 2500 sand Ponmeni":"Type in Tamil / English...";
+  document.getElementById("in").placeholder=key==="dhanam_internal"?"Try: Paid 2500 sand North Zone":"Type in Tamil / English...";
 }
 async function play(){
   var id=++run,d=D[key];start();
@@ -389,15 +388,15 @@ async function ask(q){
   var ex=key==="dhanam_internal"&&/paid|spent|cement|steel|sand|labor|brick|paint|site/i.test(q)&&q.match(/(\d+(?:\.\d+)?)/);
   if(ex){
     var amt=parseFloat(ex[1]);
-    var site=/aanaiyur/i.test(q)?"Aanaiyur":/ram nagar/i.test(q)?"Ram Nagar":/selvapuram/i.test(q)?"Selvapuram":"Ponmeni";
+    var site=/east phase/i.test(q)?"East Phase":/south block/i.test(q)?"South Block":/green park/i.test(q)?"Green Park":"North Zone";
     var payer=/owner/i.test(q)?"Owner":/self/i.test(q)?"Self":"Contractor";
-    var item=q.replace(/\b(paid|spent|for|site|owner|contractor|self|ponmeni|aanaiyur|ram nagar|selvapuram)\b|\₹|rs\.?|\d+(\.\d+)?/gi," ").replace(/\s+/g," ").trim()||"Site Material";
+    var item=q.replace(/\b(paid|spent|for|site|owner|contractor|self|north zone|east phase|south block|green park)\b|\₹|rs\.?|\d+(\.\d+)?/gi," ").replace(/\s+/g," ").trim()||"Site Material";
     item=item.charAt(0).toUpperCase()+item.slice(1);
     await botSay("Logged in Tally & Onsite Ledger!\n• Site: "+site+"\n• Item: "+item+" ("+fmtINR(amt)+")\n• Payer: "+payer+"\nNew total: "+fmtINR(total()+amt),["Tally + Sheet Synced","Appended “"+item+"” at "+site+" and created Tally voucher."],id,function(){addRow(site,item,payer,amt)});
     return;
   }
   if(key==="dhanam_internal"&&/total|so far|summary/i.test(q)){
-    await botSay("Total logged across "+sh.length+" site entries so far: "+fmtINR(total())+".",["Ledger Total Read","Summed Amount column across Ponmeni, Aanaiyur & Ram Nagar."],id);
+    await botSay("Total logged across "+sh.length+" site entries so far: "+fmtINR(total())+".",["Ledger Total Read","Summed Amount column across North Zone, East Phase & South Block."],id);
     return;
   }
   var hit=null;d.faq.forEach(function(x){if(!hit&&x[0].test(q))hit=x});
@@ -414,7 +413,7 @@ document.querySelectorAll(".tab").forEach(function(b){
   };
 });
 document.getElementById("rp").onclick=play;
-var sh=[{s:"Aanaiyur",i:"M-Sand Load",p:"Owner",a:6800},{s:"Ponmeni",i:"Tea & Snacks",p:"Self",a:240}];
+var sh=[{s:"East Phase",i:"M-Sand Load",p:"Owner",a:6800},{s:"North Zone",i:"Tea & Snacks",p:"Self",a:240}];
 function total(){return sh.reduce(function(s,r){return s+r.a},0)}
 function drawSheet(hl){
   var b=document.getElementById("sb");b.innerHTML="";
@@ -432,14 +431,14 @@ function addRow(s,i,p,a){
   var w=document.querySelector(".sheetwrap");w.scrollTop=w.scrollHeight;
 }
 var AQ={
-  "Tally Prime (Port 9000)":["dhanam_internal","Create Tally voucher for Ponmeni"],
-  "Google Sheets":["wholesale","Gold Winner 15L Tin stock?"],
-  "Zoho Books":["dhanam_internal","Create Zoho invoice for Ponmeni"],
+  "Tally Prime (Port 9000)":["dhanam_internal","Create Tally voucher for North Zone"],
+  "Google Sheets":["wholesale","Sunflower Oil 15L Tin stock?"],
+  "Zoho Books":["dhanam_internal","Create Zoho invoice for North Zone"],
   "Google Drive":["plumber","Send roof pipe photo"],
   "Google Calendar":["builder","Book site visit Saturday"],
   "UPI & Tokens":["restaurant","Confirm order"],
-  "n8n Workflows":["meenakshi_traders","GST bill Lakshmi Store"],
-  "Slack & Arattai":["dhanam_internal","Send update to Er. Dhilip on Slack"]
+  "n8n Workflows":["meenakshi_traders","GST bill Anand Trading"],
+  "Slack & Arattai":["dhanam_internal","Send update to Er. Karthik on Slack"]
 };
 document.querySelectorAll(".app").forEach(function(a){
   var cfg=AQ[a.textContent];if(!cfg)return;
@@ -465,7 +464,7 @@ async function checkQR(){
     if(!r.ok)throw new Error("HTTP "+r.status);
     var d=await r.json();
     if(d.ready){
-      dot.className="qr-dot ok";st.textContent="WhatsApp Online (+91 93615 99097)";
+      dot.className="qr-dot ok";st.textContent="WhatsApp Online (Demo Connected)";
       fr.style.display="none";ph.style.display="block";ph.textContent="✅ WhatsApp is connected and ready! Use the button on the left to switch the active agent.";
     }else{
       dot.className="qr-dot";st.textContent="WhatsApp Needs QR Scan";
