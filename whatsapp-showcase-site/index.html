@@ -95,6 +95,15 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
 .btn-sec{font:500 14px 'DM Sans',sans-serif;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:40px}
 .btn-sec:hover{border-color:var(--acc)}
 .qr-msg{font-size:13.5px;color:var(--mute);margin-top:10px;min-height:20px}
+.tab-groups{grid-area:tabs;display:grid;gap:12px}
+.tab-group-label{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:6px}
+.modes{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:740px){.modes{grid-template-columns:1fr 1fr}}
+.mode-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.mode-pill{display:inline-block;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--acc);margin-bottom:10px}
+.mode-card h3{font-size:20px;margin-bottom:8px}
+.mode-card ul{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:14.5px}
+.mode-card li{margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -105,13 +114,23 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
       <p class="lead">Send a Tamil, Tanglish, or English message and your assistant updates Tally Prime, Google Sheets, Zoho Books, Google Drive, and customer orders automatically. Pick an agent below, then test it live.</p>
     </div>
 
-    <div class="tabs" role="group" aria-label="Choose a WhatsApp AI agent">
-      <button class="tab" data-k="dhanam_internal" aria-pressed="true">ABC Ops &amp; Tally</button>
-      <button class="tab" data-k="meenakshi_traders" aria-pressed="false">Metro Edible Oils</button>
-      <button class="tab" data-k="restaurant" aria-pressed="false">Royal Spice Biryani</button>
-      <button class="tab" data-k="builder" aria-pressed="false">ABC Builders AI</button>
-      <button class="tab" data-k="plumber" aria-pressed="false">Apex MEP Site</button>
-      <button class="tab" data-k="wholesale" aria-pressed="false">Star Wholesale Oil</button>
+    <div class="tab-groups" role="group" aria-label="Choose a WhatsApp AI agent">
+      <div>
+        <div class="tab-group-label">Internal Assistants (Owner, Engineers &amp; Team)</div>
+        <div class="tabs">
+          <button class="tab" data-k="dhanam_internal" aria-pressed="true">ABC Ops &amp; Tally</button>
+          <button class="tab" data-k="plumber" aria-pressed="false">Arasan Electrical &amp; Plumbing</button>
+        </div>
+      </div>
+      <div>
+        <div class="tab-group-label">External Assistants (Customers, B2B Buyers &amp; Leads)</div>
+        <div class="tabs">
+          <button class="tab" data-k="meenakshi_traders" aria-pressed="false">Metro Edible Oils</button>
+          <button class="tab" data-k="restaurant" aria-pressed="false">Royal Spice Biryani</button>
+          <button class="tab" data-k="builder" aria-pressed="false">ABC Builders AI</button>
+          <button class="tab" data-k="wholesale" aria-pressed="false">Star Wholesale Oil</button>
+        </div>
+      </div>
     </div>
 
     <div class="phone">
@@ -143,6 +162,33 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
       <ul id="lg" aria-live="polite"></ul>
     </div>
   </div>
+
+  <section id="behavior">
+    <h2>Internal vs External Assistant Behavior</h2>
+    <p class="lead" style="margin:0 0 18px">One WhatsApp AI engine — two distinct behaviors depending on whether your <b>internal team</b> or an <b>external customer</b> is messaging.</p>
+    <div class="modes">
+      <div class="mode-card">
+        <span class="mode-pill">Internal Assistant · Team &amp; Ops</span>
+        <h3>Built for Owners, Engineers &amp; Site Staff</h3>
+        <p class="lead" style="margin:0;font-size:14.5px">Replaces manual data entry, spreadsheets, and accounting follow-ups from the field.</p>
+        <ul>
+          <li><b>ABC Ops &amp; Tally:</b> Logs site expenses by voice/text, tracks Owner vs Contractor bills, and pushes Tally Prime &amp; Zoho Books vouchers.</li>
+          <li><b>Arasan Electrical &amp; Plumbing:</b> Archives roof concrete &amp; wall-chasing photos to Google Drive, dispatches 10-laborer teams, and guards tea cash.</li>
+          <li><b>Admin Controls:</b> Owner-only commands to update prices, sync Sheets, or switch active business modes right from WhatsApp.</li>
+        </ul>
+      </div>
+      <div class="mode-card">
+        <span class="mode-pill">External Assistant · Customers &amp; Leads</span>
+        <h3>Built for Buyers, Walk-ins &amp; Prospects</h3>
+        <p class="lead" style="margin:0;font-size:14.5px">Answers 24/7 in Tamil, Tanglish, or English with zero-hallucination pricing and instant booking.</p>
+        <ul>
+          <li><b>Metro Edible Oils &amp; Star Wholesale:</b> Recognizes repeat buyers, separates Cash vs GST billing, checks live Sheet stock, and books boxes/tins.</li>
+          <li><b>Royal Spice Biryani:</b> Builds verified carts from the live menu CSV, shares UPI details, and issues express pickup tokens.</li>
+          <li><b>ABC Builders AI:</b> Calculates turnkey BOQ estimates from rate cards and books Google Calendar site visits with smart human handoff.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <section id="connect">
     <h2>Connect &amp; Scan WhatsApp QR</h2>
@@ -203,7 +249,7 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
 
   <section class="cta" id="try">
     <h2>Test these agents live on WhatsApp</h2>
-    <p>Message our live demo bot to try switching between ABC Ops, Metro Oils, Royal Spice Biryani, ABC Builders, Apex MEP, or Star Wholesale Oils.</p>
+    <p>Message our live demo bot to try switching between ABC Ops, Arasan Electrical &amp; Plumbing, Metro Oils, Royal Spice Biryani, ABC Builders, or Star Wholesale Oils.</p>
     <a class="btn" id="wa" href="https://wa.me/919361599097" target="_blank" rel="noopener">Message Demo Bot on WhatsApp</a>
   </section>
 </div>
@@ -222,7 +268,7 @@ function fmtINR(n){return "₹"+Number(n).toLocaleString("en-IN")}
 var D={
   dhanam_internal:{
     nm:"ABC Construction Ops",
-    sub:"Tally & Site Accounts · online",
+    sub:"Internal Team Assistant · Tally & Site Ops",
     av:"🏗️",
     chips:["Paid 2500 cement North Zone","Show site total","Create Zoho invoice"],
     faq:[
@@ -242,7 +288,7 @@ var D={
   },
   meenakshi_traders:{
     nm:"Metro Edible Oils",
-    sub:"Edible Oils Wholesale · online",
+    sub:"External B2B Assistant · Wholesale & Tally",
     av:"🛢️",
     chips:["Sunflower Oil 5 box rate?","GST bill Anand Trading","Create Tally voucher"],
     faq:[
@@ -259,7 +305,7 @@ var D={
   },
   restaurant:{
     nm:"Royal Spice Kitchen",
-    sub:"Seeraga Samba Biryani · online",
+    sub:"External Customer Assistant · Biryani Orders",
     av:"🍗",
     chips:["Chicken biryani irukka?","Fish biryani rate?","Confirm order"],
     faq:[
@@ -276,7 +322,7 @@ var D={
   },
   builder:{
     nm:"ABC Builders",
-    sub:"Turnkey Construction · online",
+    sub:"External Lead Assistant · BOQ & Site Visits",
     av:"🏗️",
     chips:["1500 sq.ft house cost?","Packages details?","Book site visit"],
     faq:[
@@ -292,8 +338,8 @@ var D={
     ]
   },
   plumber:{
-    nm:"Apex MEP & Plumbing",
-    sub:"Site Photo Vault · online",
+    nm:"Arasan Electrical & Plumbing",
+    sub:"Internal Team Assistant · Site Photo Vault",
     av:"⚡",
     chips:["Send roof pipe photo","Dispatch 2 plumbers","Check tea cash"],
     faq:[
@@ -303,14 +349,14 @@ var D={
     ],
     steps:[
       {f:"c",t:"[Photo] Site A 1st floor roof concrete electrical pipes"},
-      {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Apex_Sites/Site_A/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in photo vault."]},
+      {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Arasan_Sites/Site_A/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in photo vault."]},
       {f:"c",t:"Nalaiku morning 2 electricians Site B-ku anupunga"},
       {f:"b",t:"Dispatched! ⚡\nAssigned 2 electricians from your 10-member roster to Site B for tomorrow 8:30 AM.",n:["Labor Dispatch Updated","Matched available electricians in roster and sent schedule."]}
     ]
   },
   wholesale:{
     nm:"Star Wholesale Oils",
-    sub:"Central Market Hub · online",
+    sub:"External B2B + Admin · Central Market Hub",
     av:"📦",
     chips:["Today's price list?","Stock enna irukku?","Owner: update price"],
     faq:[
