@@ -263,7 +263,7 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
       <span class="app">Google Calendar</span>
       <span class="app">UPI &amp; Tokens</span>
       <span class="app">n8n Workflows</span>
-      <span class="app">Slack &amp; Arattai</span>
+      <span class="app">Slack</span>
       <span class="app more">Gemini AI + Baileys / Meta API</span>
     </div>
   </section>
@@ -307,7 +307,7 @@ var B={
       chips:["Paid 2500 cement North Zone","Show site total","Create Zoho invoice"],
       faq:[
         [/zoho|invoice|bill/i,"Created invoice in Zoho Books for North Zone site and synced the party ledger.","Done by AI · Zoho Books CRUD"],
-        [/slack|arattai|team/i,"Posted today’s site cash flow update to Er. Karthik on Slack & Arattai.","Done by AI · Slack & Arattai"],
+        [/slack|team|email/i,"Posted today’s site cash flow update to Er. Karthik on Slack.","Done by AI · Slack"],
         [/attendance|labor|advance/i,"Logged 8 masons & 4 helpers for East Phase site. ₹1,500 labor advance recorded.","Done by AI · Site Attendance"],
         [/tally|voucher|port 9000/i,"Tally Prime Payment voucher synced on Port 9000 and backed up to ABC Master Excel.","Done by AI · Tally XML Bridge"]
       ],
@@ -317,7 +317,7 @@ var B={
         {f:"c",t:"Owner paid 18000 steel South Block site"},
         {f:"b",t:"Recorded! Owner payment of ₹18,000 for Steel at South Block site is saved.\nZoho Books & Master Excel synced.",n:["Done by AI · Owner vs Contractor","Tagged payer as Owner in onsiteOpsService and updated Zoho Books."],act:function(){addRow("South Block","Steel","Owner",18000)}},
         {f:"c",t:"Send today's summary to Er. Karthik"},
-        {f:"b",t:"Done. Sent today’s North Zone & South Block cash flow summary to Er. Karthik on Arattai and Slack.",n:["Done by AI · Multi-Channel Dispatch","Triggered Arattai & Slack summary notification."]}
+        {f:"b",t:"Done. Sent today’s North Zone & South Block cash flow summary to Er. Karthik on Slack.",n:["Done by AI · Slack Dispatch","Triggered Slack summary notification."]}
       ]
     },
     external:{
@@ -579,7 +579,7 @@ var AQ={
   "Google Calendar":["builders","external","Book site visit Saturday"],
   "UPI & Tokens":["restaurant","external","Confirm order"],
   "n8n Workflows":["oils","external","GST bill Anand Trading"],
-  "Slack & Arattai":["builders","internal","Send update to Er. Karthik on Slack"]
+  "Slack":["builders","internal","Send update to Er. Karthik on Slack"]
 };
 document.querySelectorAll(".app").forEach(function(a){
   var cfg=AQ[a.textContent];if(!cfg)return;
