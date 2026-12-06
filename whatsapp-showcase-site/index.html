@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>WhatsApp AI Assistants for Your Business — Internal &amp; External Showcase</title>
+<title>WhatsApp AI Assistants — Internal Operations &amp; External Customers (Done by AI)</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#E8F0EA;--ink:#12261F;--mute:#4A6358;--card:#FFFFFF;--line:#C9D8CE;--acc:#0F6B4F;--acc-ink:#FFFFFF;--out:#D3F0C2;--in:#FFFFFF;--chat:#EFE9DD;--hl:#F2C94C;--tick:#2F8FD0;
@@ -14,36 +14,32 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 'DM Sans',system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.08;margin:0}
-.wrap{max-width:1040px;margin:0 auto;padding:24px 18px 40px}
-.hero{display:grid;gap:18px;grid-template-areas:"intro" "tabs" "phone" "log"}
-@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr;column-gap:48px;row-gap:16px;grid-template-areas:"intro phone" "tabs phone" "log phone";grid-template-rows:auto auto 1fr}.phone{position:sticky;top:20px}}
-.intro{grid-area:intro}.tabs{grid-area:tabs}.phone{grid-area:phone}.log{grid-area:log}
-h1{font-size:clamp(32px,6vw,54px);font-weight:800;letter-spacing:-.02em}
-.lead{color:var(--mute);max-width:48ch;margin:14px 0 0}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 18px 40px}
+.hero-top{display:grid;gap:16px;margin-bottom:24px}
+h1{font-size:clamp(30px,5.5vw,52px);font-weight:800;letter-spacing:-.02em;max-width:22ch}
+.lead{color:var(--mute);max-width:60ch;margin:10px 0 0}
+.controls-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tab{font:500 14.5px 'DM Sans',sans-serif;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:9px 15px;border-radius:999px;cursor:pointer;min-height:42px;transition:background .15s,border-color .15s}
 .tab[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.tab:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,.mode-btn:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
-.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-.mode-btn{font:500 13px 'DM Sans',sans-serif;border:1px solid var(--line);background:var(--card);color:var(--mute);padding:7px 10px;border-radius:10px;cursor:pointer;text-align:center;transition:all .15s}
-.mode-btn[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.log h3{font-size:17px;margin-bottom:8px}
-.log ul{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);min-height:108px}
-.log li{padding:2px 0 8px 14px;color:var(--mute);font-size:14.5px;position:relative}
-.log li b{display:block;color:var(--ink);font-weight:500}
-.log li.new{border-left:3px solid var(--hl);margin-left:-3px}
-.log li.empty{font-style:italic}
-.phone{width:100%;max-width:380px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:30px;overflow:hidden;box-shadow:0 18px 50px rgba(10,40,28,.18)}
-.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--acc);color:var(--acc-ink)}
-.av{width:38px;height:38px;border-radius:50%;background:var(--acc-ink);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
-.bar span{font-weight:500;display:block;line-height:1.2}.bar small{display:block;opacity:.85;font-size:12px}
-.bar .btn{margin-left:auto;background:transparent;border:1.5px solid currentColor;color:inherit;padding:5px 12px;font-size:13px;min-height:32px}
-.chat{height:380px;overflow-y:auto;background:var(--chat);padding:12px;display:flex;flex-direction:column;gap:6px}
-.day{align-self:center;font-size:12px;color:var(--mute);background:var(--in);padding:2px 10px;border-radius:8px;margin-bottom:4px}
-.m{max-width:84%;padding:7px 11px 5px;border-radius:14px;font-size:14.5px;line-height:1.4;white-space:pre-line;animation:pop .18s ease-out}
+.tab:focus-visible,.btn:focus-visible,.btn-sec:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.dual-stage{display:grid;gap:24px;grid-template-columns:1fr;align-items:start}
+@media(min-width:860px){.dual-stage{grid-template-columns:1fr 1fr;gap:28px}}
+.side-col{display:flex;flex-direction:column;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 4px}
+.side-title{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:19px;font-weight:800}
+.ai-pill{font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--acc);white-space:nowrap}
+.phone{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 12px 32px rgba(10,40,28,.12)}
+.bar{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--acc);color:var(--acc-ink)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--acc-ink);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
+.bar span{font-weight:500;display:block;line-height:1.2;font-size:15px}.bar small{display:block;opacity:.85;font-size:11.5px}
+.bar .btn{margin-left:auto;background:transparent;border:1.5px solid currentColor;color:inherit;padding:4px 11px;font-size:12.5px;min-height:30px}
+.chat{height:330px;overflow-y:auto;background:var(--chat);padding:12px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;font-size:11.5px;color:var(--mute);background:var(--in);padding:2px 10px;border-radius:8px;margin-bottom:4px}
+.m{max-width:85%;padding:7px 11px 5px;border-radius:14px;font-size:14px;line-height:1.4;white-space:pre-line;animation:pop .18s ease-out}
 .m.c{align-self:flex-end;background:var(--out);border-bottom-right-radius:4px}
 .m.b{align-self:flex-start;background:var(--in);border-bottom-left-radius:4px}
-.m time{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:1px}
+.m time{display:block;text-align:right;font-size:10.5px;color:var(--mute);margin-top:2px}
 .m.c time:after{content:" ✓✓";color:var(--tick)}
 .typing{align-self:flex-start;background:var(--in);padding:10px 14px;border-radius:14px;display:flex;gap:4px}
 .typing i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:bl 1s infinite}
@@ -52,10 +48,28 @@ h1{font-size:clamp(32px,6vw,54px);font-weight:800;letter-spacing:-.02em}
 @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.m,.typing i{animation:none}html{scroll-behavior:auto}}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-top:1px solid var(--line);scrollbar-width:none}
-.chip{flex:none;font:400 13.5px 'DM Sans',sans-serif;background:transparent;color:var(--acc);border:1.5px solid var(--acc);border-radius:999px;padding:6px 12px;cursor:pointer}
-.send{display:flex;gap:8px;padding:8px 10px 12px}
-.send input{flex:1;min-width:0;font:400 15.5px 'DM Sans',sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 14px}
+.chip{flex:none;font:400 13px 'DM Sans',sans-serif;background:transparent;color:var(--acc);border:1.5px solid var(--acc);border-radius:999px;padding:5px 11px;cursor:pointer}
+.send{display:flex;gap:8px;padding:8px 10px 10px}
+.send input{flex:1;min-width:0;font:400 14.5px 'DM Sans',sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 13px}
 .btn{font:500 14px 'DM Sans',sans-serif;background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block;min-height:40px}
+.log-box{padding:4px 4px 0}
+.log-box h3{font-size:15.5px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.log-box ul{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);min-height:84px}
+.log-box li{padding:2px 0 8px 12px;color:var(--mute);font-size:13.5px;position:relative}
+.log-box li b{display:block;color:var(--ink);font-weight:500}
+.log-box li.new{border-left:3px solid var(--hl);margin-left:-3px}
+.log-box li.empty{font-style:italic}
+#sheet{margin-top:4px}
+#sheet h3{font-size:15.5px;margin-bottom:8px}
+.sheetwrap{max-height:185px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.sheet{width:100%;border-collapse:collapse;font-size:13px}
+.sheet th,.sheet td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--line)}
+.sheet th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:500}
+.sheet .n{text-align:right;white-space:nowrap}
+.sheet tfoot td{font-weight:500;border-bottom:0}
+.sheet tr.new td{animation:flash 2.2s ease-out forwards}
+@keyframes flash{from{background:var(--hl);color:#12261F}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.sheet tr.new td{animation:none;background:var(--hl);color:#12261F}}
 section{margin-top:56px}
 h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin-bottom:18px}
 ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:1fr}
@@ -70,16 +84,6 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
 .cta{background:var(--acc);color:var(--acc-ink);border-radius:22px;padding:30px 22px}
 .cta h2{margin-bottom:10px}.cta p{margin:0 0 18px;max-width:52ch;opacity:.92}
 .cta .btn{background:var(--acc-ink);color:var(--acc);font-size:16px;padding:12px 22px}
-#sheet{margin-bottom:20px}
-.sheetwrap{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.sheet{width:100%;border-collapse:collapse;font-size:13.5px}
-.sheet th,.sheet td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
-.sheet th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:500}
-.sheet .n{text-align:right;white-space:nowrap}
-.sheet tfoot td{font-weight:500;border-bottom:0}
-.sheet tr.new td{animation:flash 2.2s ease-out forwards}
-@keyframes flash{from{background:var(--hl);color:#12261F}to{background:transparent}}
-@media(prefers-reduced-motion:reduce){.sheet tr.new td{animation:none;background:var(--hl);color:#12261F}}
 .app:not(.more){cursor:pointer}.app:not(.more):hover{border-color:var(--acc)}.app:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
 .apps{display:flex;flex-wrap:wrap;gap:8px}
 .app{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500;font-size:15px}
@@ -109,40 +113,44 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
 </head>
 <body>
 <div class="wrap">
-  <div class="hero">
-    <div class="intro">
-      <h1>Run your business from WhatsApp. Internal ops &amp; external customers.</h1>
-      <p class="lead">Pick any business below, then toggle between <b>External (Customer)</b> and <b>Internal (Owner &amp; Team)</b> inside the phone to see how one WhatsApp AI engine handles both sides.</p>
+  <div class="hero-top">
+    <div>
+      <h1>Run your business from WhatsApp. Internal operations &amp; external customers — done by AI.</h1>
+      <p class="lead">Pick any business below to see <b>both sides live</b>: your <b>Internal Operations</b> team on the left and your <b>External Customers</b> on the right — every reply and action done by AI.</p>
     </div>
-
-    <div class="tabs" role="group" aria-label="Choose a business">
-      <button class="tab" data-b="builders" aria-pressed="true">ABC Builders</button>
-      <button class="tab" data-b="mep" aria-pressed="false">Arasan Electrical &amp; Plumbing</button>
-      <button class="tab" data-b="restaurant" aria-pressed="false">Royal Spice Kitchen</button>
-      <button class="tab" data-b="oils" aria-pressed="false">Metro Wholesale Oils</button>
-    </div>
-
-    <div class="phone">
-      <div class="bar">
-        <div class="av" id="av">🏗️</div>
-        <div><span id="nm">ABC Builders</span><small id="sub">Internal Team Assistant · online</small></div>
-        <button class="btn" id="rp">Replay</button>
+    <div class="controls-row">
+      <div class="tabs" role="group" aria-label="Choose a business">
+        <button class="tab" data-b="builders" aria-pressed="true">ABC Builders</button>
+        <button class="tab" data-b="mep" aria-pressed="false">Arasan Electrical &amp; Plumbing</button>
+        <button class="tab" data-b="restaurant" aria-pressed="false">Royal Spice Kitchen</button>
+        <button class="tab" data-b="oils" aria-pressed="false">Metro Wholesale Oils</button>
       </div>
-      <div class="mode-switch" role="group" aria-label="Switch Internal or External behavior">
-        <button class="mode-btn" data-m="internal" aria-pressed="true">🛠️ Internal (Team / Ops)</button>
-        <button class="mode-btn" data-m="external" aria-pressed="false">👤 External (Customer)</button>
-      </div>
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <div class="chips" id="chips"></div>
-      <form class="send" id="f">
-        <input id="in" type="text" placeholder="Type in Tamil / English..." aria-label="Type a message" autocomplete="off">
-        <button class="btn" type="submit">Send</button>
-      </form>
+      <button class="btn-sec" type="button" id="rp-both">↻ Replay Both</button>
     </div>
+  </div>
 
-    <div class="log">
+  <div class="dual-stage">
+    <!-- LEFT: INTERNAL OPERATIONS -->
+    <div class="side-col">
+      <div class="side-head">
+        <span class="side-title">🛠️ Internal Operations</span>
+        <span class="ai-pill">Done by AI · Owner &amp; Team</span>
+      </div>
+      <div class="phone">
+        <div class="bar">
+          <div class="av" id="av-int">🏗️</div>
+          <div><span id="nm-int">ABC Builders</span><small id="sub-int">Internal Operations · online</small></div>
+          <button class="btn" id="rp-int">Replay</button>
+        </div>
+        <div class="chat" id="chat-int" aria-live="polite"></div>
+        <div class="chips" id="chips-int"></div>
+        <form class="send" id="f-int">
+          <input id="in-int" type="text" placeholder="Type internal command..." aria-label="Type internal command" autocomplete="off">
+          <button class="btn" type="submit">Send</button>
+        </form>
+      </div>
       <div id="sheet">
-        <h3>Site Ledger &amp; Tally Vouchers (live)</h3>
+        <h3>Site Ledger &amp; Tally Vouchers (Done by AI)</h3>
         <div class="sheetwrap">
           <table class="sheet">
             <thead><tr><th>Site</th><th>Item / Party</th><th>Payer</th><th class="n">Amount</th></tr></thead>
@@ -151,35 +159,62 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
           </table>
         </div>
       </div>
-      <h3>What the workflow just did</h3>
-      <ul id="lg" aria-live="polite"></ul>
+      <div class="log-box">
+        <h3>Done by AI — Internal Actions</h3>
+        <ul id="lg-int" aria-live="polite"></ul>
+      </div>
+    </div>
+
+    <!-- RIGHT: EXTERNAL CUSTOMERS -->
+    <div class="side-col">
+      <div class="side-head">
+        <span class="side-title">👤 External Customers</span>
+        <span class="ai-pill">Done by AI · Buyers &amp; Leads</span>
+      </div>
+      <div class="phone">
+        <div class="bar">
+          <div class="av" id="av-ext">🏗️</div>
+          <div><span id="nm-ext">ABC Builders</span><small id="sub-ext">External Customer Assistant · online</small></div>
+          <button class="btn" id="rp-ext">Replay</button>
+        </div>
+        <div class="chat" id="chat-ext" aria-live="polite"></div>
+        <div class="chips" id="chips-ext"></div>
+        <form class="send" id="f-ext">
+          <input id="in-ext" type="text" placeholder="Type customer message..." aria-label="Type customer message" autocomplete="off">
+          <button class="btn" type="submit">Send</button>
+        </form>
+      </div>
+      <div class="log-box">
+        <h3>Done by AI — Customer Actions</h3>
+        <ul id="lg-ext" aria-live="polite"></ul>
+      </div>
     </div>
   </div>
 
   <section id="behavior">
-    <h2>Internal vs External Assistant Behavior</h2>
-    <p class="lead" style="margin:0 0 18px">Every business gets <b>both</b> modes on the same WhatsApp + n8n + Gemini AI stack — automatically adapting to who is messaging.</p>
+    <h2>Internal Operations vs External Customers — Done by AI</h2>
+    <p class="lead" style="margin:0 0 18px">Every business gets <b>both</b> assistants on the same WhatsApp + n8n + Gemini AI stack — automatically adapting to who is messaging.</p>
     <div class="modes">
       <div class="mode-card">
-        <span class="mode-pill">🛠️ Internal Assistant · Owner, Engineers &amp; Staff</span>
+        <span class="mode-pill">🛠️ Internal Operations · Done by AI</span>
         <h3>Automates Back-Office, Sites &amp; Accounts</h3>
         <p class="lead" style="margin:0;font-size:14.5px">Replaces manual spreadsheets, photo hunting, and accounting follow-ups from the field.</p>
         <ul>
-          <li><b>ABC Builders (Internal):</b> Logs site expenses by voice/text, tracks Owner vs Contractor bills, and creates Tally Prime &amp; Zoho Books vouchers.</li>
-          <li><b>Arasan Electrical &amp; Plumbing (Internal):</b> Archives roof concrete &amp; wall-chasing photos to Google Drive, dispatches 10-laborer teams, and guards tea cash.</li>
-          <li><b>Royal Spice Kitchen (Internal):</b> Marks sold-out dishes live, reports today’s revenue &amp; order count, and lists pending pickup tokens.</li>
-          <li><b>Metro Wholesale Oils (Internal):</b> Updates box/tin rates via owner voice/text, syncs Google Sheets, and checks pending party credit.</li>
+          <li><b>ABC Builders:</b> Logs site expenses by voice/text, tracks Owner vs Contractor bills, and creates Tally Prime &amp; Zoho Books vouchers.</li>
+          <li><b>Arasan Electrical &amp; Plumbing:</b> Archives roof concrete &amp; wall-chasing photos to Google Drive, dispatches 10-laborer teams, and guards tea cash.</li>
+          <li><b>Royal Spice Kitchen:</b> Marks sold-out dishes live, reports today’s revenue &amp; order count, and lists pending pickup tokens.</li>
+          <li><b>Metro Wholesale Oils:</b> Updates box/tin rates via owner voice/text, syncs Google Sheets, and checks pending party credit.</li>
         </ul>
       </div>
       <div class="mode-card">
-        <span class="mode-pill">👤 External Assistant · Customers, Buyers &amp; Leads</span>
+        <span class="mode-pill">👤 External Customers · Done by AI</span>
         <h3>Handles 24/7 Sales, Quotes &amp; Orders</h3>
         <p class="lead" style="margin:0;font-size:14.5px">Replies in Tamil, Tanglish, or English with zero-hallucination prices and instant booking.</p>
         <ul>
-          <li><b>ABC Builders (External):</b> Calculates turnkey BOQ estimates (₹1,950–₹2,850/sq.ft) and books Google Calendar site visits.</li>
-          <li><b>Arasan Electrical &amp; Plumbing (External):</b> Answers wiring/plumbing quote requests, books urgent repairs, and shares site progress updates.</li>
-          <li><b>Royal Spice Kitchen (External):</b> Builds verified carts from the live menu CSV, shares UPI details, and issues express pickup tokens.</li>
-          <li><b>Metro Wholesale Oils (External):</b> Recognizes repeat buyers, handles Cash vs GST billing, checks live stock, and issues fast-lane pickup tokens.</li>
+          <li><b>ABC Builders:</b> Calculates turnkey BOQ estimates (₹1,950–₹2,850/sq.ft) and books Google Calendar site visits.</li>
+          <li><b>Arasan Electrical &amp; Plumbing:</b> Answers wiring/plumbing quote requests, books urgent repairs, and shares site progress updates.</li>
+          <li><b>Royal Spice Kitchen:</b> Builds verified carts from the live menu CSV, shares UPI details, and issues express pickup tokens.</li>
+          <li><b>Metro Wholesale Oils:</b> Recognizes repeat buyers, handles Cash vs GST billing, checks live stock, and issues fast-lane pickup tokens.</li>
         </ul>
       </div>
     </div>
@@ -211,15 +246,15 @@ ol.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-c
     <h2>What happens when a message arrives</h2>
     <ol class="flow">
       <li><h3>Message arrives</h3><p>Customer or site engineer sends a text, voice note, or site photo on WhatsApp.</p></li>
-      <li><h3>Role &amp; memory load</h3><p>Baileys / Meta Cloud API + n8n detects Internal Team vs External Customer and loads history.</p></li>
-      <li><h3>Gemini AI executes tools</h3><p>The assistant picks the right tool — Tally Prime, Google Sheets, Zoho Books, Drive, or Calendar — and runs it.</p></li>
+      <li><h3>Role &amp; memory load</h3><p>Baileys / Meta Cloud API + n8n detects Internal Operations vs External Customer and loads history.</p></li>
+      <li><h3>Done by AI via tools</h3><p>Gemini AI picks the right tool — Tally Prime, Google Sheets, Zoho Books, Drive, or Calendar — and executes it.</p></li>
       <li><h3>Instant reply &amp; token</h3><p>Sends a Tamil/English reply with bill totals, UPI link, or pickup token. Escalates edge cases to you.</p></li>
     </ol>
   </section>
 
   <section>
     <h2>One WhatsApp chat, all your business tools</h2>
-    <p class="lead" style="margin:0 0 16px">Click any integration below to watch the assistant trigger it live in the phone preview.</p>
+    <p class="lead" style="margin:0 0 16px">Click any integration below to watch the AI trigger it live in the Internal or External phone.</p>
     <div class="apps">
       <span class="app">Tally Prime (Port 9000)</span>
       <span class="app">Google Sheets</span>
@@ -264,251 +299,261 @@ var B={
   builders:{
     nm:"ABC Builders",
     av:"🏗️",
+    backend:"dhanam_internal",
     internal:{
-      backend:"dhanam_internal",
-      sub:"Internal Ops · Tally & Site Accounts",
+      sub:"Internal Operations · Tally & Site Accounts",
       ph:"Try: Paid 2500 sand North Zone",
       showSheet:true,
       chips:["Paid 2500 cement North Zone","Show site total","Create Zoho invoice"],
       faq:[
-        [/zoho|invoice|bill/i,"Created invoice in Zoho Books for North Zone site and synced the party ledger.","Zoho Books CRUD"],
-        [/slack|arattai|team/i,"Posted today’s site cash flow update to Er. Karthik on Slack & Arattai.","Slack & Arattai sync"],
-        [/attendance|labor|advance/i,"Logged 8 masons & 4 helpers for East Phase site. ₹1,500 labor advance recorded.","Site attendance ledger"],
-        [/tally|voucher|port 9000/i,"Tally Prime Payment voucher synced on Port 9000 and backed up to ABC Master Excel.","Tally XML Bridge"]
+        [/zoho|invoice|bill/i,"Created invoice in Zoho Books for North Zone site and synced the party ledger.","Done by AI · Zoho Books CRUD"],
+        [/slack|arattai|team/i,"Posted today’s site cash flow update to Er. Karthik on Slack & Arattai.","Done by AI · Slack & Arattai"],
+        [/attendance|labor|advance/i,"Logged 8 masons & 4 helpers for East Phase site. ₹1,500 labor advance recorded.","Done by AI · Site Attendance"],
+        [/tally|voucher|port 9000/i,"Tally Prime Payment voucher synced on Port 9000 and backed up to ABC Master Excel.","Done by AI · Tally XML Bridge"]
       ],
       steps:[
         {f:"c",t:"North Zone site cement 4500 contractor paid"},
-        {f:"b",t:"Logged in Onsite Ledger & Tally Prime!\n• Site: North Zone\n• Item: Cement (₹4,500)\n• Payer: Contractor\nVoucher: TLY-NZ-104",n:["Tally Voucher + Ledger Updated","Created Payment voucher via Tally XML (Port 9000) and appended North Zone site row."],act:function(){addRow("North Zone","Cement","Contractor",4500)}},
+        {f:"b",t:"Logged in Onsite Ledger & Tally Prime!\n• Site: North Zone\n• Item: Cement (₹4,500)\n• Payer: Contractor\nVoucher: TLY-NZ-104",n:["Done by AI · Tally + Ledger","Created Payment voucher via Tally XML (Port 9000) and appended North Zone row."],act:function(){addRow("North Zone","Cement","Contractor",4500)}},
         {f:"c",t:"Owner paid 18000 steel South Block site"},
-        {f:"b",t:"Recorded! Owner payment of ₹18,000 for Steel at South Block site is saved.\nZoho Books & Master Excel synced.",n:["Owner vs Contractor Tracked","Tagged payer as Owner in onsiteOpsService and updated Zoho Books."],act:function(){addRow("South Block","Steel","Owner",18000)}},
+        {f:"b",t:"Recorded! Owner payment of ₹18,000 for Steel at South Block site is saved.\nZoho Books & Master Excel synced.",n:["Done by AI · Owner vs Contractor","Tagged payer as Owner in onsiteOpsService and updated Zoho Books."],act:function(){addRow("South Block","Steel","Owner",18000)}},
         {f:"c",t:"Send today's summary to Er. Karthik"},
-        {f:"b",t:"Done. Sent today’s North Zone & South Block cash flow summary to Er. Karthik on Arattai and Slack.",n:["Multi-Channel Dispatch","Triggered Arattai & Slack summary notification."]}
+        {f:"b",t:"Done. Sent today’s North Zone & South Block cash flow summary to Er. Karthik on Arattai and Slack.",n:["Done by AI · Multi-Channel Dispatch","Triggered Arattai & Slack summary notification."]}
       ]
     },
     external:{
-      backend:"builder",
-      sub:"External Lead Assistant · BOQ & Visits",
+      sub:"External Customer · BOQ & Site Visits",
       ph:"Try: 1500 sq.ft house cost?",
       chips:["1500 sq.ft house cost?","Packages details?","Book site visit"],
       faq:[
-        [/package|rate|sqft|sq\.ft/i,"Our Turnkey Packages:\n• Standard: ₹1,950/sq.ft\n• Premium (Popular): ₹2,350/sq.ft\n• Elite Royal Villa: ₹2,850/sq.ft","Builder Knowledge"],
-        [/visit|inspect|karthik|book/i,"Free Site & Soil Inspection with Er. Karthik scheduled! Share your plot area (e.g. Green Park, Lake View) & preferred day.","Site Visit Scheduler"],
-        [/1500|1200|2000|cost|estimate/i,"For 1,500 sq.ft:\n• Standard: ₹29.25 Lakhs\n• Premium: ₹35.25 Lakhs\nIncludes Civil, Fe550D TMT, Flooring & Painting. Want a free site inspection?","BOQ Estimator"]
+        [/package|rate|sqft|sq\.ft/i,"Our Turnkey Packages:\n• Standard: ₹1,950/sq.ft\n• Premium (Popular): ₹2,350/sq.ft\n• Elite Royal Villa: ₹2,850/sq.ft","Done by AI · Builder Knowledge"],
+        [/visit|inspect|karthik|book/i,"Free Site & Soil Inspection with Er. Karthik scheduled! Share your plot area (e.g. Green Park, Lake View) & preferred day.","Done by AI · Site Visit Scheduler"],
+        [/1500|1200|2000|cost|estimate/i,"For 1,500 sq.ft:\n• Standard: ₹29.25 Lakhs\n• Premium: ₹35.25 Lakhs\nIncludes Civil, Fe550D TMT, Flooring & Painting. Want a free site inspection?","Done by AI · BOQ Estimator"]
       ],
       steps:[
         {f:"c",t:"Green Park layout-la 1,800 sq.ft G+1 house katta evlo aagum?"},
-        {f:"b",t:"வணக்கம்! ABC Builders-க்கு வரவேற்கிறோம் 🏗️\n1,800 sq.ft G+1 Turnkey Estimate:\n• Standard (₹1,950/sq.ft): ₹35.10 Lakhs\n• Premium (₹2,350/sq.ft): ₹42.30 Lakhs\nIncludes Fe550D TMT, GVT tiles & 3D Elevation.",n:["BOQ Cost Calculated","Calculated turnkey estimate from verified ABC Builders rate card."]},
+        {f:"b",t:"வணக்கம்! ABC Builders-க்கு வரவேற்கிறோம் 🏗️\n1,800 sq.ft G+1 Turnkey Estimate:\n• Standard (₹1,950/sq.ft): ₹35.10 Lakhs\n• Premium (₹2,350/sq.ft): ₹42.30 Lakhs\nIncludes Fe550D TMT, GVT tiles & 3D Elevation.",n:["Done by AI · BOQ Cost Calculated","Calculated turnkey estimate from verified ABC Builders rate card."]},
         {f:"c",t:"Premium package OK. Saturday site visit book pannunga"},
-        {f:"b",t:"Booked! ✅\nEr. Karthik will visit your Green Park plot this Saturday at 10:30 AM for free soil & setback inspection.",n:["Calendar & CRM Logged","Saved lead in enquiries CRM & booked Google Calendar visit."]}
+        {f:"b",t:"Booked! ✅\nEr. Karthik will visit your Green Park plot this Saturday at 10:30 AM for free soil & setback inspection.",n:["Done by AI · Calendar & CRM","Saved lead in enquiries CRM & booked Google Calendar visit."]}
       ]
     }
   },
   mep:{
     nm:"Arasan Electrical & Plumbing",
     av:"⚡",
+    backend:"plumber",
     internal:{
-      backend:"plumber",
-      sub:"Internal Team · Photo Vault & Dispatch",
+      sub:"Internal Operations · Photo Vault & Dispatch",
       ph:"Try: Send roof pipe photo",
       chips:["Send roof pipe photo","Dispatch 2 plumbers","Check tea cash"],
       faq:[
-        [/photo|roof|chasing|கார்டி/i,"Found 4 archived photos in Google Drive for Site A (Roof Concrete Pipes & Wall Chasing). Sending them to your WhatsApp now!","Google Drive Vault"],
-        [/dispatch|labor|plumber|electrician/i,"Checked the 10-laborers roster: Assigned 2 Plumbers (Team A) to tomorrow 8:30 AM at Lake View site.","Laborers Roster"],
-        [/tea|cash|expense/i,"Verified designated Tea Cash Holder for this site and logged ₹180 site tea expense.","Tea Cash Guard"]
+        [/photo|roof|chasing|கார்டி/i,"Found 4 archived photos in Google Drive for Site A (Roof Concrete Pipes & Wall Chasing). Sending them to your WhatsApp now!","Done by AI · Google Drive Vault"],
+        [/dispatch|labor|plumber|electrician/i,"Checked the 10-laborers roster: Assigned 2 Plumbers (Team A) to tomorrow 8:30 AM at Lake View site.","Done by AI · Laborers Roster"],
+        [/tea|cash|expense/i,"Verified designated Tea Cash Holder for this site and logged ₹180 site tea expense.","Done by AI · Tea Cash Guard"]
       ],
       steps:[
         {f:"c",t:"[Photo] Site A 1st floor roof concrete electrical pipes"},
-        {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Arasan_Sites/Site_A/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in photo vault."]},
+        {f:"b",t:"Archived! 📸\nSaved to Google Drive: /Arasan_Sites/Site_A/Roof_Concrete/\nTagged with date, site & stage so you can retrieve it anytime during drilling.",n:["Done by AI · Site Photo Archived","Uploaded photo to Google Drive & indexed metadata in photo vault."]},
         {f:"c",t:"Nalaiku morning 2 electricians Site B-ku anupunga"},
-        {f:"b",t:"Dispatched! ⚡\nAssigned 2 electricians from your 10-member roster to Site B for tomorrow 8:30 AM.",n:["Labor Dispatch Updated","Matched available electricians in roster and sent schedule."]}
+        {f:"b",t:"Dispatched! ⚡\nAssigned 2 electricians from your 10-member roster to Site B for tomorrow 8:30 AM.",n:["Done by AI · Labor Dispatch","Matched available electricians in roster and sent schedule."]}
       ]
     },
     external:{
-      backend:"plumber",
       sub:"External Customer · Quotes & Repairs",
       ph:"Try: New house wiring quote?",
       chips:["New house wiring quote?","Urgent pipe leak repair","Site progress photos?"],
       faq:[
-        [/quote|wiring|new house|rate|cost/i,"We handle complete residential & commercial Electrical + Plumbing (CPVC/UPVC, concealed wiring, DB panels). Share your sq.ft area for a rough estimate & free site check!","MEP Quote Engine"],
-        [/leak|repair|urgent|emergency|tap/i,"Urgent repair request logged! 🔧 Our nearest technician can visit today within 2 hours. Please share your location pin.","Urgent Dispatch"],
-        [/progress|photo|status|update/i,"Shared your latest bathroom plumbing pressure-test photos & today’s work summary from Google Drive!","Client Progress Update"]
+        [/quote|wiring|new house|rate|cost/i,"We handle complete residential & commercial Electrical + Plumbing (CPVC/UPVC, concealed wiring, DB panels). Share your sq.ft area for a rough estimate & free site check!","Done by AI · MEP Quote Engine"],
+        [/leak|repair|urgent|emergency|tap/i,"Urgent repair request logged! 🔧 Our nearest technician can visit today within 2 hours. Please share your location pin.","Done by AI · Urgent Dispatch"],
+        [/progress|photo|status|update/i,"Shared your latest bathroom plumbing pressure-test photos & today’s work summary from Google Drive!","Done by AI · Client Progress"]
       ],
       steps:[
         {f:"c",t:"Hi, 1,400 sq.ft new house-ku full electrical & plumbing quote venum"},
-        {f:"b",t:"வணக்கம்! Arasan Electrical & Plumbing ⚡🔧\n1,400 sq.ft complete concealed wiring + CPVC plumbing labour & material options ready. Shall I book a free site visit tomorrow at 10 AM?",n:["Lead Captured","Qualified 1,400 sq.ft MEP inquiry and offered free site survey."]},
+        {f:"b",t:"வணக்கம்! Arasan Electrical & Plumbing ⚡🔧\n1,400 sq.ft complete concealed wiring + CPVC plumbing labour & material options ready. Shall I book a free site visit tomorrow at 10 AM?",n:["Done by AI · Lead Captured","Qualified 1,400 sq.ft MEP inquiry and offered free site survey."]},
         {f:"c",t:"Yes, morning 10 AM OK. Also bathroom leak irukku emergency-aa paaka mudiyuma?"},
-        {f:"b",t:"Done! ✅\n• Tomorrow 10 AM: Site quote visit booked.\n• Today 2 PM: Plumber assigned for urgent bathroom leak repair!",n:["Customer + Dispatch Synced","Booked survey slot and alerted nearest technician from roster."]}
+        {f:"b",t:"Done! ✅\n• Tomorrow 10 AM: Site quote visit booked.\n• Today 2 PM: Plumber assigned for urgent bathroom leak repair!",n:["Done by AI · Customer + Dispatch","Booked survey slot and alerted nearest technician from roster."]}
       ]
     }
   },
   restaurant:{
     nm:"Royal Spice Kitchen",
     av:"🍗",
+    backend:"restaurant",
+    internal:{
+      sub:"Internal Operations · Kitchen & Owner",
+      ph:"Try: Mutton biryani sold out",
+      chips:["Mutton biryani sold out","Today's total orders?","Pending pickup tokens?"],
+      faq:[
+        [/sold out|out of stock|over|finished|mudinjiduchu/i,"Updated live menu! ❌ Mutton Biryani marked OUT OF STOCK. Customer WhatsApp bot will stop taking orders for it immediately.","Done by AI · Live Menu Sync"],
+        [/total|sales|revenue|today/i,"Today’s Kitchen Summary:\n• Total Orders: 48 parcels\n• Revenue: ₹18,420 (₹12,100 UPI · ₹6,320 Cash)\n• Top Seller: Chicken Biryani (34)","Done by AI · Kitchen Analytics"],
+        [/pending|token|kitchen/i,"Active Kitchen Queue (3):\n• #RSK-410 (2x Chicken Biryani) — Packing\n• #RSK-411 (1x Fish Biryani) — Ready\n• #RSK-412 (2x Chicken + Halwa) — New","Done by AI · Kitchen Display"]
+      ],
+      steps:[
+        {f:"c",t:"Owner: Mutton biryani innaiku sold out-nu podunga"},
+        {f:"b",t:"Done! ❌\nMutton Biryani is now marked OUT OF STOCK in menu CSV. Customers asking for it will automatically be offered Chicken or Fish Biryani.",n:["Done by AI · Menu Availability","Admin rule verified; disabled Mutton Biryani in live menu service."]},
+        {f:"c",t:"Innaiku total orders & pending tokens evlo?"},
+        {f:"b",t:"Today so far: 48 orders (₹18,420 total).\n3 tokens currently in kitchen queue (#RSK-410, #RSK-411, #RSK-412).",n:["Done by AI · Kitchen Report","Queried restaurant_orders.json & kitchen display."]}
+      ]
+    },
     external:{
-      backend:"restaurant",
       sub:"External Customer · Biryani Orders",
       ph:"Try: Chicken biryani irukka?",
       chips:["Chicken biryani irukka?","Fish biryani rate?","Confirm order"],
       faq:[
-        [/chicken|biryani/i,"இருக்கு சார்! 🍗 நம்ம ஸ்பெஷல் சீரக சம்பா சிக்கன் பிரியாணி ₹190 (with Dalcha & Raitha). எத்தனை பார்சல் வேணும்?","Menu CSV"],
-        [/fish|vanjaram/i,"Yes! 🐟 Special Vanjaram Fish Biryani is ₹270. Shall I add it to your parcel cart?","Menu CSV"],
-        [/confirm|token|upi/i,"Order Confirmed! ✅\nDigital Token: #RSK-412\nUPI ID: royalspice@upi\nShow this token at the Express Parcel Counter!","bookRestaurantOrder"]
+        [/chicken|biryani/i,"இருக்கு சார்! 🍗 நம்ம ஸ்பெஷல் சீரக சம்பா சிக்கன் பிரியாணி ₹190 (with Dalcha & Raitha). எத்தனை பார்சல் வேணும்?","Done by AI · Menu CSV"],
+        [/fish|vanjaram/i,"Yes! 🐟 Special Vanjaram Fish Biryani is ₹270. Shall I add it to your parcel cart?","Done by AI · Menu CSV"],
+        [/confirm|token|upi/i,"Order Confirmed! ✅\nDigital Token: #RSK-412\nUPI ID: royalspice@upi\nShow this token at the Express Parcel Counter!","Done by AI · bookRestaurantOrder"]
       ],
       steps:[
         {f:"c",t:"Chicken biryani rendu parcel, Bread Halwa onnu"},
-        {f:"b",t:"சூப்பர்! 🍗 Cart updated:\n• 2x Seeraga Samba Chicken Biryani (₹380)\n• 1x Sweet Bread Halwa (₹70)\nTotal: ₹450. Confirm pannalama?",n:["Verified Cart Updated","Called updateRestaurantCart with exact prices from menu CSV."]},
+        {f:"b",t:"சூப்பர்! 🍗 Cart updated:\n• 2x Seeraga Samba Chicken Biryani (₹380)\n• 1x Sweet Bread Halwa (₹70)\nTotal: ₹450. Confirm pannalama?",n:["Done by AI · Verified Cart","Called updateRestaurantCart with exact prices from menu CSV."]},
         {f:"c",t:"Confirm, UPI payment"},
-        {f:"b",t:"Order Confirmed! 🎉\n• Token: #RSK-412\n• Total: ₹450 via UPI (royalspice@upi)\n• Pickup: Ready in 10 mins at Express Counter!",n:["Kitchen Display & Token Issued","Called bookRestaurantOrder, logged to kitchen display & generated #RSK-412."]}
-      ]
-    },
-    internal:{
-      backend:"restaurant",
-      sub:"Internal Kitchen & Owner Ops",
-      ph:"Try: Mutton biryani sold out",
-      chips:["Mutton biryani sold out","Today's total orders?","Pending pickup tokens?"],
-      faq:[
-        [/sold out|out of stock|over|finished|mudinjiduchu/i,"Updated live menu! ❌ Mutton Biryani marked OUT OF STOCK. Customer WhatsApp bot will stop taking orders for it immediately.","Live Menu Sync"],
-        [/total|sales|revenue|today/i,"Today’s Kitchen Summary:\n• Total Orders: 48 parcels\n• Revenue: ₹18,420 (₹12,100 UPI · ₹6,320 Cash)\n• Top Seller: Chicken Biryani (34)","Kitchen Analytics"],
-        [/pending|token|kitchen/i,"Active Kitchen Queue (3):\n• #RSK-410 (2x Chicken Biryani) — Packing\n• #RSK-411 (1x Fish Biryani) — Ready\n• #RSK-412 (2x Chicken + Halwa) — New","Kitchen Display"]
-      ],
-      steps:[
-        {f:"c",t:"Owner: Mutton biryani innaiku sold out-nu podunga"},
-        {f:"b",t:"Done! ❌\nMutton Biryani is now marked OUT OF STOCK in menu CSV. Customers asking for it will automatically be offered Chicken or Fish Biryani.",n:["Menu Availability Updated","Admin rule verified; disabled Mutton Biryani in live menu service."]},
-        {f:"c",t:"Innaiku total orders & pending tokens evlo?"},
-        {f:"b",t:"Today so far: 48 orders (₹18,420 total).\n3 tokens currently in kitchen queue (#RSK-410, #RSK-411, #RSK-412).",n:["Kitchen Ops Report","Queried restaurant_orders.json & kitchen_display.html."]}
+        {f:"b",t:"Order Confirmed! 🎉\n• Token: #RSK-412\n• Total: ₹450 via UPI (royalspice@upi)\n• Pickup: Ready in 10 mins at Express Counter!",n:["Done by AI · Kitchen & Token","Called bookRestaurantOrder, logged to kitchen display & issued #RSK-412."]}
       ]
     }
   },
   oils:{
     nm:"Metro Wholesale Oils",
     av:"🛢️",
+    backend:"meenakshi_traders",
+    internal:{
+      sub:"Internal Operations · Rates, Stock & Tally",
+      ph:"Try: Owner: update 1L pouch 145",
+      chips:["Owner: update 1L pouch 145","Pending party credit?","Today's dispatch summary"],
+      faq:[
+        [/owner|update|price|rate|145/i,"Admin verified! ✅ Updated Sunflower Oil 1L Pouch to ₹145/pc (₹1,450/box) in inventory and synced directly to Google Sheets.","Done by AI · Google Sheet Sync"],
+        [/credit|pending|collection|balance/i,"Pending Party Collections (2):\n• Sri Balaji Stores: ₹12,400 (Due Today)\n• City Super Market: ₹18,900 (2 days)\nWant me to send WhatsApp reminders?","Done by AI · Tally Receivables"],
+        [/dispatch|summary|today|tally/i,"Today’s Wholesale Dispatch:\n• 38 Boxes + 11 Tins sold\n• 9 Cash Bills & 4 GST Invoices synced to Tally Port 9000.","Done by AI · Daily Dispatch"]
+      ],
+      steps:[
+        {f:"c",t:"Owner: 1L pouch rate 145 nu update pannunga"},
+        {f:"b",t:"Admin Verified! ✅\nUpdated 1L Pouch rate to ₹145/pc (₹1,450/box) in wholesaleInventoryService & synced to Google Sheets.",n:["Done by AI · Owner Price Sync","Verified admin sender and updated live Google Sheet inventory."]},
+        {f:"c",t:"Today dispatch & pending credit summary anupunga"},
+        {f:"b",t:"Today’s Ops Summary:\n• Dispatched: 38 Boxes, 11 Tins (13 Tally Vouchers)\n• Pending Credit: ₹31,300 across 2 parties.",n:["Done by AI · Tally + Sheet Report","Aggregated daily sales vouchers and party receivables."]}
+      ]
+    },
     external:{
-      backend:"meenakshi_traders",
       sub:"External B2B · Wholesale & Tally",
       ph:"Try: Today's price list?",
       chips:["Today's price list?","Stock enna irukku?","GST bill Anand Trading"],
       faq:[
-        [/price|rate|vilai|evlo|list|cost/i,"Wholesale Oil Rates (MOQ 1 Box/Tin):\n• 1L Pouch (10/box): ₹1,420 (₹142/pc)\n• 500ml Pouch (10/box): ₹740 (₹74/pc)\n• 5L Can: ₹740/can | 15L Tin: ₹2,180\n• 15Kg Bulk Tin: ₹2,420\nWhich pack should I book?","Live Price List"],
-        [/stock|irukka|ierukku|available|enna/i,"Live Stock at Central Market Hub:\n• 1L Pouch: 150 boxes\n• 500ml Pouch: 85 boxes\n• 5L Can: 30 cans | 15L Tin: 25 tins\n• 15Kg Tin: 20 tins\nTell me your quantity to book!","Live Sheet Stock"],
-        [/gst|anand/i,"Matched registered buyer: Anand Trading Co. (GST: 33AAAXX0000A1Z5). Ready to generate GST Tax Invoice in Tally & issue pickup token.","Customer Memory"]
+        [/price|rate|vilai|evlo|list|cost/i,"Wholesale Oil Rates (MOQ 1 Box/Tin):\n• 1L Pouch (10/box): ₹1,420 (₹142/pc)\n• 500ml Pouch (10/box): ₹740 (₹74/pc)\n• 5L Can: ₹740/can | 15L Tin: ₹2,180\n• 15Kg Bulk Tin: ₹2,420\nWhich pack should I book?","Done by AI · Live Price List"],
+        [/stock|irukka|ierukku|available|enna/i,"Live Stock at Central Market Hub:\n• 1L Pouch: 150 boxes\n• 500ml Pouch: 85 boxes\n• 5L Can: 30 cans | 15L Tin: 25 tins\n• 15Kg Tin: 20 tins\nTell me your quantity to book!","Done by AI · Live Sheet Stock"],
+        [/gst|anand/i,"Matched registered buyer: Anand Trading Co. (GST: 33AAAXX0000A1Z5). Ready to generate GST Tax Invoice in Tally & issue pickup token.","Done by AI · Customer Memory"]
       ],
       steps:[
         {f:"c",t:"Hi, Sri Balaji Stores. 4 box Sunflower Oil 1L venum"},
-        {f:"b",t:"வணக்கம் Sri Balaji Stores (Market Road)! 🙏\n4 Box Sunflower Oil 1L Pouch ready (₹5,680).\nBilling mode: Cash Bill (your default). Confirm pannalama?",n:["Customer Memory Matched","Recognized Sri Balaji Stores (CUST-001) & default Cash billing."]},
+        {f:"b",t:"வணக்கம் Sri Balaji Stores (Market Road)! 🙏\n4 Box Sunflower Oil 1L Pouch ready (₹5,680).\nBilling mode: Cash Bill (your default). Confirm pannalama?",n:["Done by AI · Customer Memory","Recognized Sri Balaji Stores (CUST-001) & default Cash billing."]},
         {f:"c",t:"Confirm. Fast pickup token podunga"},
-        {f:"b",t:"Confirmed! ✅\n• Token: #MTR-208 (Fast-Lane Pickup)\n• Tally Sales Voucher pushed to Port 9000.\nCounter-la token kaaminga!",n:["Tally Sales Voucher Created","Generated Tally XML invoice and issued Fast-Lane Pickup Token #MTR-208."]}
-      ]
-    },
-    internal:{
-      backend:"wholesale",
-      sub:"Internal Owner · Rates, Stock & Tally",
-      ph:"Try: Owner: update 1L pouch 145",
-      chips:["Owner: update 1L pouch 145","Pending party credit?","Today's dispatch summary"],
-      faq:[
-        [/owner|update|price|rate|145/i,"Admin verified! ✅ Updated Sunflower Oil 1L Pouch to ₹145/pc (₹1,450/box) in inventory and synced directly to Google Sheets.","Google Sheet Sync"],
-        [/credit|pending|collection|balance/i,"Pending Party Collections (2):\n• Sri Balaji Stores: ₹12,400 (Due Today)\n• City Super Market: ₹18,900 (2 days)\nWant me to send WhatsApp reminders?","Tally Receivables"],
-        [/dispatch|summary|today|tally/i,"Today’s Wholesale Dispatch:\n• 38 Boxes + 11 Tins sold\n• 9 Cash Bills & 4 GST Invoices synced to Tally Port 9000.","Daily Dispatch Summary"]
-      ],
-      steps:[
-        {f:"c",t:"Owner: Gold Winner 1L pouch rate 145 nu update pannunga"},
-        {f:"b",t:"Admin Verified! ✅\nUpdated 1L Pouch rate to ₹145/pc (₹1,450/box) in wholesaleInventoryService & synced to Google Sheets.",n:["Owner Price Sync","Verified admin sender and updated live Google Sheet inventory."]},
-        {f:"c",t:"Today dispatch & pending credit summary anupunga"},
-        {f:"b",t:"Today’s Ops Summary:\n• Dispatched: 38 Boxes, 11 Tins (13 Tally Vouchers)\n• Pending Credit: ₹31,300 across 2 parties.",n:["Tally + Sheet Report","Aggregated daily sales vouchers and party receivables."]}
+        {f:"b",t:"Confirmed! ✅\n• Token: #MTR-208 (Fast-Lane Pickup)\n• Tally Sales Voucher pushed to Port 9000.\nCounter-la token kaaminga!",n:["Done by AI · Tally Voucher","Generated Tally XML invoice and issued Fast-Lane Pickup Token #MTR-208."]}
       ]
     }
   }
 };
 
-var biz="builders",mode="internal",run=0,chat=document.getElementById("chat"),lg=document.getElementById("lg");
-function cur(){return B[biz][mode]}
+var biz="builders",runs={internal:0,external:0};
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function now(){return new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
-function log(t,d){
+function suf(s){return s==="internal"?"int":"ext"}
+
+function log(side,t,d){
+  var lg=document.getElementById("lg-"+suf(side));
   var old=lg.querySelector(".new");if(old)old.className="";
   var e=lg.querySelector(".empty");if(e)e.remove();
   var li=document.createElement("li");li.className="new";
   li.innerHTML="<b></b>";li.firstChild.textContent=t;
   li.appendChild(document.createTextNode(d));
   lg.appendChild(li);
-  while(lg.children.length>4)lg.firstChild.remove();
+  while(lg.children.length>3)lg.firstChild.remove();
 }
-function resetLog(){lg.innerHTML='<li class="empty">Each reply will show the n8n / Gemini tool steps behind it.</li>'}
-function add(f,t){
+function resetLog(side){
+  document.getElementById("lg-"+suf(side)).innerHTML='<li class="empty">AI actions will appear here as replies run.</li>';
+}
+function add(side,f,t){
+  var chat=document.getElementById("chat-"+suf(side));
   var m=document.createElement("div");m.className="m "+f;
   m.appendChild(document.createTextNode(t));
   var tm=document.createElement("time");tm.textContent=now();m.appendChild(tm);
   chat.appendChild(m);chat.scrollTop=chat.scrollHeight;
 }
-async function botSay(t,n,id,act){
+async function botSay(side,t,n,id,act){
+  var chat=document.getElementById("chat-"+suf(side));
   var tp=document.createElement("div");tp.className="typing";tp.innerHTML="<i></i><i></i><i></i>";
   chat.appendChild(tp);chat.scrollTop=chat.scrollHeight;
-  await sleep(900);
-  if(id!==run){tp.remove();return false}
-  tp.remove();add("b",t);
+  await sleep(850);
+  if(id!==runs[side]){tp.remove();return false}
+  tp.remove();add(side,"b",t);
   if(act)act();
-  if(n)log(n[0],n[1]);
+  if(n)log(side,n[0],n[1]);
   return true;
 }
-function syncButtons(){
+function syncHeader(){
+  var b=B[biz];
   document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.b===biz?"true":"false")});
-  document.querySelectorAll(".mode-btn").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.m===mode?"true":"false")});
   var ab=document.getElementById("activate-btn");
-  if(ab)ab.textContent="Activate “"+B[biz].nm+" ("+(mode==="internal"?"Internal":"External")+")” on Live Bot";
-}
-function start(){
-  var d=cur();
-  chat.innerHTML='<div class="day">Today</div>';
-  resetLog();
+  if(ab)ab.textContent="Activate “"+b.nm+"” on Live Bot";
+  ["internal","external"].forEach(function(side){
+    var k=suf(side),d=b[side];
+    document.getElementById("av-"+k).textContent=b.av;
+    document.getElementById("nm-"+k).textContent=b.nm;
+    document.getElementById("sub-"+k).textContent=d.sub;
+    document.getElementById("in-"+k).placeholder=d.ph||"Type a message...";
+  });
   sh.length=2;drawSheet();
-  document.getElementById("sheet").style.display=d.showSheet?"":"none";
-  document.getElementById("in").placeholder=d.ph||"Type in Tamil / English...";
+  document.getElementById("sheet").style.display=b.internal.showSheet?"":"none";
 }
-async function play(){
-  var id=++run,b=B[biz],d=cur();
-  syncButtons();start();
-  document.getElementById("nm").textContent=b.nm;
-  document.getElementById("sub").textContent=d.sub;
-  document.getElementById("av").textContent=b.av;
-  var c=document.getElementById("chips");c.innerHTML="";
+async function playSide(side){
+  var id=++runs[side],b=B[biz],d=b[side],k=suf(side);
+  document.getElementById("chat-"+k).innerHTML='<div class="day">Today</div>';
+  resetLog(side);
+  if(side==="internal"){sh.length=2;drawSheet();}
+  var c=document.getElementById("chips-"+k);c.innerHTML="";
   d.chips.forEach(function(x){
     var btn=document.createElement("button");btn.className="chip";btn.type="button";btn.textContent=x;
-    btn.onclick=function(){ask(x)};c.appendChild(btn);
+    btn.onclick=function(){ask(side,x)};c.appendChild(btn);
   });
   for(var i=0;i<d.steps.length;i++){
-    var s=d.steps[i];if(id!==run)return;
-    if(s.f==="b"){if(!await botSay(s.t,s.n,id,s.act))return}
-    else{await sleep(600);if(id!==run)return;add("c",s.t)}
-    await sleep(400);
+    var s=d.steps[i];if(id!==runs[side])return;
+    if(s.f==="b"){if(!await botSay(side,s.t,s.n,id,s.act))return}
+    else{await sleep(550);if(id!==runs[side])return;add(side,"c",s.t)}
+    await sleep(360);
   }
 }
-async function ask(q){
-  q=q.trim();if(!q)return;var id=++run,b=B[biz],d=cur();
-  add("c",q);
-  var ex=biz==="builders"&&mode==="internal"&&/paid|spent|cement|steel|sand|labor|brick|paint|site/i.test(q)&&q.match(/(\d+(?:\.\d+)?)/);
+function playBoth(){
+  syncHeader();
+  playSide("internal");
+  playSide("external");
+}
+async function ask(side,q){
+  q=q.trim();if(!q)return;var id=++runs[side],b=B[biz],d=b[side];
+  add(side,"c",q);
+  var ex=biz==="builders"&&side==="internal"&&/paid|spent|cement|steel|sand|labor|brick|paint|site/i.test(q)&&q.match(/(\d+(?:\.\d+)?)/);
   if(ex){
     var amt=parseFloat(ex[1]);
     var site=/east phase/i.test(q)?"East Phase":/south block/i.test(q)?"South Block":/green park/i.test(q)?"Green Park":"North Zone";
     var payer=/owner/i.test(q)?"Owner":/self/i.test(q)?"Self":"Contractor";
     var item=q.replace(/\b(paid|spent|for|site|owner|contractor|self|north zone|east phase|south block|green park)\b|\₹|rs\.?|\d+(\.\d+)?/gi," ").replace(/\s+/g," ").trim()||"Site Material";
     item=item.charAt(0).toUpperCase()+item.slice(1);
-    await botSay("Logged in Tally & Onsite Ledger!\n• Site: "+site+"\n• Item: "+item+" ("+fmtINR(amt)+")\n• Payer: "+payer+"\nNew total: "+fmtINR(total()+amt),["Tally + Sheet Synced","Appended “"+item+"” at "+site+" and created Tally voucher."],id,function(){addRow(site,item,payer,amt)});
+    await botSay(side,"Logged in Tally & Onsite Ledger!\n• Site: "+site+"\n• Item: "+item+" ("+fmtINR(amt)+")\n• Payer: "+payer+"\nNew total: "+fmtINR(total()+amt),["Done by AI · Tally + Sheet","Appended “"+item+"” at "+site+" and created Tally voucher."],id,function(){addRow(site,item,payer,amt)});
     return;
   }
-  if(biz==="builders"&&mode==="internal"&&/total|so far|summary/i.test(q)){
-    await botSay("Total logged across "+sh.length+" site entries so far: "+fmtINR(total())+".",["Ledger Total Read","Summed Amount column across North Zone, East Phase & South Block."],id);
+  if(biz==="builders"&&side==="internal"&&/total|so far|summary/i.test(q)){
+    await botSay(side,"Total logged across "+sh.length+" site entries so far: "+fmtINR(total())+".",["Done by AI · Ledger Read","Summed Amount column across North Zone, East Phase & South Block."],id);
     return;
   }
   var hit=null;d.faq.forEach(function(x){if(!hit&&x[0].test(q))hit=x});
-  if(hit)await botSay(hit[1],["Executed "+hit[2],"Processed via "+b.nm+" ("+mode+") & verified data."],id);
-  else await botSay("Good question! I’m alerting the owner / team member with your full WhatsApp chat context right now.",["Handed to Owner / Team","Flagged the chat and sent an alert with full conversation history."],id);
+  if(hit)await botSay(side,hit[1],[hit[2],"Processed via "+b.nm+" ("+side+") & verified data."],id);
+  else await botSay(side,"Good question! I’m alerting the owner / team member with your full WhatsApp chat context right now.",["Done by AI · Human Handoff","Flagged the chat and sent an alert with full conversation history."],id);
 }
+
 document.querySelectorAll(".tab").forEach(function(b){
-  b.onclick=function(){biz=b.dataset.b;play();};
+  b.onclick=function(){biz=b.dataset.b;playBoth();};
 });
-document.querySelectorAll(".mode-btn").forEach(function(b){
-  b.onclick=function(){mode=b.dataset.m;play();};
-});
-document.getElementById("rp").onclick=play;
+document.getElementById("rp-both").onclick=playBoth;
+document.getElementById("rp-int").onclick=function(){playSide("internal")};
+document.getElementById("rp-ext").onclick=function(){playSide("external")};
+document.getElementById("f-int").onsubmit=function(e){e.preventDefault();var i=document.getElementById("in-int");var v=i.value;i.value="";ask("internal",v);};
+document.getElementById("f-ext").onsubmit=function(e){e.preventDefault();var i=document.getElementById("in-ext");var v=i.value;i.value="";ask("external",v);};
+
 var sh=[{s:"East Phase",i:"M-Sand Load",p:"Owner",a:6800},{s:"North Zone",i:"Tea & Snacks",p:"Self",a:240}];
 function total(){return sh.reduce(function(s,r){return s+r.a},0)}
 function drawSheet(hl){
@@ -540,16 +585,13 @@ document.querySelectorAll(".app").forEach(function(a){
   var cfg=AQ[a.textContent];if(!cfg)return;
   a.setAttribute("role","button");a.tabIndex=0;a.title="Tap to try: "+cfg[2];
   function go(){
-    biz=cfg[0];mode=cfg[1];play();
-    document.querySelector(".phone").scrollIntoView({behavior:"smooth",block:"center"});
-    setTimeout(function(){ask(cfg[2])},450);
+    if(biz!==cfg[0]){biz=cfg[0];playBoth();}
+    document.querySelector(".dual-stage").scrollIntoView({behavior:"smooth",block:"center"});
+    setTimeout(function(){ask(cfg[1],cfg[2])},450);
   }
   a.onclick=go;
   a.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};
 });
-document.getElementById("f").onsubmit=function(e){
-  e.preventDefault();var i=document.getElementById("in");var v=i.value;i.value="";ask(v);
-};
 
 var API_BASE="https://whatsapp-assistant-iqpi.onrender.com";
 async function checkQR(){
@@ -581,19 +623,19 @@ document.getElementById("reset-qr-btn").onclick=async function(){
   setTimeout(function(){checkQR();msg.textContent="QR refresh requested. Scan with WhatsApp → Linked Devices.";},2000);
 };
 document.getElementById("activate-btn").onclick=async function(){
-  var msg=document.getElementById("qr-msg"),backendMode=cur().backend;
-  msg.textContent="Switching live WhatsApp bot to "+B[biz].nm+" ("+mode+")...";
+  var msg=document.getElementById("qr-msg"),backendMode=B[biz].backend;
+  msg.textContent="Switching live WhatsApp bot to "+B[biz].nm+"...";
   try{
     var r=await fetch(API_BASE+"/api/persona",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:backendMode,updatedBy:"WhatsApp Agents Showcase"})});
     var d=await r.json();
-    msg.textContent=d.success?"✅ Live WhatsApp bot is now running: "+B[biz].nm+" ("+mode+")":"⚠️ "+(d.error||"Switch failed");
+    msg.textContent=d.success?"✅ Live WhatsApp bot is now running: "+B[biz].nm:"⚠️ "+(d.error||"Switch failed");
   }catch(e){
     msg.textContent="❌ Could not reach Render backend.";
   }
 };
 checkQR();
 setInterval(checkQR,6000);
-play();
+playBoth();
 </script>
 </body>
 </html>
