@@ -1,99 +1,129 @@
-# ⚡🔧 Project 13: Electrical & Plumbing Site Management — WhatsApp AI Vault & Laborers Dispatch Engine
+# ⚡🔧 Arasan Electrical & Plumbing — Complete WhatsApp AI Command Center Guide
 
-**Owner & Architect:** Suresh Kumar — SoloDeveloper ([solodeveloper.pro](https://solodeveloper.pro))  
-**Client Persona:** Sri Meenakshi Electrical & Plumbing Works (Er. Rajesh Kannan / Contractor Team)  
-**Location:** Madurai, Tamil Nadu, India  
-**System Status:** 🟢 Production Ready (Integrated with Baileys WhatsApp Assistant & n8n)  
-**Operating Principle:** 100% Permanent Free-Tier ($0/month)
-
----
-
-## 📌 1. திட்டத்தின் நோக்கம் & பின்னணி (Executive Overview)
-
-வீடு மற்றும் வணிகக் கட்டிடக் கட்டுமானத்தில் **எலக்ட்ரிக்கல் & பிளம்பிங் (MEP)** வேலைகளில் மிக முக்கியமான சில நிலைகள் பூச்சு அல்லது கான்கிரீட் போடுவதற்கு முன்னரே மறைக்கப்பட்டு விடுகின்றன:
-1. **ரூஃப் கான்கிரீட் பைப்ஸ் (Roof Slab Piping):** கான்கிரீட் ஊற்றுவதற்கு முன் ஸ்லாப்பில் பதிக்கப்படும் பிளம்பிங் மற்றும் எலக்ட்ரிக்கல் கன்டியூட் பைப்ஸ்.
-2. **கார்டி எடுத்த பைப்ஸ் (Wall Chasing / Concealed Piping):** சுவரில் கட்டிங் (கார்டி) எடுத்து பைப் மற்றும் சுவிட்ச் பாக்ஸ் பொருத்தும் நிலை (சிமெண்ட் பூச்சுக்கு முன்).
-3. **பாத்ரூம் பிளம்பிங் (Bathroom Under-Floor / Wall Plumbing):** டைல்ஸ் ஒட்டுவதற்கு முன் பதிக்கப்படும் இன்லெட், அவுட்லெட் மற்றும் வால்-மவுண்டட் டைவர்ஷன் பைப்லைன்கள்.
-
-பிற்காலத்தில் சுவரில் ஆணி அடிக்கும்போதோ அல்லது லீக்கேஜ் வரும்போதோ, இந்த ஒரிஜினல் போட்டோக்கள் கைவசம் இருப்பது மிக அவசியம். இந்த அமைப்பு வாட்ஸ்அப் வழியாகவே அனைத்தையும் தானாகப் பதிவு செய்து, பாதுகாத்து, தேவைப்படும்போது திரும்ப அனுப்புகிறது.
+**Last Updated:** December 9, 2026  
+**Live Server:** [https://whatsapp-assistant-iqpi.onrender.com/](https://whatsapp-assistant-iqpi.onrender.com/)  
+**Persona Mode:** `plumber` (`Arasan Electrical & Plumbing Site Assistant`)  
+**Google Sheet ID:** `1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc`  
+**Operating Cost:** ₹0 / month (100% Free Tier)  
+**Note:** Tally Prime integration is intentionally **excluded** from Arasan Electrical & Plumbing (Tally is only active on `dhanam_internal` and `meenakshi_traders`).
 
 ---
 
-## 🚀 2. முக்கிய வசதிகள் (Core Features)
+## 🎯 1. Core Capabilities (அரசன் எலக்ட்ரிக்கல் & பிளம்பிங் ஏஜென்ட் செய்யும் அனைத்து வேலைகள்)
 
-1. **Auto-Categorized Google Drive Vault (15 GB Free):**
-   - வாட்ஸ்அப்பில் போட்டோக்கள் மற்றும் தமிழ் வாய்ஸ் நோட் அனுப்பியவுடன், ஜெமினி AI தானாகவே சைட் பெயர் & வேலைப் பிரிவைப் பிரித்தறிந்து Google Drive-ல் ஃபோல்டர் அமைத்துச் சேமிக்கும்:
-     `📁 MEP Sites ➔ 📁 [Site Name] ➔ 📁 [Stage Name]/`
-2. **On-Demand Photo Dispatch (வாட்ஸ்அப் குரூப் & தனி நபர்):**
-   - வாட்ஸ்அப் குரூப்பில் உள்ள லேபரோ, ஓனரோ அல்லது கிளைன்ட்டோ:
-     *"ராம் நகர் சைட் பாத்ரூம் பிளம்பிங் போட்டோஸ் அனுப்பு"* அல்லது *"கான்கிரீட் பைப் போட்டோஸ் வேணும்"* என்று கேட்டால், உடனடி பதில் + Google Drive ஹை-ரெசல்யூஷன் லிங்க் அனுப்பப்படும்.
-3. **10-Member Laborers Directory:**
-   - 10 எலக்ட்ரிக்கல் & பிளம்பிங் பணியாளர்களின் விபரம் (தலைமை பிளம்பர், சீனியர் எலக்ட்ரீசியன், கார்டி ஸ்பெஷலிஸ்ட், ஃபிட்டர், ஹெல்பர்) கூகுள் ஷீட்டில் பராமரிக்கப்படும்.
-   - குரூப்பில் யார் கேட்டாலும் *"லேபர்ஸ் லிஸ்ட்"* நொடிப் பொழுதில் மொபைல் நம்பருடன் அனுப்பப்படும்.
-4. **Smart WhatsApp Group Bypass:**
-   - குரூப்பில் லேபர்கள் `!ai` என்று டைப் செய்யத் தேவையில்லை. சைட் போட்டோக்கள், ஆடியோ நோட், அல்லது வேலை சம்பந்தப்பட்ட வார்த்தைகள் (போட்டோ, பைப், லேபர்) இருந்தால் பாட் தானாகவே குரூப்பில் பதிலளிக்கும்.
-
----
-
-## 👥 3. 10 லேபர்கள் விபரம் (Pre-configured 10-Laborers Directory)
-
-| ID | பெயர் (Name) | பதவி (Role) | திறன் (Skill) | மொபைல் (Phone) | சைட் (Assigned Site) |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | Muthuvel (முத்துவேல்) | Head Plumber (தலைமை பிளம்பர்) | PPR / CPVC / Concealed Diverter | +91 98421 11001 | Anna Nagar Villa |
-| **2** | Senthil Kumar (செந்தில்) | Senior Electrician (சீனியர் எலக்ட்ரீசியன்) | 3-Phase DB / Conduit / Concealed Wiring | +91 98421 11002 | Ram Nagar Site |
-| **3** | Murugan (முருகன்) | Wall Chasing Specialist (கார்டி ஸ்பெஷலிஸ்ட்) | Chaser Machine / Box Fixing | +91 98421 11003 | Ram Nagar Site |
-| **4** | Karthi (கார்த்தி) | Plumbing Pipe Fitter (பிளம்பிங் ஃபிட்டர்) | PVC Drainage & Manhole Line | +91 98421 11004 | K.Pudur Commercial |
-| **5** | Velu (வேலு) | Roof Conduit Layer (ரூஃப் கான்கிரீட் பைப்) | Slab Conduit & Fan Box Tying | +91 98421 11005 | Anna Nagar Villa |
-| **6** | Ramu (ராமு) | Bathroom Plumbing (பாத்ரூம் ஃபிட்டிங்) | Wall Concealed Mixer / Diverter | +91 98421 11006 | Selvapuram House |
-| **7** | Dinesh (தினேஷ்) | Wireman (வயர்மேன்) | Cable Pulling / Inverter / Earthing | +91 98421 11007 | Selvapuram House |
-| **8** | Saravanan (சரவணன்) | Chasing & Plaster Assistant (கார்டி ஹெல்பர்) | Grooving / Pipe Clamping | +91 98421 11008 | Ram Nagar Site |
-| **9** | Pandian (பாண்டியன்) | Site Supervisor (சைட் சூப்பர்வைசர்) | Material Inspection / Quality Check | +91 98421 11009 | All Sites (Madurai) |
-| **10** | Mani (மணி) | Helper / Handler (ஹெல்பர் / லோடு) | Material Loading / Unloading | +91 98421 11010 | K.Pudur Commercial |
+### 1. 📸 Smart Site Photo Vault & Computer Vision (`logSitePhotos`, `fetchSitePhotos`)
+* Automatically classifies uploaded site photos (even without captions) into stages:
+  - `Roof_Concrete_Pipes` (ரூஃப் கான்கிரீட் பைப்ஸ்)
+  - `Wall_Chasing_Pipes` (சுவர் கார்டி & கன்சீல்டு பைப்ஸ்)
+  - `Bathroom_Plumbing` (பாத்ரூம் பிளம்பிங்)
+  - `Drainage_Sewage` (டிரைனேஜ் & கழிவுநீர் பைப்ஸ்)
+  - `Main_DB_Wiring` (மெயின் டிபி & எர்திங்)
+  - `Profile_LED_Work` / `False_Ceiling_Wiring`
+* Saves physical high-res images to Google Drive (`Arasan electrical & plumbing` folder) and logs metadata in `Site_Photos_Log`.
+* Dispatches actual image files directly to WhatsApp DM or Group on request (e.g., *"பொன்மேனி போட்டோ அனுப்பு"*).
 
 ---
 
-## 🔑 4. தேவைப்படும் கிரெடென்ஷியல்ஸ் & செட்டிங்ஸ் (Credentials Checklist)
-
-| கிரெடென்ஷியல் | எங்குள்ளது / என்ன தேவை | நிலை (Status) |
-| :--- | :--- | :--- |
-| **Google Gemini API Key** | `GEMINI_API_KEY` (Free AI Studio) | 🟢 **ஏற்கனவே உள்ளது** (`whatsapp-gemini-assistant/.env`) |
-| **Google Sheets OAuth2** | n8n Credential `XtknJPUddSwDeQRl` | 🟢 **ஏற்கனவே உள்ளது** (n8n Cloud-ல் இணைக்கப்பட்டுள்ளது) |
-| **Google Drive OAuth2** | Google Cloud Console ➔ Drive API Enable | 🟡 **Google Drive API Scope சேர்க்கப்பட வேண்டும்** |
-| **WhatsApp Baileys Session** | QR Code Scan (`.baileys_auth`) | 🟢 **உடனடியாக ஸ்கேன் செய்யத் தயார்** |
+### 2. 🛡️ 4-Layer Anti-Old-Photo & GPS Proof Guard (`photoGuard.js`)
+Protects against workers submitting old photos, forwarded photos, or screenshots:
+1. **SHA-256 Duplicate Fingerprint:** Blocks exact re-uploads of previously sent photos (`data/photo_hashes.json`).
+2. **WhatsApp Forwarded Check:** Detects `isForwarded` / `forwardingScore > 0` and warns that forwarded photos are not accepted as live proof.
+3. **Zero-Dependency EXIF Parser (📎 Document Photos):** When sent as a **WhatsApp Document**, extracts camera `DateTimeOriginal` and GPS coordinates (`https://maps.google.com/?q=lat,lon`). Rejects photos with an older camera date than today's IST date (`OLD_CAMERA_EXIF_DATE`) and auto-logs GPS + camera time into `Tools_Tracking_Log` / notes.
+4. **GPS Map Camera Watermark & Screenshot Guard:** Reads visible **Date, Time & Location** watermarks on normal WhatsApp photos, rejects past dates or phone screenshots, and reminds workers to turn on Camera Watermark (or send as Document) if missing.
 
 ---
 
-## 📊 5. Google Sheet கட்டமைப்பு (CRM Schema)
-
-Google Sheet பெயர்: **`Electrical_Plumbing_Sites_CRM`**
-
-### Tab 1: `Site_Photos_Log`
-| Timestamp | Date | Site_Name | Stage_Category | Work_Type | Uploaded_By | Drive_Folder_URL | Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-
-### Tab 2: `Laborers_Directory`
-| ID | Name | Role | Skill | Phone | Assigned_Site | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+### 3. 👷 Daily Attendance, Half-Day, Advance & Weekly Salary (`Daily_Attendance_Site_Log`, `Weekly_Salary_Settlement`)
+* Voice/Text attendance logging with **IST Timezone accuracy** (`Asia/Kolkata`).
+* Tracks **Work_Type** (`Electrical` / `Plumbing`) per entry for accurate trade-wise labor cost splitting.
+* Supports `Present` (1.0x), `Half Day` (0.5x), `Absent` (0x), and `Advance` deductions.
+* Full CRUD: Create (`recordDailyAttendance`), Read (`queryDailyAttendance`), Update/Mark Paid (`markSalarySettlement`), Delete (`deleteDailyAttendance`).
 
 ---
 
-## ⚡ 6. மோட் மாற்றுவது எப்படி? (Switching to MEP Mode)
-
-சுரேஷின் வாட்ஸ்அப் நம்பரிலிருந்து கீழ்கண்ட ஏதேனும் ஒரு கமாண்டை அனுப்பினால் போதும்:
-* `!mode plumber` அல்லது `/mode plumber`
-* `!mode electrical`
-* *"switch to plumber"*
-
-**பாட் பதில் மெசேஜ்:**
-> ✅ *Switched!* Mode is now active: ⚡🔧 *Sri Meenakshi Electrical & Plumbing Site Assistant*.  
-> • Site photo archiving (Roof Concrete pipes, Wall Chasing/கார்டி, Bathroom plumbing) active.  
-> • 10 Laborers directory & auto-dispatch ready.  
-> • Group & DM on-demand photo retrieval active!
+### 4. 🧰 Tools & Equipment Tracking (`Tools_Tracking_Log`)
+* **Checkout (`logToolsCheckout`):** Logs Drilling Machine, கடப்பாறை, மம்பட்டி, தும்புச்சாக்கர் கயிறு, Chaser Machine, Ladder with Site Name, Responsible Person, Quantity, Date, and GPS/Camera Time (when photo sent as Document) as `Out at Site`.
+* **Return / Left at Site (`updateToolsReturn`):** Marks tools `Returned` or `Left at Site`.
+* **Missing Tools Check (`queryToolsStatus`):** Lists all pending/unreturned tools and who is responsible.
 
 ---
 
-## 📦 7. கிளைன்ட்டிற்குத் தனியாக கிளவுட் காப்பி அனுப்புவது எப்படி? (Client Cloud Deployment)
+### 5. ☕ Tea Cash Running Wallet + Designated Holder + Time Slots + Emergency Material Sync (`Site_Tea_Expense_Log` + `Site_Bills_Log`)
+1. **Designated Person Only (`manageTeaCashHolder`):** Restricts tea cash per site (`set_site`) or globally (`set_global`) to authorized person(s) only (`data/tea_cash_holders.json`). Unauthorized requests are blocked automatically.
+2. **Lump-Sum Top-Up (`Cash_Given`):** Records ₹500 / ₹1,000 given to a lead. If that person still has an unaccounted/remaining wallet balance (`> 0`), new top-ups are blocked until they account for the pending balance (unless boss explicitly overrides with `allowExtra`).
+3. **Time-Slot Expense Tracking (`Expense_Spent`):** Tags expenses by `Morning`, `Afternoon`, `Evening`, `Night`, or `Lump-Sum` and calculates Running Balance (`Total Given - Total Spent = Balance`).
+4. **Emergency Site Material from Tea Cash (`Site_Material_Bill`):** When contractor/owner materials run out on site and the lead buys urgent items using tea cash, **1 command updates 2 sheets automatically**:
+   - Deducts from the lead's Tea Cash Wallet (`Site_Tea_Expense_Log`).
+   - Logs a `Pending` recovery bill in `Site_Bills_Log` (`Paid Out By: Tea Cash (Lead)`, `Bill Owed By: Contractor / House Owner`).
 
-1. **Workflow JSON:** [`electrical_plumbing_whatsapp_workflow.json`](./electrical_plumbing_whatsapp_workflow.json) கோப்பை எடுத்து கிளைன்ட்டின் தனி n8n-ல் "Import Workflow" கொடுக்கவும்.
-2. **Google Sheet Template:** மேலே உள்ள 2 டேப்களைக் கொண்ட Google Sheet-ஐ கிளைன்ட்டின் ஜிமெயிலில் உருவாக்கிக் கொடுக்கவும்.
-3. **Baileys Engine:** கிளைன்ட்டின் வாட்ஸ்அப் நம்பருக்குத் தனி Render Web Service அல்லது லோக்கல் ரன்னர் இயக்கி QR கோடை ஸ்கேன் செய்து இணைத்துக் கொடுக்கலாம்.
+---
+
+### 6. 🧾 Site Bills, Payer Tagging & Collection (`Site_Bills_Log`)
+* Tracks **Paid Out By** (`Owner`, `Contractor`, `Self`, `Tea Cash (...)`) vs **Bill Owed By** (`Contractor`, `House Owner`, `Self`).
+* Full CRUD: `recordSiteBill`, `updateBillCollection` (`Pending` ➔ `Received`), `querySiteBillsAndBalances`, `fetchSiteBills` (dispatches bill images), `deleteSiteBill`.
+
+---
+
+### 7. 🏗️ 3 Work Types & Live Profit Tracker (`Sites_Master_Profit`, `Site_Payments_Received_Log`)
+Supports all 3 business work models via `manageSiteMaster` & `getSiteProfitReport`:
+1. **`Sqft_Contract`:** Builder/Engineer sq.ft rate (`Sqft_Area × Sqft_Rate`).
+2. **`Daily_Salary`:** Local 1–2 day repair/maintenance work billed by per-day salary/bill amount.
+3. **`Fixed_LumpSum`:** Fixed total package (e.g., ₹20,000) with **`Material_Paid_By`**:
+   - `Buyer`: Contractor/Owner supplies material (`Net Profit = Fixed Budget - Labor - Tea`).
+   - `Self`: We buy materials (`Material_Cost_By_Us` auto-deducts from `Site_Bills_Log` where `Bill Owed By = Self`).
+* **Half-Day Consistent Labor Formula:** Counts `*Present*` at `1.0x` and `*Half*` at `0.5x` in `Sites_Master_Profit`, matching `Weekly_Salary_Settlement`.
+* **Staged Payments (`recordSitePayment`):** Records contractor stage payments with multi-site split confirmation.
+
+---
+
+### 8. 👑 Live Behavior Rules (`manageLiveBehaviorRule`, `!rule`, `!rules`)
+* Add, list, delete, or clear custom AI rules directly via WhatsApp voice/text without editing code (`adminRulesManager.js`).
+
+---
+
+## 📊 2. Verified Google Sheet Schemas (`1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc`)
+
+* **`Site_Tea_Expense_Log` (11 Columns A–K):**  
+  `Date | Entry_Type | Category | Time_Slot | Site_Name | Tea_Cash_Holder | Labor_Count | Workers_List | Cash_Given_INR | Expense_Spent_INR | Notes`
+* **`Sites_Master_Profit` (20 Columns A–T):**  
+  `Site_Name | Work_Type | Engineer_Contractor | Sqft_Area | Sqft_Rate | Fixed_Budget_Amount | Material_Paid_By | Total_Contract_Amount | Electrical_Labor_Cost | Plumbing_Labor_Cost | Other_Labor_Cost | Total_Labor_Cost | Tea_Expense | Material_Cost_By_Us | Net_Profit | Profit_Percent | Status | Amount_Received | Balance_Receivable | Cash_Balance_On_Site`
+* **`Tools_Tracking_Log` (8 Columns A–H):**  
+  `Date | Site_Name | Responsible_Person | Tool_Name | Quantity | Status | Return_Date | Notes`
+* **`Site_Bills_Log` (12 Columns A–L):**  
+  `Date | Site Name | Worker | Paid Out By | Bill Owed By | Bill Amount | Collection Status | Received Date | Bill Details | Bill Image Link | Drive File ID | Logged At`
+* **`Daily_Attendance_Site_Log` (8 Columns A–H):**  
+  `Date | Labor ID | Name | Site | Salary | Attendance | Advance | Work_Type`
+* **`Weekly_Salary_Settlement` (10 Columns A–J):**  
+  `Week Period | Labor ID | Name | Days Worked | Salary | Gross Salary | Total Advance | Net Salary | Payment Status | Paid Date`
+
+---
+
+## 👥 3. Registered Arasan Team (`plumbingElectricalPersona.js`)
+
+| ID | Name | Role | Phone |
+| :---: | :--- | :--- | :--- |
+| **1** | Prabhu (பிரபு) | Fitter | 9600310448 |
+| **2** | Pandi (பாண்டி) | Fitter | 8695410060 |
+| **3** | Paal Pandi (பால் பாண்டி) | Helper | 8098287117 |
+| **4** | Sanjay (சஞ்சய்) | Fitter | 7708123560 |
+| **5** | Easwaren (ஈஸ்வரன்) | Helper | 8072842592 |
+| **6** | Vicky (விக்கி) | Fitter | 9043205943 |
+| **8** | Suresh (சுரேஷ்) | Helper | 8072239594 |
+| **9** | Kumareson (குமரேசன்) | Fitter | 7010124382 |
+| **10** | Aswin (அஸ்வின்) | Helper | 9159779787 |
+| **11** | Muthu (முத்து) | Fitter | 6380895983 |
+| **12** | Dhilip (திலீப்) | Supervisor | 8883332499 |
+
+---
+
+## ⚡ 4. Quick Switching & Sample WhatsApp Prompts
+
+* **Switch to Arasan Mode:** Send `!mode plumber` or `switch to plumber`
+* **Tools Checkout:** *"பொன்மேனி சைட்டுக்கு 1 Drilling Machine, 2 கடப்பாறை சஞ்சய் எடுத்துட்டு போறாரு"*
+* **Tea Wallet Top-Up:** *"விக்கிக்கு ₹500 டீ காசு போட்டுட்டேன்"*
+* **Tea Expense:** *"விக்கி: பொன்மேனி மார்னிங் டீ ₹80, ஈவினிங் டீ ₹70"*
+* **Emergency Material from Tea Cash:** *"பொன்மேனி சைட்ல 2 பெண்ட் தீர்ந்துருச்சு, விக்கி கிட்ட இருந்த டீ காசுல ₹220 கொடுத்து வாங்கிட்டோம், கான்ட்ராக்டர் பில்லு"*
+* **3 Work Types:**
+  - *"புது சைட்: பொன்மேனி, இன்ஜினியர் ராமச்சந்திரன், 1500 sq.ft, ரேட் ₹120"*
+  - *"சில்லறை வேலை: கே.புதூர் முருகன் வீடு, 2 நாள் சம்பள வேலை, பில் ₹4,500"*
+  - *"அண்ணா நகர் பாத்ரூம் ஒர்க் ₹20,000 பிக்ஸ்டு, மெட்டீரியல் நம்மளுது"*
