@@ -9,37 +9,42 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
+      --bg: #070b14;
+      --card: #0f172a;
       --card-2: #1e293b;
-      --border: #263244;
+      --card-hover: #172033;
+      --border: #243247;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #facc15;
       --accent-dark: #eab308;
       --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
       --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
       --danger: #ef4444;
+      --radius: 14px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.06), transparent 40%), var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 90px;
+      padding-bottom: 96px;
     }
     header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
+      padding: 12px 18px;
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
     }
     .header-inner {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -47,22 +52,37 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
-      width: 40px; height: 40px; border-radius: 10px;
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.35);
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(250, 204, 21, 0.06));
+      border: 1px solid rgba(250, 204, 21, 0.4);
       display: grid; place-items: center; font-size: 20px;
+      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.12);
     }
-    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; color: var(--accent); letter-spacing: 0.3px; }
-    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; color: var(--accent); letter-spacing: 0.4px; }
+    .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .conn-pill.ok { border-color: rgba(34, 197, 94, 0.4); background: var(--green-soft); color: #86efac; }
+    .conn-pill.warn { border-color: rgba(250, 204, 21, 0.4); background: rgba(250, 204, 21, 0.1); color: #fde047; }
     .btn {
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
+      padding: 8px 13px;
+      border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
@@ -70,91 +90,132 @@
       align-items: center;
       gap: 6px;
       font-family: inherit;
+      transition: all 0.15s ease;
     }
-    .btn:hover { border-color: var(--blue); }
+    .btn:hover { border-color: var(--blue); transform: translateY(-1px); }
+    .btn.active-toggle { border-color: var(--accent); background: rgba(250, 204, 21, 0.14); color: var(--accent); }
     .btn-primary {
       background: var(--accent);
       color: #0f172a;
       border-color: var(--accent);
       font-weight: 700;
     }
-    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
     .btn-green {
-      background: var(--green);
+      background: linear-gradient(135deg, #22c55e, #16a34a);
       color: #052e16;
-      border-color: var(--green);
-      font-weight: 700;
+      border-color: #22c55e;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.25);
     }
-    .btn-green:disabled, .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    .btn-green:hover { filter: brightness(1.06); }
+    .btn-green:disabled, .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
     .container {
-      max-width: 1200px;
-      margin: 16px auto;
+      max-width: 1240px;
+      margin: 18px auto;
       padding: 0 14px;
       display: grid;
       grid-template-columns: 1.45fr 1fr;
-      gap: 16px;
+      gap: 18px;
+      align-items: start;
     }
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .container { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
     .card-title {
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 700;
-      color: var(--accent);
-      margin: 0 0 12px 0;
+      color: var(--text);
+      margin: 0 0 14px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 24px; height: 24px;
+      border-radius: 7px;
+      background: rgba(250, 204, 21, 0.15);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 6px;
     }
-    @media (max-width: 600px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
     label {
       display: block;
       font-size: 11px;
       font-weight: 600;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 5px;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.45px;
     }
     input, select, textarea {
       width: 100%;
-      background: #0f172a;
+      background: #090e1a;
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 9px 11px;
-      border-radius: 8px;
-      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
       font-family: inherit;
+      transition: border-color 0.15s;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
     }
-    .stage-pills {
+
+    /* Trade Selector Cards */
+    .trade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .trade-card {
+      background: #090e1a;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+      transition: all 0.15s;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      gap: 10px;
     }
+    .trade-card:hover { border-color: var(--blue); background: var(--card-hover); }
+    .trade-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(250, 204, 21, 0.03));
+      box-shadow: 0 4px 16px rgba(250, 204, 21, 0.1);
+    }
+    .trade-icon { font-size: 22px; }
+    .trade-title { font-size: 14px; font-weight: 700; }
+    .trade-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* Stage Pills */
+    .stage-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .stage-pill {
-      background: #0f172a;
+      background: #090e1a;
       border: 1px solid var(--border);
       color: var(--text);
       padding: 8px 12px;
@@ -164,14 +225,31 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       transition: all 0.15s;
+      font-family: inherit;
     }
+    .stage-pill:hover { border-color: var(--blue); }
     .stage-pill.active {
       background: rgba(250, 204, 21, 0.16);
       border-color: var(--accent);
       color: var(--accent);
     }
+    .active-stage-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    /* Material Checklist */
     .toolbar {
       display: flex;
       gap: 8px;
@@ -179,101 +257,120 @@
       align-items: center;
       margin-bottom: 12px;
     }
-    .toolbar input[type="search"] { flex: 1; min-width: 170px; }
-    .item-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .toolbar input[type="search"] { flex: 1; min-width: 180px; }
+    .item-list { display: flex; flex-direction: column; gap: 8px; }
     .item-row {
-      background: #0f172a;
+      background: #090e1a;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
+      border-radius: 11px;
+      padding: 11px 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
       align-items: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    @media (max-width: 580px) {
+      .item-row { flex-direction: column; align-items: stretch; }
+      .qty-box { justify-content: flex-end; }
     }
     .item-row.selected {
-      border-color: rgba(34, 197, 94, 0.55);
-      background: rgba(34, 197, 94, 0.06);
+      border-color: rgba(34, 197, 94, 0.65);
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.09), rgba(34, 197, 94, 0.02));
     }
+    .item-main { flex: 1; min-width: 0; }
     .item-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
     .item-ta { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
-    .item-meta {
-      display: flex;
+    .item-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--card-2);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+    }
+    .chip.brand { color: #93c5fd; border-color: rgba(56, 189, 248, 0.25); }
+    .item-edit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 6px;
       margin-top: 6px;
-      flex-wrap: wrap;
     }
-    .item-meta input {
-      padding: 4px 7px;
-      font-size: 11.5px;
-      width: auto;
-      min-width: 100px;
-      flex: 1;
-      background: var(--card);
-    }
-    .qty-box {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .item-edit-grid input { padding: 5px 8px; font-size: 12px; background: var(--card); }
+
+    .qty-box { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .qty-btn {
-      width: 30px; height: 32px;
-      border-radius: 7px;
+      width: 34px; height: 36px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
       cursor: pointer;
+      display: grid; place-items: center;
     }
     .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .qty-btn.quick-add { width: auto; padding: 0 8px; font-size: 11.5px; color: var(--blue); }
     .qty-input {
-      width: 56px !important;
+      width: 58px !important;
       text-align: center;
-      padding: 6px 4px !important;
-      font-weight: 700;
-      font-size: 14px !important;
+      padding: 7px 4px !important;
+      font-weight: 800;
+      font-size: 14.5px !important;
     }
-    .unit-tag {
-      font-size: 11px;
-      color: var(--muted);
-      min-width: 38px;
-      text-align: center;
+    .unit-tag { font-size: 11.5px; color: var(--muted); min-width: 38px; text-align: center; font-weight: 600; }
+
+    /* Preview & Summary */
+    .selected-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .sel-chip {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #bbf7d0;
     }
     .preview-wrap {
-      background: #0f172a;
+      background: #090e1a;
       border: 1px dashed var(--border);
-      border-radius: 10px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 12px;
       text-align: center;
-      max-height: 620px;
+      max-height: 540px;
       overflow-y: auto;
     }
     .preview-wrap img {
       width: 100%;
       max-width: 440px;
-      border-radius: 6px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
       margin-bottom: 10px;
       background: #fff;
+      cursor: zoom-in;
     }
     .status-banner {
-      padding: 10px 12px;
-      border-radius: 8px;
+      padding: 11px 13px;
+      border-radius: 10px;
       font-size: 12.5px;
       margin-top: 10px;
       display: none;
     }
-    .status-banner.ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid var(--green); color: #bbf7d0; }
+    .status-banner.ok { display: block; background: var(--green-soft); border: 1px solid var(--green); color: #bbf7d0; }
     .status-banner.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--danger); color: #fecaca; }
     .status-banner a { color: var(--accent); font-weight: 700; }
+
     .auth-panel {
       display: none;
-      background: #0f172a;
+      background: #090e1a;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
@@ -281,13 +378,43 @@
     }
     .auth-panel.open { display: block; }
     .badge {
-      background: rgba(56, 189, 248, 0.15);
+      background: var(--blue-soft);
       color: var(--blue);
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
     }
+
+    /* Mobile Sticky Bar */
+    .mobile-bar {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 45;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (max-width: 980px) { .mobile-bar { display: flex; } }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 60;
+      padding: 20px;
+      overflow-y: auto;
+      text-align: center;
+    }
+    .lightbox.open { display: block; }
+    .lightbox img { max-width: 820px; width: 100%; border-radius: 8px; background: #fff; }
   </style>
 </head>
 <body>
@@ -296,16 +423,17 @@
       <div class="brand">
         <div class="brand-icon">⚡</div>
         <div>
-          <h1>ARASAN ELECTRICAL & PLUMBING</h1>
+          <h1>ARASAN ELECTRICAL &amp; PLUMBING</h1>
           <p>Quick Material Requirement List • Google Drive PDF + WhatsApp Scan Image</p>
         </div>
       </div>
       <div class="header-actions">
+        <span id="connStatusPill" class="conn-pill">⏳ Connecting...</span>
         <select id="langSelect" style="width:auto; padding:7px 10px; font-size:12.5px;">
           <option value="bilingual">Bilingual (EN + தமிழ்)</option>
           <option value="en">English Only</option>
         </select>
-        <button class="btn" onclick="toggleAuthPanel()">🔑 Server & Token</button>
+        <button class="btn" onclick="toggleAuthPanel()">🔑 Server &amp; Token</button>
       </div>
     </div>
     <div class="header-inner">
@@ -316,34 +444,34 @@
             <input id="apiBaseInput" placeholder="https://whatsapp-assistant-iqpi.onrender.com" />
           </div>
           <div>
-            <label>API_SECRET (Bearer Token)</label>
-            <input id="apiSecretInput" type="password" placeholder="Enter server API_SECRET" />
+            <label>API_SECRET (Leave blank if not set)</label>
+            <input id="apiSecretInput" type="password" placeholder="Optional Bearer token" />
           </div>
         </div>
         <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
-          <button class="btn btn-primary" onclick="saveConnectionSettings()">Save & Reload Sites/Templates</button>
+          <button class="btn btn-primary" onclick="saveConnectionSettings()">Save &amp; Reload Sites/Templates</button>
         </div>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Left Column: Form & Material Checklist -->
+    <!-- Left Column -->
     <div>
       <div class="card">
         <div class="card-title">
-          <span>1. Site & Customer Details</span>
+          <span><span class="step-num">1</span>Site &amp; Customer Details</span>
           <span class="badge" id="selectedCountBadge">0 items selected</span>
         </div>
         <div class="grid-2">
           <div>
-            <label>Select Site (from Google Sheet)</label>
+            <label>Select Site (Google Sheet)</label>
             <select id="siteSelect" onchange="onSiteSelectChange()">
-              <option value="">-- Loading or Enter New Site --</option>
+              <option value="">-- Loading Sites... --</option>
             </select>
           </div>
           <div>
-            <label>Site Name (Used on PDF & Drive)</label>
+            <label>Site Name (Shown on PDF &amp; Drive)</label>
             <input id="siteNameInput" placeholder="e.g. Ponmeni New House" oninput="schedulePreview()" />
           </div>
           <div>
@@ -359,7 +487,7 @@
             <input id="dateInput" type="date" onchange="schedulePreview()" />
           </div>
           <div>
-            <label>Notes / Brand Preference (Optional)</label>
+            <label>Notes / Brand Preference</label>
             <input id="notesInput" placeholder="e.g. Finolex pipe only, urgent morning delivery" oninput="schedulePreview()" />
           </div>
         </div>
@@ -367,23 +495,43 @@
 
       <div class="card">
         <div class="card-title">
-          <span>2. Select Quotation Type &amp; Work Stage</span>
+          <span><span class="step-num">2</span>Quotation Type &amp; Work Stage</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn" onclick="openStageModal('create')">➕ New Service</button>
-            <button class="btn" onclick="openStageModal('edit')">✏️ Edit Service</button>
+            <button class="btn" onclick="openStageModal('edit')">✏️ Edit</button>
             <button class="btn" onclick="deleteActiveStage()" style="color:#fca5a5;">🗑️ Delete</button>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
-          <button id="tradeBtnElectrical" class="stage-pill active" style="justify-content:center; padding:11px; font-size:14px;" onclick="setTrade('electrical')">⚡ Electrical Quotation</button>
-          <button id="tradeBtnPlumbing" class="stage-pill" style="justify-content:center; padding:11px; font-size:14px;" onclick="setTrade('plumbing')">🚿 Plumbing Quotation</button>
+
+        <div class="trade-grid">
+          <button id="tradeBtnElectrical" class="trade-card active" onclick="setTrade('electrical')">
+            <span class="trade-icon">⚡</span>
+            <div>
+              <div class="trade-title">Electrical Quotation</div>
+              <div class="trade-sub" id="elecSub">9 Stages • Site Start to Handover</div>
+            </div>
+          </button>
+          <button id="tradeBtnPlumbing" class="trade-card" onclick="setTrade('plumbing')">
+            <span class="trade-icon">🚿</span>
+            <div>
+              <div class="trade-title">Plumbing Quotation</div>
+              <div class="trade-sub" id="plumbSub">7 Stages • Borewell to Finishing</div>
+            </div>
+          </button>
         </div>
+
         <div class="stage-pills" id="stagePills"></div>
+
+        <div class="active-stage-banner" id="activeStageBanner">
+          <span id="activeStageLabel">Loading stage...</span>
+          <span class="badge" id="activeStagePhase">-</span>
+        </div>
+
         <div id="stageEditorBox" class="auth-panel" style="margin-top:12px;">
           <div class="grid-2" style="gap:8px;">
             <div>
               <label>Service Name (English) *</label>
-              <input id="stageFormEn" placeholder="e.g. Borewell Motor & Panel" />
+              <input id="stageFormEn" placeholder="e.g. Borewell Motor &amp; Panel" />
             </div>
             <div>
               <label>Service Name (Tamil)</label>
@@ -391,7 +539,7 @@
             </div>
           </div>
           <div style="margin-top:8px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
-            <div style="width:150px;">
+            <div style="width:155px;">
               <label>Quotation Type</label>
               <select id="stageFormCategory">
                 <option value="electrical">⚡ Electrical</option>
@@ -410,9 +558,10 @@
 
       <div class="card">
         <div class="card-title">
-          <span>3. Fill Required Materials (No Rates)</span>
-          <div style="display:flex; gap:6px;">
-            <button class="btn" onclick="saveCurrentStageTemplate()" title="Save added/edited items to default template">💾 Save Template</button>
+          <span><span class="step-num">3</span>Fill Required Materials (No Rates)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn" id="editModeBtn" onclick="toggleEditMode()">✏️ Edit / Delete Items</button>
+            <button class="btn" onclick="saveCurrentStageTemplate()">💾 Save Template</button>
             <button class="btn" onclick="clearAllQuantities()">🧹 Clear Qty</button>
           </div>
         </div>
@@ -426,8 +575,8 @@
 
         <div class="item-list" id="itemList"></div>
 
-        <!-- Add Custom Material Row -->
-        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <!-- Add Custom Material -->
+        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
           <label style="color:var(--blue); margin-bottom:8px;">+ Add Custom Material to This Stage</label>
           <div class="grid-2" style="gap:8px;">
             <input id="customNameEn" placeholder="Material Name (English) *" />
@@ -435,7 +584,7 @@
             <input id="customSpec" placeholder="Size / Spec (e.g. 1 inch / 2.5 sqmm)" />
             <div style="display:flex; gap:6px;">
               <input id="customBrand" placeholder="Brand" />
-              <input id="customUnit" placeholder="Unit (Nos/Coil)" style="max-width:100px;" value="Nos" />
+              <input id="customUnit" placeholder="Unit" style="max-width:85px;" value="Nos" />
               <button class="btn btn-primary" onclick="addCustomItem()">+ Add</button>
             </div>
           </div>
@@ -443,20 +592,22 @@
       </div>
     </div>
 
-    <!-- Right Column: Live Scan-Style Preview & Actions -->
-    <div>
+    <!-- Right Column: Preview & Actions -->
+    <div id="previewSection">
       <div class="card" style="position: sticky; top: 84px;">
         <div class="card-title">
-          <span>4. Scan-Copy Image Preview (WhatsApp)</span>
-          <span class="badge" id="pageCountBadge">1 Page</span>
+          <span><span class="step-num">4</span>Scan-Copy Preview (WhatsApp)</span>
+          <span class="badge" id="pageCountBadge">0 Pages</span>
         </div>
 
+        <div class="selected-summary" id="selectedSummary"></div>
+
         <div class="preview-wrap" id="previewWrap">
-          <p style="color:var(--muted); font-size:13px;">Enter quantity &gt; 0 on any material to preview the scan copy.</p>
+          <p style="color:var(--muted); font-size:13px;">Enter quantity &gt; 0 on any material to preview the A4 scan copy.</p>
         </div>
 
         <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
-          <button class="btn btn-green" id="submitBtn" onclick="submitQuotation()" style="justify-content:center; padding:12px; font-size:14px;">
+          <button class="btn btn-green" id="submitBtn" onclick="submitQuotation()" style="justify-content:center; padding:13px; font-size:14px;">
             ☁️ Save PDF to Drive &amp; Send Image on WhatsApp
           </button>
           <div style="display:flex; gap:8px;">
@@ -470,11 +621,26 @@
     </div>
   </main>
 
+  <div class="mobile-bar">
+    <div>
+      <div style="font-size:13px; font-weight:700;" id="mobileCountText">0 items selected</div>
+      <div style="font-size:11px; color:var(--muted);" id="mobileStageText">Ready</div>
+    </div>
+    <button class="btn btn-green" onclick="document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth' })">
+      Preview &amp; Send ↓
+    </button>
+  </div>
+
+  <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" src="" alt="Preview Zoom" />
+  </div>
+
   <script>
     const RENDER_FALLBACK_URL = 'https://whatsapp-assistant-iqpi.onrender.com';
     let stages = [];
     let activeTrade = 'electrical';
     let activeStageId = '';
+    let editMode = false;
     let renderedPageDataUrls = [];
     let previewTimer = null;
 
@@ -496,6 +662,14 @@
       document.getElementById('authPanel').classList.toggle('open');
     }
 
+    function toggleEditMode() {
+      editMode = !editMode;
+      const btn = document.getElementById('editModeBtn');
+      btn.classList.toggle('active-toggle', editMode);
+      btn.textContent = editMode ? '✅ Done Editing' : '✏️ Edit / Delete Items';
+      renderItems();
+    }
+
     function saveConnectionSettings() {
       const base = document.getElementById('apiBaseInput').value.trim().replace(/\/+$/, '');
       const sec = document.getElementById('apiSecretInput').value.trim();
@@ -503,6 +677,12 @@
       localStorage.setItem('arasan_api_secret', sec);
       document.getElementById('authPanel').classList.remove('open');
       loadInitialData();
+    }
+
+    function setConnStatus(text, type) {
+      const el = document.getElementById('connStatusPill');
+      el.className = 'conn-pill ' + (type || '');
+      el.textContent = text;
     }
 
     function showStatus(msg, isError = false) {
@@ -516,12 +696,14 @@
       const secret = getApiSecret();
       document.getElementById('apiBaseInput').value = apiBase;
       document.getElementById('apiSecretInput').value = secret;
+      setConnStatus('⏳ Connecting...', '');
 
       try {
         const headers = {};
         if (secret) headers['Authorization'] = `Bearer ${secret}`;
         const res = await fetch(`${apiBase}/api/arasan/materials/templates`, { headers });
         if (res.status === 401) {
+          setConnStatus('🔑 Token Required', 'warn');
           document.getElementById('authPanel').classList.add('open');
           showStatus('🔑 Please enter your server <b>API_SECRET</b> above and click Save.', true);
           return;
@@ -535,7 +717,6 @@
         }));
         if (!activeStageId && stages.length > 0) activeStageId = stages[0].id;
 
-        // Populate Sites dropdown
         const siteSel = document.getElementById('siteSelect');
         siteSel.innerHTML = '<option value="">-- Select Existing Site or Type New --</option>';
         (data.sites || []).forEach(s => {
@@ -546,11 +727,15 @@
           siteSel.appendChild(opt);
         });
 
-        renderStagePills();
-        renderItems();
-        schedulePreview();
+        setConnStatus(`🟢 Connected • ${(data.sites || []).length} Sites`, 'ok');
+        setTrade(activeTrade);
       } catch (err) {
-        showStatus(`⚠️ Connection error: ${err.message}. Check Server URL / API_SECRET.`, true);
+        setConnStatus('🟡 Offline Catalog', 'warn');
+        if (stages.length > 0) {
+          if (!activeStageId) activeStageId = stages[0].id;
+          setTrade(activeTrade);
+        }
+        showStatus(`⚠️ Backend connection note: ${escapeHtml(err.message)}`, true);
       }
     }
 
@@ -570,6 +755,12 @@
       activeTrade = trade === 'plumbing' ? 'plumbing' : 'electrical';
       document.getElementById('tradeBtnElectrical').classList.toggle('active', activeTrade === 'electrical');
       document.getElementById('tradeBtnPlumbing').classList.toggle('active', activeTrade === 'plumbing');
+
+      const elecCount = stages.filter(s => (s.category || 'electrical') === 'electrical').length;
+      const plumbCount = stages.filter(s => (s.category || 'electrical') === 'plumbing').length;
+      document.getElementById('elecSub').textContent = `${elecCount} Stages • Site Start to Handover`;
+      document.getElementById('plumbSub').textContent = `${plumbCount} Stages • Borewell to Finishing`;
+
       const filtered = stages.filter(s => (s.category || 'electrical') === activeTrade);
       if (filtered.length > 0 && !filtered.some(s => s.id === activeStageId)) {
         activeStageId = filtered[0].id;
@@ -592,7 +783,7 @@
         const btn = document.createElement('button');
         btn.className = 'stage-pill' + (st.id === activeStageId ? ' active' : '');
         const count = (st.items || []).filter(i => Number(i.qty) > 0).length;
-        btn.innerHTML = `<span>${st.icon || '🛠️'}</span><span>${st.nameEn}</span>${count > 0 ? `<span class="badge">${count}</span>` : ''}`;
+        btn.innerHTML = `<span>${st.icon || '🛠️'}</span><span>${escapeHtml(st.nameEn)}</span>${count > 0 ? `<span class="badge">${count}</span>` : ''}`;
         btn.onclick = () => {
           activeStageId = st.id;
           renderStagePills();
@@ -601,6 +792,14 @@
         };
         wrap.appendChild(btn);
       });
+
+      const active = getActiveStage();
+      if (active) {
+        const lang = document.getElementById('langSelect').value;
+        document.getElementById('activeStageLabel').innerHTML = `<b>${active.icon || '🛠️'} ${escapeHtml(active.nameEn)}</b>${lang === 'bilingual' && active.nameTa ? ` — <span style="color:#cbd5e1;">${escapeHtml(active.nameTa)}</span>` : ''}`;
+        document.getElementById('activeStagePhase').textContent = active.phase || (activeTrade === 'plumbing' ? 'Plumbing' : 'Electrical');
+        document.getElementById('mobileStageText').textContent = active.nameEn;
+      }
     }
 
     function renderItems() {
@@ -612,11 +811,11 @@
       const lang = document.getElementById('langSelect').value;
 
       list.innerHTML = '';
-      let selectedCount = 0;
+      let selectedItems = [];
 
       stage.items.forEach((item, idx) => {
         const qty = Number(item.qty) || 0;
-        if (qty > 0) selectedCount++;
+        if (qty > 0) selectedItems.push(item);
         if (onlySel && qty <= 0) return;
         if (q) {
           const hay = `${item.nameEn} ${item.nameTa} ${item.spec} ${item.brand}`.toLowerCase();
@@ -625,37 +824,63 @@
 
         const row = document.createElement('div');
         row.className = 'item-row' + (qty > 0 ? ' selected' : '');
+
+        const leftHtml = editMode
+          ? `
+            <div class="item-main">
+              <div class="item-edit-grid">
+                <input value="${escapeHtml(item.nameEn)}" placeholder="Material Name (EN)" onchange="updateField(${idx}, 'nameEn', this.value)" />
+                <input value="${escapeHtml(item.nameTa || '')}" placeholder="Tamil Name (தமிழ்)" onchange="updateField(${idx}, 'nameTa', this.value)" />
+                <input value="${escapeHtml(item.spec || '')}" placeholder="Size/Spec" onchange="updateField(${idx}, 'spec', this.value)" />
+                <div style="display:flex; gap:6px;">
+                  <input value="${escapeHtml(item.brand || '')}" placeholder="Brand" onchange="updateField(${idx}, 'brand', this.value)" />
+                  <input value="${escapeHtml(item.unit || 'Nos')}" placeholder="Unit" style="max-width:68px;" onchange="updateField(${idx}, 'unit', this.value)" />
+                </div>
+              </div>
+            </div>
+          `
+          : `
+            <div class="item-main">
+              <div class="item-name">${escapeHtml(item.nameEn)}</div>
+              ${lang === 'bilingual' && item.nameTa ? `<div class="item-ta">${escapeHtml(item.nameTa)}</div>` : ''}
+              <div class="item-chips">
+                ${item.spec ? `<span class="chip">${escapeHtml(item.spec)}</span>` : ''}
+                ${item.brand ? `<span class="chip brand">${escapeHtml(item.brand)}</span>` : ''}
+              </div>
+            </div>
+          `;
+
         row.innerHTML = `
-          <div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-              <input value="${escapeHtml(item.nameEn)}" placeholder="Material Name (EN)" style="font-weight:600; flex:1.3; min-width:150px; padding:5px 8px;" onchange="updateField(${idx}, 'nameEn', this.value)" />
-              ${lang === 'bilingual' ? `<input value="${escapeHtml(item.nameTa || '')}" placeholder="Tamil Name (தமிழ்)" style="flex:1; min-width:130px; padding:5px 8px; color:#cbd5e1;" onchange="updateField(${idx}, 'nameTa', this.value)" />` : ''}
-            </div>
-            <div class="item-meta">
-              <input value="${escapeHtml(item.spec || '')}" placeholder="Size/Spec" onchange="updateField(${idx}, 'spec', this.value)" />
-              <input value="${escapeHtml(item.brand || '')}" placeholder="Brand" onchange="updateField(${idx}, 'brand', this.value)" />
-              <input value="${escapeHtml(item.unit || 'Nos')}" placeholder="Unit" style="max-width:70px; flex:0;" onchange="updateField(${idx}, 'unit', this.value)" />
-            </div>
-          </div>
+          ${leftHtml}
           <div class="qty-box">
             <button class="qty-btn" onclick="stepQty(${idx}, -1)">−</button>
             <input class="qty-input" type="number" min="0" step="1" value="${qty}" oninput="setQty(${idx}, this.value)" />
             <button class="qty-btn" onclick="stepQty(${idx}, 1)">+</button>
+            <button class="qty-btn quick-add" onclick="stepQty(${idx}, 5)" title="Add +5">+5</button>
             <span class="unit-tag">${escapeHtml(item.unit || 'Nos')}</span>
-            <button class="qty-btn" title="Delete Material" style="color:#fca5a5;" onclick="deleteItem(${idx})">🗑️</button>
+            ${editMode ? `<button class="qty-btn" title="Delete Material" style="color:#fca5a5;" onclick="deleteItem(${idx})">🗑️</button>` : ''}
           </div>
         `;
         list.appendChild(row);
       });
 
-      document.getElementById('selectedCountBadge').textContent = `${selectedCount} items selected`;
+      updateSelectedSummary(selectedItems);
+    }
+
+    function updateSelectedSummary(selectedItems) {
+      const count = selectedItems.length;
+      document.getElementById('selectedCountBadge').textContent = `${count} items selected`;
+      document.getElementById('mobileCountText').textContent = `${count} item${count === 1 ? '' : 's'} selected`;
+      const sumWrap = document.getElementById('selectedSummary');
+      sumWrap.innerHTML = selectedItems
+        .map(it => `<span class="sel-chip">${escapeHtml(truncateText(it.nameEn, 24))} × <b>${it.qty} ${escapeHtml(it.unit || 'Nos')}</b></span>`)
+        .join('');
     }
 
     function deleteItem(idx) {
       const stage = getActiveStage();
       if (!stage || !stage.items[idx]) return;
-      const name = stage.items[idx].nameEn;
-      if (!confirm(`Delete "${name}" from ${stage.nameEn}? (Click Save Template to persist)`)) return;
+      if (!confirm(`Delete "${stage.items[idx].nameEn}" from ${stage.nameEn}? (Click Save Template to persist)`)) return;
       stage.items.splice(idx, 1);
       renderStagePills();
       renderItems();
@@ -665,8 +890,7 @@
     let stageFormMode = 'create';
     function openStageModal(mode) {
       stageFormMode = mode;
-      const box = document.getElementById('stageEditorBox');
-      box.classList.add('open');
+      document.getElementById('stageEditorBox').classList.add('open');
       if (mode === 'edit') {
         const st = getActiveStage();
         if (!st) return;
@@ -704,9 +928,7 @@
           ? { stageId: activeStageId, nameEn, nameTa, icon, category }
           : { nameEn, nameTa, icon, category };
         const res = await fetch(`${apiBase}/api/arasan/materials/stages`, {
-          method,
-          headers,
-          body: JSON.stringify(body)
+          method, headers, body: JSON.stringify(body)
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Failed to save service');
@@ -729,7 +951,7 @@
         setTrade(activeTrade);
         showStatus(`✅ Service <b>${escapeHtml(nameEn)}</b> saved!`);
       } catch (err) {
-        showStatus(`⚠️ Error saving service: ${err.message}`, true);
+        showStatus(`⚠️ Error saving service: ${escapeHtml(err.message)}`, true);
       }
     }
 
@@ -743,20 +965,15 @@
       if (secret) headers['Authorization'] = `Bearer ${secret}`;
       try {
         const res = await fetch(`${apiBase}/api/arasan/materials/stages`, {
-          method: 'DELETE',
-          headers,
-          body: JSON.stringify({ stageId: st.id })
+          method: 'DELETE', headers, body: JSON.stringify({ stageId: st.id })
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Failed to delete service');
         stages = stages.filter(s => s.id !== st.id);
-        activeStageId = stages[0] ? stages[0].id : '';
-        renderStagePills();
-        renderItems();
-        schedulePreview();
+        setTrade(activeTrade);
         showStatus(`🗑️ Deleted service <b>${escapeHtml(st.nameEn)}</b>.`);
       } catch (err) {
-        showStatus(`⚠️ Delete service failed: ${err.message}`, true);
+        showStatus(`⚠️ Delete service failed: ${escapeHtml(err.message)}`, true);
       }
     }
 
@@ -783,8 +1000,7 @@
       if (!stage || !stage.items[idx]) return;
       stage.items[idx].qty = Math.max(0, Number(val) || 0);
       renderStagePills();
-      const count = stage.items.filter(i => Number(i.qty) > 0).length;
-      document.getElementById('selectedCountBadge').textContent = `${count} items selected`;
+      updateSelectedSummary(stage.items.filter(i => Number(i.qty) > 0));
       schedulePreview();
     }
 
@@ -829,24 +1045,21 @@
         const headers = { 'Content-Type': 'application/json' };
         if (secret) headers['Authorization'] = `Bearer ${secret}`;
         const res = await fetch(`${apiBase}/api/arasan/materials/templates`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ stageId: stage.id, items: stage.items })
+          method: 'POST', headers, body: JSON.stringify({ stageId: stage.id, items: stage.items })
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Failed to save template');
         showStatus(`✅ Saved updated template for <b>${escapeHtml(stage.nameEn)}</b>.`);
       } catch (err) {
-        showStatus(`⚠️ Template save failed: ${err.message}`, true);
+        showStatus(`⚠️ Template save failed: ${escapeHtml(err.message)}`, true);
       }
     }
 
     function schedulePreview() {
       clearTimeout(previewTimer);
-      previewTimer = setTimeout(renderScanPages, 160);
+      previewTimer = setTimeout(renderScanPages, 150);
     }
 
-    // Crisp A4 Scan-Copy Canvas Renderer (1240 x 1754 px) with native Tamil + English support
     function renderScanPages() {
       const stage = getActiveStage();
       const wrap = document.getElementById('previewWrap');
@@ -856,7 +1069,7 @@
       if (selected.length === 0) {
         renderedPageDataUrls = [];
         document.getElementById('pageCountBadge').textContent = '0 Pages';
-        wrap.innerHTML = '<p style="color:var(--muted); font-size:13px;">Enter quantity &gt; 0 on any material to preview the scan copy.</p>';
+        wrap.innerHTML = '<p style="color:var(--muted); font-size:13px;">Enter quantity &gt; 0 on any material to preview the A4 scan copy.</p>';
         return;
       }
 
@@ -878,16 +1091,13 @@
         canvas.height = 1754;
         const ctx = canvas.getContext('2d');
 
-        // White paper background
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Subtle outer scan border
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 3;
         ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 
-        // Header Banner
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(24, 24, canvas.width - 48, 138);
 
@@ -911,7 +1121,6 @@
         ctx.fillText(`Page ${p + 1} of ${totalPages}`, canvas.width - 56, 112);
         ctx.textAlign = 'left';
 
-        // Meta Info Box
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(46, 182, canvas.width - 92, notes ? 118 : 88);
         ctx.strokeStyle = '#e2e8f0';
@@ -935,7 +1144,6 @@
           ctx.fillText(`Note: ${notes}`, 64, 284);
         }
 
-        // Table Header
         let y = notes ? 324 : 294;
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(46, y, canvas.width - 92, 46);
@@ -994,7 +1202,6 @@
           y += rowH;
         });
 
-        // Footer
         ctx.fillStyle = '#64748b';
         ctx.font = '500 16px Inter, "Noto Sans Tamil", sans-serif';
         ctx.fillText(`Total Items on List: ${selected.length}  |  Generated by Arasan Electrical & Plumbing`, 56, canvas.height - 48);
@@ -1007,6 +1214,11 @@
 
         const img = document.createElement('img');
         img.src = dataUrl;
+        img.title = 'Click to zoom';
+        img.onclick = () => {
+          document.getElementById('lightboxImg').src = dataUrl;
+          document.getElementById('lightbox').classList.add('open');
+        };
         wrap.appendChild(img);
       }
 
@@ -1054,9 +1266,7 @@
         };
 
         const res = await fetch(`${apiBase}/api/arasan/materials/submit`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(payload)
+          method: 'POST', headers, body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Submission failed');
@@ -1070,7 +1280,7 @@
 
         showStatus(`✅ <b>Saved &amp; Processed!</b><br/>${waMsg}${driveLinkHtml}`);
       } catch (err) {
-        showStatus(`❌ Error: ${err.message}`, true);
+        showStatus(`❌ Error: ${escapeHtml(err.message)}`, true);
       } finally {
         btn.disabled = false;
         btn.textContent = '☁️ Save PDF to Drive & Send Image on WhatsApp';
@@ -1096,7 +1306,7 @@
       const site = document.getElementById('siteNameInput').value.trim() || 'Site';
       const dateStr = document.getElementById('dateInput').value;
       const lines = [
-        `⚡🔧 *Arasan Electrical & Plumbing*`,
+        `⚡🔧 *Arasan ${activeTrade === 'plumbing' ? 'Plumbing' : 'Electrical'}*`,
         `📋 *Material List:* ${stage.nameEn}`,
         `🏗️ *Site:* ${site}  |  📅 ${dateStr}`,
         ``
@@ -1120,7 +1330,6 @@
       }[m]));
     }
 
-    // Init
     document.getElementById('dateInput').value = new Date().toLocaleDateString('en-CA');
     document.getElementById('langSelect').addEventListener('change', () => {
       renderStagePills();
