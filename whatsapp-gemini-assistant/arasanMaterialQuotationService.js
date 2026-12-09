@@ -750,22 +750,33 @@ async function getActiveSitesAndContractors() {
     try {
       const token = await googleDriveService.getAccessToken();
 
-      // 2. Read 'Sites ' tab (Area | Contractor / Engineer Name | Gmap location | Status | Phone)
+      // 2. Read 'Sites ' tab dynamically by header row (Area | Contractor / Engineer Name | Mobile number | Gmap location | Status)
       try {
         const sitesTabRes = JSON.parse(await googleDriveService._makeHttpRequest(
-          `https://sheets.googleapis.com/v4/spreadsheets/${ARASAN_SHEET_ID}/values/${encodeURIComponent("'Sites '!A2:F")}`,
+          `https://sheets.googleapis.com/v4/spreadsheets/${ARASAN_SHEET_ID}/values/${encodeURIComponent("'Sites '!A1:F")}`,
           { headers: { Authorization: `Bearer ${token}` } }
         ));
-        (sitesTabRes.values || []).forEach(r => {
-          if (!r[0]) return;
-          upsert({
-            siteName: r[0],
-            engineerName: r[1] || '',
-            location: r[2] || r[0],
-            status: r[3] || 'On Going',
-            phone: r[4] || ''
+        const allRows = sitesTabRes.values || [];
+        if (allRows.length > 1) {
+          const hdrs = allRows[0].map(h => String(h || '').trim().toLowerCase());
+          const areaIdx = hdrs.findIndex(h => h.includes('area') || h.includes('site'));
+          const engIdx = hdrs.findIndex(h => h.includes('contractor') || h.includes('engineer'));
+          const phoneIdx = hdrs.findIndex(h => h.includes('mobile') || h.includes('phone'));
+          const locIdx = hdrs.findIndex(h => h.includes('gmap') || h.includes('location'));
+          const statusIdx = hdrs.findIndex(h => h.includes('status'));
+
+          allRows.slice(1).forEach(r => {
+            const areaVal = r[areaIdx !== -1 ? areaIdx : 0];
+            if (!areaVal) return;
+            upsert({
+              siteName: areaVal,
+              engineerName: engIdx !== -1 ? (r[engIdx] || '') : (r[1] || ''),
+              phone: phoneIdx !== -1 ? (r[phoneIdx] || '') : '',
+              location: locIdx !== -1 ? (r[locIdx] || areaVal) : areaVal,
+              status: statusIdx !== -1 ? (r[statusIdx] || 'On Going') : 'On Going'
+            });
           });
-        });
+        }
       } catch (e) {
         console.warn('[ArasanMaterials] Sites tab read warning:', e.message);
       }
