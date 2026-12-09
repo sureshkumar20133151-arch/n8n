@@ -460,33 +460,42 @@
     <div>
       <div class="card">
         <div class="card-title">
-          <span><span class="step-num">1</span>Site &amp; Customer Details</span>
-          <span class="badge" id="selectedCountBadge">0 items selected</span>
+          <span><span class="step-num">1</span>Active Site &amp; Contractor Details</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn" onclick="saveSiteContactFromForm()" title="Save site, contractor & phone for quick dropdown next time">💾 Save Contact</button>
+            <span class="badge" id="selectedCountBadge">0 items selected</span>
+          </div>
         </div>
         <div class="grid-2">
           <div>
-            <label>Select Site (Google Sheet)</label>
+            <label>Active Site / Location (Dropdown)</label>
             <select id="siteSelect" onchange="onSiteSelectChange()">
-              <option value="">-- Loading Sites... --</option>
+              <option value="">-- Loading Active Sites... --</option>
             </select>
           </div>
           <div>
-            <label>Site Name (Shown on PDF &amp; Drive)</label>
-            <input id="siteNameInput" placeholder="e.g. Ponmeni New House" oninput="schedulePreview()" />
+            <label>Existing Contractor / Engineer (Dropdown)</label>
+            <select id="contractorSelect" onchange="onContractorSelectChange()">
+              <option value="">-- Select Contractor / Engineer --</option>
+            </select>
           </div>
           <div>
-            <label>Customer / Engineer Name</label>
-            <input id="customerNameInput" placeholder="e.g. Ramachandran / Murugan" oninput="schedulePreview()" />
+            <label>Site Location (Shown on PDF &amp; Drive)</label>
+            <input id="siteNameInput" placeholder="e.g. Aanaiyur / Ponmeni" oninput="schedulePreview()" />
           </div>
           <div>
-            <label>Customer WhatsApp Number</label>
-            <input id="customerPhoneInput" placeholder="10-digit mobile (e.g. 9876543210)" />
+            <label>Contractor / Engineer Name</label>
+            <input id="customerNameInput" placeholder="e.g. Rama chandran / Sabiek" oninput="schedulePreview()" />
+          </div>
+          <div>
+            <label>WhatsApp Phone Number</label>
+            <input id="customerPhoneInput" placeholder="10-digit mobile (e.g. 9876543210)" oninput="schedulePreview()" />
           </div>
           <div>
             <label>Date</label>
             <input id="dateInput" type="date" onchange="schedulePreview()" />
           </div>
-          <div>
+          <div style="grid-column: 1 / -1;">
             <label>Notes / Brand Preference</label>
             <input id="notesInput" placeholder="e.g. Finolex pipe only, urgent morning delivery" oninput="schedulePreview()" />
           </div>
@@ -720,17 +729,9 @@
         }));
         if (!activeStageId && stages.length > 0) activeStageId = stages[0].id;
 
-        const siteSel = document.getElementById('siteSelect');
-        siteSel.innerHTML = '<option value="">-- Select Existing Site or Type New --</option>';
-        (data.sites || []).forEach(s => {
-          const opt = document.createElement('option');
-          opt.value = s.siteName;
-          opt.textContent = `${s.siteName}${s.engineerName && s.engineerName !== '-' ? ` (${s.engineerName})` : ''}`;
-          opt.dataset.engineer = s.engineerName || '';
-          siteSel.appendChild(opt);
-        });
+        populateSiteAndContractorDropdowns(data.sites || [], data.contractors || []);
 
-        setConnStatus(`🟢 Connected • ${(data.sites || []).length} Sites`, 'ok');
+        setConnStatus(`🟢 Connected • ${(data.sites || []).length} Active Sites`, 'ok');
         setTrade(activeTrade);
       } catch (err) {
         setConnStatus('🟡 Offline Catalog', 'warn');
@@ -742,15 +743,84 @@
       }
     }
 
+    function populateSiteAndContractorDropdowns(sitesList, contractorsList) {
+      const siteSel = document.getElementById('siteSelect');
+      siteSel.innerHTML = '<option value="">-- Select Active Site or Type New --</option>';
+      sitesList.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.siteName;
+        const parts = [s.siteName];
+        if (s.engineerName && s.engineerName !== '-') parts.push(s.engineerName);
+        if (s.phone) parts.push(s.phone);
+        opt.textContent = parts.join(' — ');
+        opt.dataset.engineer = s.engineerName || '';
+        opt.dataset.phone = s.phone || '';
+        siteSel.appendChild(opt);
+      });
+
+      const conSel = document.getElementById('contractorSelect');
+      conSel.innerHTML = '<option value="">-- Select Contractor / Engineer --</option>';
+      contractorsList.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = `${c.name}${c.sites && c.sites.length ? ` (${c.sites.join(', ')})` : ''}${c.phone ? ` — ${c.phone}` : ''}`;
+        opt.dataset.phone = c.phone || '';
+        opt.dataset.site = (c.sites && c.sites[0]) || '';
+        conSel.appendChild(opt);
+      });
+    }
+
     function onSiteSelectChange() {
       const sel = document.getElementById('siteSelect');
       if (sel.value) {
         document.getElementById('siteNameInput').value = sel.value;
         const opt = sel.options[sel.selectedIndex];
-        if (opt && opt.dataset.engineer && opt.dataset.engineer !== '-' && !document.getElementById('customerNameInput').value) {
+        if (opt && opt.dataset.engineer && opt.dataset.engineer !== '-') {
           document.getElementById('customerNameInput').value = opt.dataset.engineer;
         }
+        if (opt && opt.dataset.phone) {
+          document.getElementById('customerPhoneInput').value = opt.dataset.phone;
+        }
         schedulePreview();
+      }
+    }
+
+    function onContractorSelectChange() {
+      const sel = document.getElementById('contractorSelect');
+      if (sel.value) {
+        document.getElementById('customerNameInput').value = sel.value;
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.phone) {
+          document.getElementById('customerPhoneInput').value = opt.dataset.phone;
+        }
+        if (opt && opt.dataset.site && !document.getElementById('siteNameInput').value.trim()) {
+          document.getElementById('siteNameInput').value = opt.dataset.site;
+        }
+        schedulePreview();
+      }
+    }
+
+    async function saveSiteContactFromForm() {
+      const siteName = document.getElementById('siteNameInput').value.trim();
+      const engineerName = document.getElementById('customerNameInput').value.trim();
+      const phone = document.getElementById('customerPhoneInput').value.trim();
+      if (!siteName) return showStatus('⚠️ Enter a Site Location before saving contact.', true);
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      const headers = { 'Content-Type': 'application/json' };
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+      try {
+        const res = await fetch(`${apiBase}/api/arasan/materials/site-contact`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ siteName, engineerName, phone, status: 'On Going' })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Failed to save contact');
+        showStatus(`✅ Saved contact for <b>${escapeHtml(siteName)}</b>! Reloading dropdown...`);
+        loadInitialData();
+      } catch (err) {
+        showStatus(`⚠️ Save contact failed: ${escapeHtml(err.message)}`, true);
       }
     }
 

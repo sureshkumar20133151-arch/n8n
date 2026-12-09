@@ -4,6 +4,7 @@ const PDFDocument = require('pdfkit');
 const googleDriveService = require('./googleDriveService');
 
 const TEMPLATES_PATH = path.resolve(__dirname, 'data', 'arasan_material_templates.json');
+const SITE_CONTACTS_PATH = path.resolve(__dirname, 'data', 'arasan_site_contacts.json');
 const ARASAN_SHEET_ID = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
 
 const DEFAULT_STAGES = [
@@ -652,7 +653,12 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
     }
   }
 
-  // 4. Log to Google Sheet (Material_Quotations_Log)
+  // 4. Auto-remember site contact (contractor name & phone) for future dropdown selection
+  if (siteName && (customerName || customerPhone)) {
+    saveSiteContact({ siteName, engineerName: customerName, phone: customerPhone, status: 'On Going' });
+  }
+
+  // 5. Log to Google Sheet (Material_Quotations_Log)
   const sheetRes = await logMaterialQuotationToSheet({
     dateStr,
     siteName,
@@ -678,6 +684,149 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
   };
 }
 
+function loadLocalSiteContacts() {
+  try {
+    if (fs.existsSync(SITE_CONTACTS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(SITE_CONTACTS_PATH, 'utf-8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {
+    // ignore
+  }
+  return [];
+}
+
+function saveSiteContact({ siteName, engineerName, phone, location, status }) {
+  const cleanSite = String(siteName || '').trim();
+  if (!cleanSite) return { success: false, error: 'siteName is required' };
+
+  const dataDir = path.dirname(SITE_CONTACTS_PATH);
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+
+  const list = loadLocalSiteContacts();
+  const key = cleanSite.toLowerCase();
+  const idx = list.findIndex(s => String(s.siteName || '').trim().toLowerCase() === key);
+  const existing = idx !== -1 ? list[idx] : {};
+
+  const updated = {
+    siteName: cleanSite,
+    engineerName: String(engineerName || existing.engineerName || '').trim(),
+    phone: String(phone || existing.phone || '').trim(),
+    location: String(location || existing.location || cleanSite).trim(),
+    status: String(status || existing.status || 'On Going').trim()
+  };
+
+  if (idx !== -1) list[idx] = updated;
+  else list.push(updated);
+
+  fs.writeFileSync(SITE_CONTACTS_PATH, JSON.stringify(list, null, 2), 'utf-8');
+  return { success: true, site: updated, sites: list };
+}
+
+async function getActiveSitesAndContractors() {
+  const siteMap = new Map();
+  const upsert = (entry) => {
+    const sName = String(entry.siteName || '').trim();
+    if (!sName) return;
+    const key = sName.toLowerCase();
+    const cur = siteMap.get(key) || {
+      siteName: sName,
+      engineerName: '',
+      phone: '',
+      location: sName,
+      status: 'On Going'
+    };
+    if (entry.engineerName && entry.engineerName !== '-') cur.engineerName = String(entry.engineerName).trim();
+    if (entry.phone && entry.phone !== '-') cur.phone = String(entry.phone).trim();
+    if (entry.location && entry.location !== '-') cur.location = String(entry.location).trim();
+    if (entry.status && entry.status !== '-') cur.status = String(entry.status).trim();
+    siteMap.set(key, cur);
+  };
+
+  // 1. Seed from local saved site contacts
+  loadLocalSiteContacts().forEach(upsert);
+
+  if (googleDriveService.isConfigured()) {
+    try {
+      const token = await googleDriveService.getAccessToken();
+
+      // 2. Read 'Sites ' tab (Area | Contractor / Engineer Name | Gmap location | Status | Phone)
+      try {
+        const sitesTabRes = JSON.parse(await googleDriveService._makeHttpRequest(
+          `https://sheets.googleapis.com/v4/spreadsheets/${ARASAN_SHEET_ID}/values/${encodeURIComponent("'Sites '!A2:F")}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        ));
+        (sitesTabRes.values || []).forEach(r => {
+          if (!r[0]) return;
+          upsert({
+            siteName: r[0],
+            engineerName: r[1] || '',
+            location: r[2] || r[0],
+            status: r[3] || 'On Going',
+            phone: r[4] || ''
+          });
+        });
+      } catch (e) {
+        console.warn('[ArasanMaterials] Sites tab read warning:', e.message);
+      }
+
+      // 3. Read Sites_Master_Profit
+      try {
+        const profitRes = await googleDriveService.getSiteProfitReport('all');
+        if (profitRes && profitRes.success && Array.isArray(profitRes.sites)) {
+          profitRes.sites.forEach(s => {
+            upsert({
+              siteName: s.siteName,
+              engineerName: s.engineerName,
+              status: s.status || 'On Going'
+            });
+          });
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      // 4. Read Google Drive site folders under Arasan electrical & plumbing
+      try {
+        const q = `'1kFr-vNqFYDBbraiu11YD1Marn2siMcFo' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+        const driveRes = JSON.parse(await googleDriveService._makeHttpRequest(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        ));
+        (driveRes.files || []).forEach(f => {
+          upsert({ siteName: f.name, status: 'On Going' });
+        });
+      } catch (e) {
+        // ignore
+      }
+    } catch (err) {
+      console.warn('[ArasanMaterials] Failed fetching active sites:', err.message);
+    }
+  }
+
+  // Filter active/ongoing sites (keep unless explicitly Closed/Completed)
+  const sites = Array.from(siteMap.values()).filter(s => {
+    const st = (s.status || '').toLowerCase();
+    return !st.includes('closed') && !st.includes('completed') && !st.includes('inactive');
+  });
+
+  // Build unique contractors/engineers list
+  const contractorMap = new Map();
+  sites.forEach(s => {
+    if (!s.engineerName) return;
+    const key = s.engineerName.toLowerCase();
+    const cur = contractorMap.get(key) || { name: s.engineerName, phone: s.phone || '', sites: [] };
+    if (!cur.phone && s.phone) cur.phone = s.phone;
+    if (!cur.sites.includes(s.siteName)) cur.sites.push(s.siteName);
+    contractorMap.set(key, cur);
+  });
+
+  return {
+    sites,
+    contractors: Array.from(contractorMap.values())
+  };
+}
+
 module.exports = {
   DEFAULT_STAGES,
   getTemplates,
@@ -685,6 +834,8 @@ module.exports = {
   createStage,
   updateStage,
   deleteStage,
+  getActiveSitesAndContractors,
+  saveSiteContact,
   generateMaterialPdfBuffer,
   submitMaterialQuotation
 };

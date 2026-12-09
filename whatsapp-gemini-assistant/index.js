@@ -1933,24 +1933,30 @@ const server = http.createServer(async (req, res) => {
     if (matPath === '/api/arasan/materials/templates' && req.method === 'GET') {
       try {
         const stages = arasanMaterials.getTemplates();
-        let sites = [];
-        if (googleDriveService.isConfigured()) {
-          const siteRes = await googleDriveService.getSiteProfitReport('all');
-          if (siteRes && siteRes.success && Array.isArray(siteRes.sites)) {
-            sites = siteRes.sites.map(s => ({
-              siteName: s.siteName,
-              engineerName: s.engineerName,
-              workType: s.workType,
-              status: s.status
-            }));
-          }
-        }
+        const { sites, contractors } = await arasanMaterials.getActiveSitesAndContractors();
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
-        return res.end(JSON.stringify({ success: true, stages, sites }));
+        return res.end(JSON.stringify({ success: true, stages, sites, contractors }));
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
         return res.end(JSON.stringify({ success: false, error: err.message }));
       }
+    }
+
+    if (matPath === '/api/arasan/materials/site-contact' && req.method === 'POST') {
+      let body = '';
+      req.on('data', chunk => { body += chunk.toString(); });
+      req.on('end', () => {
+        try {
+          const parsed = JSON.parse(body || '{}');
+          const result = arasanMaterials.saveSiteContact(parsed);
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+      return;
     }
 
     if (matPath === '/api/arasan/materials/templates' && req.method === 'POST') {
