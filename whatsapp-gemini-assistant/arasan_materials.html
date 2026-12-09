@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arasan Electrical & Plumbing — Material Quotation Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #263244;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-dark: #eab308;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 90px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      display: grid; place-items: center; font-size: 20px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; color: var(--accent); letter-spacing: 0.3px; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .btn:hover { border-color: var(--blue); }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-green {
+      background: var(--green);
+      color: #052e16;
+      border-color: var(--green);
+      font-weight: 700;
+    }
+    .btn-green:disabled, .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 16px auto;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .stage-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stage-pill {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .stage-pill.active {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .toolbar input[type="search"] { flex: 1; min-width: 170px; }
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-row {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .item-row.selected {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.06);
+    }
+    .item-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .item-ta { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+    .item-meta {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .item-meta input {
+      padding: 4px 7px;
+      font-size: 11.5px;
+      width: auto;
+      min-width: 100px;
+      flex: 1;
+      background: var(--card);
+    }
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .qty-btn {
+      width: 30px; height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .qty-input {
+      width: 56px !important;
+      text-align: center;
+      padding: 6px 4px !important;
+      font-weight: 700;
+      font-size: 14px !important;
+    }
+    .unit-tag {
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 38px;
+      text-align: center;
+    }
+    .preview-wrap {
+      background: #0f172a;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    .preview-wrap img {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-top: 10px;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid var(--green); color: #bbf7d0; }
+    .status-banner.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--danger); color: #fecaca; }
+    .status-banner a { color: var(--accent); font-weight: 700; }
+    .auth-panel {
+      display: none;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .auth-panel.open { display: block; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1>ARASAN ELECTRICAL & PLUMBING</h1>
+          <p>Quick Material Requirement List • Google Drive PDF + WhatsApp Scan Image</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="langSelect" style="width:auto; padding:7px 10px; font-size:12.5px;">
+          <option value="bilingual">Bilingual (EN + தமிழ்)</option>
+          <option value="en">English Only</option>
+        </select>
+        <button class="btn" onclick="toggleAuthPanel()">🔑 Server & Token</button>
+      </div>
+    </div>
+    <div class="header-inner">
+      <div id="authPanel" class="auth-panel" style="width:100%;">
+        <div class="grid-2">
+          <div>
+            <label>Backend Server URL (Render)</label>
+            <input id="apiBaseInput" placeholder="https://whatsapp-assistant-iqpi.onrender.com" />
+          </div>
+          <div>
+            <label>API_SECRET (Bearer Token)</label>
+            <input id="apiSecretInput" type="password" placeholder="Enter server API_SECRET" />
+          </div>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="saveConnectionSettings()">Save & Reload Sites/Templates</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Form & Material Checklist -->
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <span>1. Site & Customer Details</span>
+          <span class="badge" id="selectedCountBadge">0 items selected</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Select Site (from Google Sheet)</label>
+            <select id="siteSelect" onchange="onSiteSelectChange()">
+              <option value="">-- Loading or Enter New Site --</option>
+            </select>
+          </div>
+          <div>
+            <label>Site Name (Used on PDF & Drive)</label>
+            <input id="siteNameInput" placeholder="e.g. Ponmeni New House" oninput="schedulePreview()" />
+          </div>
+          <div>
+            <label>Customer / Engineer Name</label>
+            <input id="customerNameInput" placeholder="e.g. Ramachandran / Murugan" oninput="schedulePreview()" />
+          </div>
+          <div>
+            <label>Customer WhatsApp Number</label>
+            <input id="customerPhoneInput" placeholder="10-digit mobile (e.g. 9876543210)" />
+          </div>
+          <div>
+            <label>Date</label>
+            <input id="dateInput" type="date" onchange="schedulePreview()" />
+          </div>
+          <div>
+            <label>Notes / Brand Preference (Optional)</label>
+            <input id="notesInput" placeholder="e.g. Finolex pipe only, urgent morning delivery" oninput="schedulePreview()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. Select Quotation Type &amp; Work Stage</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn" onclick="openStageModal('create')">➕ New Service</button>
+            <button class="btn" onclick="openStageModal('edit')">✏️ Edit Service</button>
+            <button class="btn" onclick="deleteActiveStage()" style="color:#fca5a5;">🗑️ Delete</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+          <button id="tradeBtnElectrical" class="stage-pill active" style="justify-content:center; padding:11px; font-size:14px;" onclick="setTrade('electrical')">⚡ Electrical Quotation</button>
+          <button id="tradeBtnPlumbing" class="stage-pill" style="justify-content:center; padding:11px; font-size:14px;" onclick="setTrade('plumbing')">🚿 Plumbing Quotation</button>
+        </div>
+        <div class="stage-pills" id="stagePills"></div>
+        <div id="stageEditorBox" class="auth-panel" style="margin-top:12px;">
+          <div class="grid-2" style="gap:8px;">
+            <div>
+              <label>Service Name (English) *</label>
+              <input id="stageFormEn" placeholder="e.g. Borewell Motor & Panel" />
+            </div>
+            <div>
+              <label>Service Name (Tamil)</label>
+              <input id="stageFormTa" placeholder="e.g. போர்வெல் மோட்டார் வேலை" />
+            </div>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="width:150px;">
+              <label>Quotation Type</label>
+              <select id="stageFormCategory">
+                <option value="electrical">⚡ Electrical</option>
+                <option value="plumbing">🚿 Plumbing</option>
+              </select>
+            </div>
+            <div style="width:80px;">
+              <label>Icon</label>
+              <input id="stageFormIcon" value="🛠️" />
+            </div>
+            <button class="btn btn-primary" onclick="saveStageForm()">Save Service</button>
+            <button class="btn" onclick="closeStageModal()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. Fill Required Materials (No Rates)</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" onclick="saveCurrentStageTemplate()" title="Save added/edited items to default template">💾 Save Template</button>
+            <button class="btn" onclick="clearAllQuantities()">🧹 Clear Qty</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="searchInput" placeholder="🔍 Search material (pipe, wire, box, CPVC...)" oninput="renderItems()" />
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; text-transform:none; font-size:12.5px; color:var(--text);">
+            <input type="checkbox" id="selectedOnlyChk" onchange="renderItems()" style="width:auto;" /> Selected Only
+          </label>
+        </div>
+
+        <div class="item-list" id="itemList"></div>
+
+        <!-- Add Custom Material Row -->
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+          <label style="color:var(--blue); margin-bottom:8px;">+ Add Custom Material to This Stage</label>
+          <div class="grid-2" style="gap:8px;">
+            <input id="customNameEn" placeholder="Material Name (English) *" />
+            <input id="customNameTa" placeholder="Tamil Name (தமிழ் - Optional)" />
+            <input id="customSpec" placeholder="Size / Spec (e.g. 1 inch / 2.5 sqmm)" />
+            <div style="display:flex; gap:6px;">
+              <input id="customBrand" placeholder="Brand" />
+              <input id="customUnit" placeholder="Unit (Nos/Coil)" style="max-width:100px;" value="Nos" />
+              <button class="btn btn-primary" onclick="addCustomItem()">+ Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Scan-Style Preview & Actions -->
+    <div>
+      <div class="card" style="position: sticky; top: 84px;">
+        <div class="card-title">
+          <span>4. Scan-Copy Image Preview (WhatsApp)</span>
+          <span class="badge" id="pageCountBadge">1 Page</span>
+        </div>
+
+        <div class="preview-wrap" id="previewWrap">
+          <p style="color:var(--muted); font-size:13px;">Enter quantity &gt; 0 on any material to preview the scan copy.</p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+          <button class="btn btn-green" id="submitBtn" onclick="submitQuotation()" style="justify-content:center; padding:12px; font-size:14px;">
+            ☁️ Save PDF to Drive &amp; Send Image on WhatsApp
+          </button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" style="flex:1; justify-content:center;" onclick="downloadImages()">🖼️ Download PNG</button>
+            <button class="btn" style="flex:1; justify-content:center;" onclick="copyWhatsAppText()">📋 Copy Text</button>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const RENDER_FALLBACK_URL = 'https://whatsapp-assistant-iqpi.onrender.com';
+    let stages = [];
+    let activeTrade = 'electrical';
+    let activeStageId = '';
+    let renderedPageDataUrls = [];
+    let previewTimer = null;
+
+    function getDefaultApiBase() {
+      const saved = localStorage.getItem('arasan_api_base');
+      if (saved) return saved.replace(/\/+$/, '');
+      const h = window.location.hostname;
+      if (h === 'localhost' || h === '127.0.0.1' || h.includes('onrender.com')) {
+        return window.location.origin;
+      }
+      return RENDER_FALLBACK_URL;
+    }
+
+    function getApiSecret() {
+      return localStorage.getItem('arasan_api_secret') || '';
+    }
+
+    function toggleAuthPanel() {
+      document.getElementById('authPanel').classList.toggle('open');
+    }
+
+    function saveConnectionSettings() {
+      const base = document.getElementById('apiBaseInput').value.trim().replace(/\/+$/, '');
+      const sec = document.getElementById('apiSecretInput').value.trim();
+      if (base) localStorage.setItem('arasan_api_base', base);
+      localStorage.setItem('arasan_api_secret', sec);
+      document.getElementById('authPanel').classList.remove('open');
+      loadInitialData();
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById('statusBanner');
+      el.className = 'status-banner ' + (isError ? 'err' : 'ok');
+      el.innerHTML = msg;
+    }
+
+    async function loadInitialData() {
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      document.getElementById('apiBaseInput').value = apiBase;
+      document.getElementById('apiSecretInput').value = secret;
+
+      try {
+        const headers = {};
+        if (secret) headers['Authorization'] = `Bearer ${secret}`;
+        const res = await fetch(`${apiBase}/api/arasan/materials/templates`, { headers });
+        if (res.status === 401) {
+          document.getElementById('authPanel').classList.add('open');
+          showStatus('🔑 Please enter your server <b>API_SECRET</b> above and click Save.', true);
+          return;
+        }
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Failed to load templates');
+
+        stages = (data.stages || []).map(st => ({
+          ...st,
+          items: (st.items || []).map(it => ({ ...it, qty: Number(it.defaultQty) || 0 }))
+        }));
+        if (!activeStageId && stages.length > 0) activeStageId = stages[0].id;
+
+        // Populate Sites dropdown
+        const siteSel = document.getElementById('siteSelect');
+        siteSel.innerHTML = '<option value="">-- Select Existing Site or Type New --</option>';
+        (data.sites || []).forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.siteName;
+          opt.textContent = `${s.siteName}${s.engineerName && s.engineerName !== '-' ? ` (${s.engineerName})` : ''}`;
+          opt.dataset.engineer = s.engineerName || '';
+          siteSel.appendChild(opt);
+        });
+
+        renderStagePills();
+        renderItems();
+        schedulePreview();
+      } catch (err) {
+        showStatus(`⚠️ Connection error: ${err.message}. Check Server URL / API_SECRET.`, true);
+      }
+    }
+
+    function onSiteSelectChange() {
+      const sel = document.getElementById('siteSelect');
+      if (sel.value) {
+        document.getElementById('siteNameInput').value = sel.value;
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.engineer && opt.dataset.engineer !== '-' && !document.getElementById('customerNameInput').value) {
+          document.getElementById('customerNameInput').value = opt.dataset.engineer;
+        }
+        schedulePreview();
+      }
+    }
+
+    function setTrade(trade) {
+      activeTrade = trade === 'plumbing' ? 'plumbing' : 'electrical';
+      document.getElementById('tradeBtnElectrical').classList.toggle('active', activeTrade === 'electrical');
+      document.getElementById('tradeBtnPlumbing').classList.toggle('active', activeTrade === 'plumbing');
+      const filtered = stages.filter(s => (s.category || 'electrical') === activeTrade);
+      if (filtered.length > 0 && !filtered.some(s => s.id === activeStageId)) {
+        activeStageId = filtered[0].id;
+      }
+      renderStagePills();
+      renderItems();
+      schedulePreview();
+    }
+
+    function getActiveStage() {
+      const filtered = stages.filter(s => (s.category || 'electrical') === activeTrade);
+      return filtered.find(s => s.id === activeStageId) || filtered[0] || stages[0];
+    }
+
+    function renderStagePills() {
+      const wrap = document.getElementById('stagePills');
+      wrap.innerHTML = '';
+      const filtered = stages.filter(s => (s.category || 'electrical') === activeTrade);
+      filtered.forEach(st => {
+        const btn = document.createElement('button');
+        btn.className = 'stage-pill' + (st.id === activeStageId ? ' active' : '');
+        const count = (st.items || []).filter(i => Number(i.qty) > 0).length;
+        btn.innerHTML = `<span>${st.icon || '🛠️'}</span><span>${st.nameEn}</span>${count > 0 ? `<span class="badge">${count}</span>` : ''}`;
+        btn.onclick = () => {
+          activeStageId = st.id;
+          renderStagePills();
+          renderItems();
+          schedulePreview();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderItems() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      const list = document.getElementById('itemList');
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const onlySel = document.getElementById('selectedOnlyChk').checked;
+      const lang = document.getElementById('langSelect').value;
+
+      list.innerHTML = '';
+      let selectedCount = 0;
+
+      stage.items.forEach((item, idx) => {
+        const qty = Number(item.qty) || 0;
+        if (qty > 0) selectedCount++;
+        if (onlySel && qty <= 0) return;
+        if (q) {
+          const hay = `${item.nameEn} ${item.nameTa} ${item.spec} ${item.brand}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'item-row' + (qty > 0 ? ' selected' : '');
+        row.innerHTML = `
+          <div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+              <input value="${escapeHtml(item.nameEn)}" placeholder="Material Name (EN)" style="font-weight:600; flex:1.3; min-width:150px; padding:5px 8px;" onchange="updateField(${idx}, 'nameEn', this.value)" />
+              ${lang === 'bilingual' ? `<input value="${escapeHtml(item.nameTa || '')}" placeholder="Tamil Name (தமிழ்)" style="flex:1; min-width:130px; padding:5px 8px; color:#cbd5e1;" onchange="updateField(${idx}, 'nameTa', this.value)" />` : ''}
+            </div>
+            <div class="item-meta">
+              <input value="${escapeHtml(item.spec || '')}" placeholder="Size/Spec" onchange="updateField(${idx}, 'spec', this.value)" />
+              <input value="${escapeHtml(item.brand || '')}" placeholder="Brand" onchange="updateField(${idx}, 'brand', this.value)" />
+              <input value="${escapeHtml(item.unit || 'Nos')}" placeholder="Unit" style="max-width:70px; flex:0;" onchange="updateField(${idx}, 'unit', this.value)" />
+            </div>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" onclick="stepQty(${idx}, -1)">−</button>
+            <input class="qty-input" type="number" min="0" step="1" value="${qty}" oninput="setQty(${idx}, this.value)" />
+            <button class="qty-btn" onclick="stepQty(${idx}, 1)">+</button>
+            <span class="unit-tag">${escapeHtml(item.unit || 'Nos')}</span>
+            <button class="qty-btn" title="Delete Material" style="color:#fca5a5;" onclick="deleteItem(${idx})">🗑️</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      document.getElementById('selectedCountBadge').textContent = `${selectedCount} items selected`;
+    }
+
+    function deleteItem(idx) {
+      const stage = getActiveStage();
+      if (!stage || !stage.items[idx]) return;
+      const name = stage.items[idx].nameEn;
+      if (!confirm(`Delete "${name}" from ${stage.nameEn}? (Click Save Template to persist)`)) return;
+      stage.items.splice(idx, 1);
+      renderStagePills();
+      renderItems();
+      schedulePreview();
+    }
+
+    let stageFormMode = 'create';
+    function openStageModal(mode) {
+      stageFormMode = mode;
+      const box = document.getElementById('stageEditorBox');
+      box.classList.add('open');
+      if (mode === 'edit') {
+        const st = getActiveStage();
+        if (!st) return;
+        document.getElementById('stageFormEn').value = st.nameEn || '';
+        document.getElementById('stageFormTa').value = st.nameTa || '';
+        document.getElementById('stageFormIcon').value = st.icon || '🛠️';
+        document.getElementById('stageFormCategory').value = st.category || activeTrade;
+      } else {
+        document.getElementById('stageFormEn').value = '';
+        document.getElementById('stageFormTa').value = '';
+        document.getElementById('stageFormIcon').value = activeTrade === 'plumbing' ? '🚿' : '⚡';
+        document.getElementById('stageFormCategory').value = activeTrade;
+      }
+    }
+
+    function closeStageModal() {
+      document.getElementById('stageEditorBox').classList.remove('open');
+    }
+
+    async function saveStageForm() {
+      const nameEn = document.getElementById('stageFormEn').value.trim();
+      const nameTa = document.getElementById('stageFormTa').value.trim();
+      const icon = document.getElementById('stageFormIcon').value.trim() || '🛠️';
+      const category = document.getElementById('stageFormCategory').value;
+      if (!nameEn) return alert('Service Name (English) is required.');
+
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      const headers = { 'Content-Type': 'application/json' };
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+
+      try {
+        const method = stageFormMode === 'edit' ? 'PUT' : 'POST';
+        const body = stageFormMode === 'edit'
+          ? { stageId: activeStageId, nameEn, nameTa, icon, category }
+          : { nameEn, nameTa, icon, category };
+        const res = await fetch(`${apiBase}/api/arasan/materials/stages`, {
+          method,
+          headers,
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Failed to save service');
+
+        if (stageFormMode === 'create' && data.stage) {
+          stages.push({ ...data.stage, items: [] });
+          activeTrade = data.stage.category || activeTrade;
+          activeStageId = data.stage.id;
+        } else if (stageFormMode === 'edit' && data.stage) {
+          const idx = stages.findIndex(s => s.id === activeStageId);
+          if (idx !== -1) {
+            stages[idx].nameEn = data.stage.nameEn;
+            stages[idx].nameTa = data.stage.nameTa;
+            stages[idx].icon = data.stage.icon;
+            stages[idx].category = data.stage.category;
+          }
+          activeTrade = data.stage.category || activeTrade;
+        }
+        closeStageModal();
+        setTrade(activeTrade);
+        showStatus(`✅ Service <b>${escapeHtml(nameEn)}</b> saved!`);
+      } catch (err) {
+        showStatus(`⚠️ Error saving service: ${err.message}`, true);
+      }
+    }
+
+    async function deleteActiveStage() {
+      const st = getActiveStage();
+      if (!st) return;
+      if (!confirm(`Delete entire service "${st.nameEn}" and its template?`)) return;
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      const headers = { 'Content-Type': 'application/json' };
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+      try {
+        const res = await fetch(`${apiBase}/api/arasan/materials/stages`, {
+          method: 'DELETE',
+          headers,
+          body: JSON.stringify({ stageId: st.id })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Failed to delete service');
+        stages = stages.filter(s => s.id !== st.id);
+        activeStageId = stages[0] ? stages[0].id : '';
+        renderStagePills();
+        renderItems();
+        schedulePreview();
+        showStatus(`🗑️ Deleted service <b>${escapeHtml(st.nameEn)}</b>.`);
+      } catch (err) {
+        showStatus(`⚠️ Delete service failed: ${err.message}`, true);
+      }
+    }
+
+    function updateField(idx, field, val) {
+      const stage = getActiveStage();
+      if (!stage || !stage.items[idx]) return;
+      stage.items[idx][field] = val;
+      if (field === 'unit') renderItems();
+      schedulePreview();
+    }
+
+    function stepQty(idx, delta) {
+      const stage = getActiveStage();
+      if (!stage || !stage.items[idx]) return;
+      const cur = Number(stage.items[idx].qty) || 0;
+      stage.items[idx].qty = Math.max(0, cur + delta);
+      renderStagePills();
+      renderItems();
+      schedulePreview();
+    }
+
+    function setQty(idx, val) {
+      const stage = getActiveStage();
+      if (!stage || !stage.items[idx]) return;
+      stage.items[idx].qty = Math.max(0, Number(val) || 0);
+      renderStagePills();
+      const count = stage.items.filter(i => Number(i.qty) > 0).length;
+      document.getElementById('selectedCountBadge').textContent = `${count} items selected`;
+      schedulePreview();
+    }
+
+    function clearAllQuantities() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      stage.items.forEach(i => i.qty = 0);
+      renderStagePills();
+      renderItems();
+      schedulePreview();
+    }
+
+    function addCustomItem() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      const nameEn = document.getElementById('customNameEn').value.trim();
+      if (!nameEn) return alert('Please enter Material Name (English).');
+      const nameTa = document.getElementById('customNameTa').value.trim();
+      const spec = document.getElementById('customSpec').value.trim();
+      const brand = document.getElementById('customBrand').value.trim();
+      const unit = document.getElementById('customUnit').value.trim() || 'Nos';
+
+      stage.items.unshift({
+        id: `${stage.id}_custom_${Date.now()}`,
+        nameEn, nameTa, spec, brand, unit, defaultQty: 1, qty: 1
+      });
+      document.getElementById('customNameEn').value = '';
+      document.getElementById('customNameTa').value = '';
+      document.getElementById('customSpec').value = '';
+      document.getElementById('customBrand').value = '';
+      renderStagePills();
+      renderItems();
+      schedulePreview();
+    }
+
+    async function saveCurrentStageTemplate() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (secret) headers['Authorization'] = `Bearer ${secret}`;
+        const res = await fetch(`${apiBase}/api/arasan/materials/templates`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ stageId: stage.id, items: stage.items })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Failed to save template');
+        showStatus(`✅ Saved updated template for <b>${escapeHtml(stage.nameEn)}</b>.`);
+      } catch (err) {
+        showStatus(`⚠️ Template save failed: ${err.message}`, true);
+      }
+    }
+
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(renderScanPages, 160);
+    }
+
+    // Crisp A4 Scan-Copy Canvas Renderer (1240 x 1754 px) with native Tamil + English support
+    function renderScanPages() {
+      const stage = getActiveStage();
+      const wrap = document.getElementById('previewWrap');
+      if (!stage) return;
+
+      const selected = stage.items.filter(i => Number(i.qty) > 0);
+      if (selected.length === 0) {
+        renderedPageDataUrls = [];
+        document.getElementById('pageCountBadge').textContent = '0 Pages';
+        wrap.innerHTML = '<p style="color:var(--muted); font-size:13px;">Enter quantity &gt; 0 on any material to preview the scan copy.</p>';
+        return;
+      }
+
+      const siteName = document.getElementById('siteNameInput').value.trim() || 'General Site';
+      const customerName = document.getElementById('customerNameInput').value.trim() || '-';
+      const customerPhone = document.getElementById('customerPhoneInput').value.trim() || '-';
+      const dateStr = document.getElementById('dateInput').value || new Date().toISOString().slice(0, 10);
+      const notes = document.getElementById('notesInput').value.trim();
+      const lang = document.getElementById('langSelect').value;
+
+      const ITEMS_PER_PAGE = 19;
+      const totalPages = Math.ceil(selected.length / ITEMS_PER_PAGE);
+      renderedPageDataUrls = [];
+      wrap.innerHTML = '';
+
+      for (let p = 0; p < totalPages; p++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1240;
+        canvas.height = 1754;
+        const ctx = canvas.getContext('2d');
+
+        // White paper background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Subtle outer scan border
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+        // Header Banner
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(24, 24, canvas.width - 48, 138);
+
+        const tradeTitle = activeTrade === 'plumbing' ? '🚿 ARASAN PLUMBING' : '⚡ ARASAN ELECTRICAL';
+        const tradeSub = activeTrade === 'plumbing'
+          ? (lang === 'bilingual' ? 'PLUMBING MATERIAL LIST  •  பிளம்பிங் பொருட்கள் பட்டியல்' : 'PLUMBING MATERIAL REQUIREMENT LIST')
+          : (lang === 'bilingual' ? 'ELECTRICAL MATERIAL LIST  •  எலக்ட்ரிக்கல் பொருட்கள் பட்டியல்' : 'ELECTRICAL MATERIAL REQUIREMENT LIST');
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.fillText(tradeTitle, 56, 78);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 20px Inter, "Noto Sans Tamil", sans-serif';
+        ctx.fillText(tradeSub, 56, 118);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 18px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Date: ${dateStr}`, canvas.width - 56, 76);
+        ctx.fillText(`Page ${p + 1} of ${totalPages}`, canvas.width - 56, 112);
+        ctx.textAlign = 'left';
+
+        // Meta Info Box
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(46, 182, canvas.width - 92, notes ? 118 : 88);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(46, 182, canvas.width - 92, notes ? 118 : 88);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 21px Inter, "Noto Sans Tamil", sans-serif';
+        ctx.fillText(`Site: ${siteName}`, 64, 216);
+        ctx.fillText(`Work: ${stage.nameEn}`, 630, 216);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 19px Inter, "Noto Sans Tamil", sans-serif';
+        ctx.fillText(`Customer / Eng: ${customerName}   (${customerPhone})`, 64, 250);
+        if (lang === 'bilingual' && stage.nameTa) {
+          ctx.fillText(stage.nameTa, 630, 250);
+        }
+        if (notes) {
+          ctx.fillStyle = '#b45309';
+          ctx.font = '600 18px Inter, "Noto Sans Tamil", sans-serif';
+          ctx.fillText(`Note: ${notes}`, 64, 284);
+        }
+
+        // Table Header
+        let y = notes ? 324 : 294;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(46, y, canvas.width - 92, 46);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.fillText('#', 62, y + 30);
+        ctx.fillText('MATERIAL NAME', 112, y + 30);
+        ctx.fillText('SIZE / SPEC', 620, y + 30);
+        ctx.fillText('BRAND', 855, y + 30);
+        ctx.textAlign = 'right';
+        ctx.fillText('QTY / UNIT', canvas.width - 64, y + 30);
+        ctx.textAlign = 'left';
+        y += 50;
+
+        const slice = selected.slice(p * ITEMS_PER_PAGE, (p + 1) * ITEMS_PER_PAGE);
+        slice.forEach((item, idx) => {
+          const globalIdx = p * ITEMS_PER_PAGE + idx + 1;
+          const rowH = (lang === 'bilingual' && item.nameTa) ? 62 : 48;
+
+          if (idx % 2 === 1) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(46, y, canvas.width - 92, rowH);
+          }
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(46, y + rowH);
+          ctx.lineTo(canvas.width - 46, y + rowH);
+          ctx.stroke();
+
+          ctx.fillStyle = '#475569';
+          ctx.font = 'bold 18px Inter, sans-serif';
+          ctx.fillText(String(globalIdx), 62, y + 28);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 19px Inter, sans-serif';
+          ctx.fillText(truncateText(item.nameEn, 40), 112, y + 27);
+
+          if (lang === 'bilingual' && item.nameTa) {
+            ctx.fillStyle = '#334155';
+            ctx.font = '500 17px "Noto Sans Tamil", Inter, sans-serif';
+            ctx.fillText(truncateText(item.nameTa, 42), 112, y + 51);
+          }
+
+          ctx.fillStyle = '#334155';
+          ctx.font = '500 17px Inter, sans-serif';
+          ctx.fillText(truncateText(item.spec || '-', 22), 620, y + 30);
+          ctx.fillText(truncateText(item.brand || '-', 18), 855, y + 30);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 21px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${item.qty} ${item.unit || 'Nos'}`, canvas.width - 64, y + 32);
+          ctx.textAlign = 'left';
+
+          y += rowH;
+        });
+
+        // Footer
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 16px Inter, "Noto Sans Tamil", sans-serif';
+        ctx.fillText(`Total Items on List: ${selected.length}  |  Generated by Arasan Electrical & Plumbing`, 56, canvas.height - 48);
+        ctx.textAlign = 'right';
+        ctx.fillText('Quantity Schedule (No Rates)', canvas.width - 56, canvas.height - 48);
+        ctx.textAlign = 'left';
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        renderedPageDataUrls.push(dataUrl);
+
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        wrap.appendChild(img);
+      }
+
+      document.getElementById('pageCountBadge').textContent = `${totalPages} Page${totalPages > 1 ? 's' : ''}`;
+    }
+
+    async function submitQuotation() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      const selected = stage.items.filter(i => Number(i.qty) > 0);
+      if (selected.length === 0) {
+        return showStatus('⚠️ Please enter quantity &gt; 0 for at least one material.', true);
+      }
+
+      const siteName = document.getElementById('siteNameInput').value.trim();
+      if (!siteName) {
+        return showStatus('⚠️ Please select or enter a Site Name.', true);
+      }
+
+      renderScanPages();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Saving PDF to Drive & Sending WhatsApp Image...';
+
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (secret) headers['Authorization'] = `Bearer ${secret}`;
+
+        const payload = {
+          quotationType: activeTrade === 'plumbing' ? 'Plumbing' : 'Electrical',
+          siteName,
+          stageId: stage.id,
+          stageNameEn: stage.nameEn,
+          stageNameTa: stage.nameTa,
+          customerName: document.getElementById('customerNameInput').value.trim(),
+          customerPhone: document.getElementById('customerPhoneInput').value.trim(),
+          dateStr: document.getElementById('dateInput').value,
+          notes: document.getElementById('notesInput').value.trim(),
+          language: document.getElementById('langSelect').value,
+          items: selected,
+          pageImages: renderedPageDataUrls
+        };
+
+        const res = await fetch(`${apiBase}/api/arasan/materials/submit`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Submission failed');
+
+        const driveLinkHtml = data.driveUrl
+          ? `<br/>📁 <a href="${data.driveUrl}" target="_blank">Open PDF in Google Drive (${escapeHtml(data.pdfFileName)})</a>`
+          : '';
+        const waMsg = data.whatsappStatus === 'sent'
+          ? `✅ WhatsApp Scan Image sent to <b>${escapeHtml(data.targetJid)}</b>`
+          : `ℹ️ WhatsApp Status: <b>${escapeHtml(data.whatsappStatus)}</b>`;
+
+        showStatus(`✅ <b>Saved &amp; Processed!</b><br/>${waMsg}${driveLinkHtml}`);
+      } catch (err) {
+        showStatus(`❌ Error: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '☁️ Save PDF to Drive & Send Image on WhatsApp';
+      }
+    }
+
+    function downloadImages() {
+      if (renderedPageDataUrls.length === 0) return alert('Nothing to download yet.');
+      const site = (document.getElementById('siteNameInput').value.trim() || 'Arasan').replace(/\s+/g, '_');
+      renderedPageDataUrls.forEach((url, idx) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${site}_Materials_Page_${idx + 1}.jpg`;
+        a.click();
+      });
+    }
+
+    function copyWhatsAppText() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      const selected = stage.items.filter(i => Number(i.qty) > 0);
+      if (selected.length === 0) return alert('Select at least 1 item first.');
+      const site = document.getElementById('siteNameInput').value.trim() || 'Site';
+      const dateStr = document.getElementById('dateInput').value;
+      const lines = [
+        `⚡🔧 *Arasan Electrical & Plumbing*`,
+        `📋 *Material List:* ${stage.nameEn}`,
+        `🏗️ *Site:* ${site}  |  📅 ${dateStr}`,
+        ``
+      ];
+      selected.forEach((it, idx) => {
+        lines.push(`${idx + 1}. *${it.nameEn}*${it.spec ? ` (${it.spec})` : ''}${it.brand ? ` [${it.brand}]` : ''} — *${it.qty} ${it.unit}*`);
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        showStatus('📋 Material list copied to clipboard for WhatsApp!');
+      });
+    }
+
+    function truncateText(str, max) {
+      const s = String(str || '');
+      return s.length > max ? s.slice(0, max - 1) + '…' : s;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Init
+    document.getElementById('dateInput').value = new Date().toLocaleDateString('en-CA');
+    document.getElementById('langSelect').addEventListener('change', () => {
+      renderStagePills();
+      renderItems();
+      schedulePreview();
+    });
+    loadInitialData();
+  </script>
+</body>
+</html>

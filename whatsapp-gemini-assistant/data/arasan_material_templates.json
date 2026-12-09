@@ -1,0 +1,1577 @@
+{
+  "stages": [
+    {
+      "id": "temporary_service",
+      "category": "electrical",
+      "phase": "Phase 1 • Site Start",
+      "nameEn": "1. Temporary EB Service & Initial Borewell Power",
+      "nameTa": "தற்காலிக EB இணைப்பு & போர்வெல் மோட்டார் பவர்",
+      "icon": "⚡",
+      "items": [
+        {
+          "id": "ts_1",
+          "nameEn": "Weatherproof Service Wire (1-Phase)",
+          "nameTa": "சர்வீஸ் ஒயர் (1-பேஸ்)",
+          "spec": "10 sq.mm 2-Core",
+          "brand": "Finolex / Orbit",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "ts_2",
+          "nameEn": "Weatherproof Service Wire (3-Phase)",
+          "nameTa": "சர்வீஸ் ஒயர் (3-பேஸ்)",
+          "spec": "16 sq.mm 4-Core",
+          "brand": "Finolex / Orbit",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "ts_3",
+          "nameEn": "Temporary Meter Board (WPVC / Wood)",
+          "nameTa": "மீட்டர் போர்டு",
+          "spec": "18\" x 14\"",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_4",
+          "nameEn": "32A DP MCB / Metal Clad Box",
+          "nameTa": "32A மெயின் MCB பாக்ஸ்",
+          "spec": "32A 2-Pole",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_5",
+          "nameEn": "Kit-Kat Fuse Carrier",
+          "nameTa": "கிட்கேட் பியூஸ்",
+          "spec": "32A / 63A",
+          "brand": "Anchor / Standard",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_6",
+          "nameEn": "Submersible Borewell Starter Panel",
+          "nameTa": "போர்வெல் ஸ்டார்ட்டர் பாக்ஸ்",
+          "spec": "1HP / 1.5HP / 2HP with Relay",
+          "brand": "L&T / CRI / Texmo",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_7",
+          "nameEn": "3-Core Submersible Flat Cable (Underground Bore)",
+          "nameTa": "போர்வெல் சப்மெர்சிபிள் கேபிள்",
+          "spec": "2.5 / 4.0 sq.mm",
+          "brand": "Finolex / Polycab",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "ts_8",
+          "nameEn": "16A Power Socket & Switch Box (Curing / Mixer)",
+          "nameTa": "16A பவர் சாக்கெட் பாக்ஸ்",
+          "spec": "16A Combined SS Box",
+          "brand": "GM / Anchor",
+          "unit": "Nos",
+          "defaultQty": 2
+        },
+        {
+          "id": "ts_9",
+          "nameEn": "6A 3-Pin Socket & Switch Box",
+          "nameTa": "6A சாக்கெட் பாக்ஸ்",
+          "spec": "6A Combined",
+          "brand": "GM / Anchor",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_10",
+          "nameEn": "50W / 100W LED Flood Light (Site Lighting)",
+          "nameTa": "சைட் ஃப்ளட் லைட்",
+          "spec": "IP66 Waterproof",
+          "brand": "Philips / Crompton",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_11",
+          "nameEn": "GI Earth Pipe + Funnel, 8 SWG Wire & Salt/Charcoal",
+          "nameTa": "எர்த் பைப், கம்பி & உப்பு/கரி",
+          "spec": "40mm x 6 ft GI + 8 SWG",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "ts_12",
+          "nameEn": "PVC / GI Service Mast Pipe & Insulation Tape",
+          "nameTa": "சர்வீஸ் பைப் & டேப்",
+          "spec": "1.5\" / 2\" Pipe + Steelgrip",
+          "brand": "Finolex / Steelgrip",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "roof_concrete_pipe",
+      "category": "electrical",
+      "phase": "Phase 3 • RCC Slab",
+      "nameEn": "2. Roof Slab Concrete Piping",
+      "nameTa": "ரூஃப் கான்கிரீட் பைப்பிங் (Slab Piping)",
+      "icon": "🏗️",
+      "items": [
+        {
+          "id": "rc_1",
+          "nameEn": "Heavy Gauge FRLS PVC Conduit Pipe (20mm)",
+          "nameTa": "ஹெவி கேஜ் PVC பைப் (20mm)",
+          "spec": "20mm (3/4\") 2mm Heavy",
+          "brand": "Modi / Avon / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_2",
+          "nameEn": "Heavy Gauge FRLS PVC Conduit Pipe (25mm)",
+          "nameTa": "ஹெவி கேஜ் PVC பைப் (25mm)",
+          "spec": "25mm (1\") 2mm Heavy",
+          "brand": "Modi / Avon / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_3",
+          "nameEn": "Deep Junction Box (1-Way / 2-Way)",
+          "nameTa": "டீப் ஜங்ஷன் பாக்ஸ் (1/2 வே)",
+          "spec": "20mm / 25mm Deep",
+          "brand": "Modi / Avon / Precision",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_4",
+          "nameEn": "Deep Junction Box (3-Way / 4-Way)",
+          "nameTa": "4-வே டீப் ஜங்ஷன் பாக்ஸ்",
+          "spec": "20mm / 25mm Deep",
+          "brand": "Modi / Avon / Precision",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_5",
+          "nameEn": "GI Fan Box with Rod Hook",
+          "nameTa": "ஃபேன் பாக்ஸ் (கொக்கி)",
+          "spec": "Octagonal Heavy GI",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_6",
+          "nameEn": "PVC Spot / COB Downlight Concealed Box",
+          "nameTa": "ஸ்பாட் / COB லைட் பாக்ஸ்",
+          "spec": "3\" / 4\" Round",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_7",
+          "nameEn": "Long Bend (PVC)",
+          "nameTa": "லாங் பெண்ட்",
+          "spec": "20mm / 25mm",
+          "brand": "Modi / Avon",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_8",
+          "nameEn": "PVC Coupler / Socket",
+          "nameTa": "கப்ளர்",
+          "spec": "20mm / 25mm",
+          "brand": "Modi / Avon",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_9",
+          "nameEn": "AC / Chimney Slab Sleeve Pipe",
+          "nameTa": "AC / சிம்னி ஸ்லீவ் பைப்",
+          "spec": "2\" / 4\" PVC Pipe",
+          "brand": "Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "rc_10",
+          "nameEn": "PVC Solvent Cement (Gum)",
+          "nameTa": "PVC கம் (Solvent)",
+          "spec": "100ml / 250ml",
+          "brand": "M-Seal / Finolex",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "rc_11",
+          "nameEn": "GI Binding Wire",
+          "nameTa": "பைண்டிங் கம்பி",
+          "spec": "20 SWG",
+          "brand": "Standard",
+          "unit": "Kg",
+          "defaultQty": 1
+        },
+        {
+          "id": "rc_12",
+          "nameEn": "Insulation Tape, Paper Roll & Hacksaw Blade",
+          "nameTa": "டேப், பேப்பர் & பிளேடு",
+          "spec": "Box Packing",
+          "brand": "Steelgrip / Bipico",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "concealed_electrical_pipe",
+      "category": "electrical",
+      "phase": "Phase 5 • Before Plastering",
+      "nameEn": "3. Wall Chasing & Concealed Piping",
+      "nameTa": "சுவர் கார்டி & கன்சீல்டு பைப்பிங்",
+      "icon": "🧱",
+      "items": [
+        {
+          "id": "ce_1",
+          "nameEn": "PVC Conduit Pipe (20mm Medium/Heavy)",
+          "nameTa": "PVC பைப் (20mm)",
+          "spec": "20mm (3/4\")",
+          "brand": "Modi / Avon / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_2",
+          "nameEn": "PVC Conduit Pipe (25mm Medium/Heavy)",
+          "nameTa": "PVC பைப் (25mm)",
+          "spec": "25mm (1\")",
+          "brand": "Modi / Avon / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_3",
+          "nameEn": "GI Modular Metal Box - 2M",
+          "nameTa": "2M மெட்டல் பாக்ஸ்",
+          "spec": "2 Module",
+          "brand": "GM / Legrand / Anchor",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_4",
+          "nameEn": "GI Modular Metal Box - 3M / 4M",
+          "nameTa": "3M / 4M மெட்டல் பாக்ஸ்",
+          "spec": "3M / 4M",
+          "brand": "GM / Legrand / Anchor",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_5",
+          "nameEn": "GI Modular Metal Box - 6M",
+          "nameTa": "6M மெட்டல் பாக்ஸ்",
+          "spec": "6 Module",
+          "brand": "GM / Legrand / Anchor",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_6",
+          "nameEn": "GI Modular Metal Box - 8M",
+          "nameTa": "8M மெட்டல் பாக்ஸ்",
+          "spec": "8 Module",
+          "brand": "GM / Legrand / Anchor",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_7",
+          "nameEn": "GI Modular Metal Box - 12M / 18M",
+          "nameTa": "12M / 18M மெட்டல் பாக்ஸ்",
+          "spec": "12M / 18M",
+          "brand": "GM / Legrand / Anchor",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_8",
+          "nameEn": "MCB Distribution Board (Double Door DB)",
+          "nameTa": "DB பாக்ஸ் (டபுள் டோர்)",
+          "spec": "8-Way / 12-Way SPN/TPN",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ce_9",
+          "nameEn": "PVC Bends & Circular Junction Boxes",
+          "nameTa": "பெண்ட் & ஜங்ஷன் பாக்ஸ்",
+          "spec": "20mm / 25mm",
+          "brand": "Modi / Avon",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_10",
+          "nameEn": "AC Copper & Drain Concealed Sleeve Pipe",
+          "nameTa": "AC டிரைன் & காப்பர் பைப்",
+          "spec": "1.5\" / 2\" PVC + 3/4\" Drain",
+          "brand": "Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ce_11",
+          "nameEn": "Chicken Mesh (for Wall Chasing Plastering)",
+          "nameTa": "கம்பி வலை (சுவர் பூச்சு)",
+          "spec": "6\" Roll",
+          "brand": "Standard",
+          "unit": "Roll",
+          "defaultQty": 1
+        },
+        {
+          "id": "ce_12",
+          "nameEn": "Steel Wire Saddle / U-Clamps & Concrete Nails",
+          "nameTa": "கிளாம்ப் & ஆணி",
+          "spec": "20mm / 25mm",
+          "brand": "Standard",
+          "unit": "Pkt",
+          "defaultQty": 2
+        },
+        {
+          "id": "ce_13",
+          "nameEn": "GI Fish / Draw Wire (Pre-inserted in Conduit)",
+          "nameTa": "இழுப்பு கம்பி (Fish Wire)",
+          "spec": "18 / 20 SWG GI",
+          "brand": "Standard",
+          "unit": "Kg",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "wiring_pulling_earthing",
+      "category": "electrical",
+      "phase": "Phase 7 • After Plastering",
+      "nameEn": "4. Main Wiring, Earthing & Inverter Line",
+      "nameTa": "ஒயரிங், எர்த் & இன்வெர்ட்டர் லைன்",
+      "icon": "🧵",
+      "items": [
+        {
+          "id": "wp_1",
+          "nameEn": "FR/FRLS Copper Wire - 1.0 sq.mm (Light / Inverter)",
+          "nameTa": "1.0mm ஒயர் (லைட் / இன்வெர்ட்டர்)",
+          "spec": "90m Coil",
+          "brand": "Finolex / Orbit / Polycab",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_2",
+          "nameEn": "FR/FRLS Copper Wire - 1.5 sq.mm (Points / Neutral)",
+          "nameTa": "1.5mm ஒயர் (பாயிண்ட்)",
+          "spec": "90m Coil",
+          "brand": "Finolex / Orbit / Polycab",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_3",
+          "nameEn": "FR/FRLS Copper Wire - 2.5 sq.mm (Room Circuit)",
+          "nameTa": "2.5mm ஒயர் (சர்க்யூட்)",
+          "spec": "90m Coil",
+          "brand": "Finolex / Orbit / Polycab",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_4",
+          "nameEn": "FR/FRLS Copper Wire - 4.0 sq.mm (AC / Geyser / Kitchen)",
+          "nameTa": "4.0mm ஒயர் (AC / கீசர்)",
+          "spec": "90m Coil",
+          "brand": "Finolex / Orbit / Polycab",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_5",
+          "nameEn": "FR/FRLS Copper Wire - 6.0 sq.mm (Sub-Main / DB)",
+          "nameTa": "6.0mm ஒயர் (சப்-மெயின்)",
+          "spec": "90m Coil",
+          "brand": "Finolex / Orbit / Polycab",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_6",
+          "nameEn": "Green Earthing Wire (1.0 / 1.5 sq.mm)",
+          "nameTa": "பச்சை எர்த் ஒயர்",
+          "spec": "90m Coil",
+          "brand": "Finolex / Orbit",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_7",
+          "nameEn": "CAT6 Internet / Wi-Fi Cable",
+          "nameTa": "CAT6 நெட் கேபிள்",
+          "spec": "Pure Copper",
+          "brand": "D-Link / Finolex",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_8",
+          "nameEn": "RG6 TV Coaxial & CCTV 3+1 Cable",
+          "nameTa": "டிவி & CCTV கேபிள்",
+          "spec": "90m Coil",
+          "brand": "Finolex / Hikvision",
+          "unit": "Coil",
+          "defaultQty": 0
+        },
+        {
+          "id": "wp_9",
+          "nameEn": "Steel Draw Wire (Spring) & PVC Tape",
+          "nameTa": "ஸ்பிரிங் கம்பி & டேப்",
+          "spec": "20m / 30m + Steelgrip",
+          "brand": "Steelgrip",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "ac_solar_ev_provision",
+      "category": "electrical",
+      "phase": "Phase 7 • Heavy Lines",
+      "nameEn": "5. AC, Sump Motor, Solar & EV Provision",
+      "nameTa": "AC, சம்ப் மோட்டார், சோலார் & EV பாயிண்ட்",
+      "icon": "🔋",
+      "items": [
+        {
+          "id": "ma_1",
+          "nameEn": "Sump / Openwell Motor 20A/32A DP Switch",
+          "nameTa": "சம்ப் மோட்டார் சுவிட்ச்",
+          "spec": "20A / 32A DP",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ma_2",
+          "nameEn": "32A AC Metal Clad / Starter Box",
+          "nameTa": "AC மெட்டல் கிளாட் / ஸ்டார்ட்டர்",
+          "spec": "32A SPN",
+          "brand": "Legrand / Havells",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ma_3",
+          "nameEn": "EV Charger 16A / 32A Industrial Socket Box",
+          "nameTa": "EV சார்ஜர் சாக்கெட் பாக்ஸ்",
+          "spec": "IP66 Waterproof 16A/32A",
+          "brand": "Legrand / Hensel",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ma_4",
+          "nameEn": "Solar DC/AC Roof Conduit & Earthing Link",
+          "nameTa": "சோலார் பைப் & எர்த் லைன்",
+          "spec": "25mm Heavy PVC + 4mm Wire",
+          "brand": "Finolex / Polycab",
+          "unit": "Set",
+          "defaultQty": 0
+        }
+      ]
+    },
+    {
+      "id": "switch_assembly",
+      "category": "electrical",
+      "phase": "Phase 8 • Pre-Handover",
+      "nameEn": "6. Switchgear, DB Dressing & Modular Assembly",
+      "nameTa": "சுவிட்ச் அசெம்பிளி & டிபி டிரஸ்ஸிங்",
+      "icon": "🔌",
+      "items": [
+        {
+          "id": "sa_1",
+          "nameEn": "6A 1-Way Modular Switch",
+          "nameTa": "6A 1-வே சுவிட்ச்",
+          "spec": "6A / 10A",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_2",
+          "nameEn": "6A 2-Way Modular Switch",
+          "nameTa": "6A 2-வே சுவிட்ச்",
+          "spec": "6A 2-Way",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_3",
+          "nameEn": "16A / 20A Power Switch",
+          "nameTa": "16A பவர் சுவிட்ச்",
+          "spec": "16A with Indicator",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_4",
+          "nameEn": "6A 3-Pin / 5-Pin Socket",
+          "nameTa": "6A சாக்கெட்",
+          "spec": "2 Module",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_5",
+          "nameEn": "6A/16A Combined Power Socket",
+          "nameTa": "16A பவர் சாக்கெட்",
+          "spec": "2 Module",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_6",
+          "nameEn": "Step Fan Regulator (2M / 1M)",
+          "nameTa": "ஃபேன் ரெகுலேட்டர்",
+          "spec": "5-Step Hum Free",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_7",
+          "nameEn": "Modular Cover Plate (2M/3M/4M/6M/8M/12M)",
+          "nameTa": "மாடுலர் பிளேட்",
+          "spec": "Mixed Sizes (Specify in Note)",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_8",
+          "nameEn": "Bell Push / TV / RJ45 / USB / Dummy Plate",
+          "nameTa": "பெல் புஷ் / டிவி / டம்மி",
+          "spec": "1 Module",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_9",
+          "nameEn": "25A / 32A AC Motor Starter / DP MCB",
+          "nameTa": "AC ஸ்டார்ட்டர் / DP MCB",
+          "spec": "2M Modular",
+          "brand": "Legrand / Havells",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_10",
+          "nameEn": "63A Isolator / Main Breaker",
+          "nameTa": "63A மெயின் ஐசோலேட்டர்",
+          "spec": "2-Pole / 4-Pole",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "sa_11",
+          "nameEn": "40A / 63A RCCB / ELCB (30mA)",
+          "nameTa": "RCCB / ELCB",
+          "spec": "30mA Shock Protector",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "sa_12",
+          "nameEn": "SP MCB (6A / 10A / 16A / 20A / 32A)",
+          "nameTa": "SP MCB (லைட்/பவர்)",
+          "spec": "C-Curve 10kA",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_13",
+          "nameEn": "Type-2 Surge Protection Device (SPD)",
+          "nameTa": "சர்ஜ் புரொடெக்டர் (SPD)",
+          "spec": "2-Pole / 4-Pole DB Mount",
+          "brand": "Havells / Legrand / Schneider",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "sa_14",
+          "nameEn": "Box Machine Screws (1\"/1.5\"/2\") & Cable Ties",
+          "nameTa": "பாக்ஸ் ஸ்க்ரூ & கேபிள் டை",
+          "spec": "Assorted",
+          "brand": "Standard",
+          "unit": "Pkt",
+          "defaultQty": 2
+        }
+      ]
+    },
+    {
+      "id": "paal_kaachu_electrical",
+      "category": "electrical",
+      "phase": "Phase 8 • Final Fix",
+      "nameEn": "7. Housewarming & Final Fixtures Fitting",
+      "nameTa": "பால் காய்ச்சு பினிஷிங் (லைட், ஃபேன், கீசர்)",
+      "icon": "✨",
+      "items": [
+        {
+          "id": "pke_1",
+          "nameEn": "LED Tube Light (Batten)",
+          "nameTa": "LED டியூப் லைட்",
+          "spec": "20W / 24W 4ft Cool White",
+          "brand": "Philips / Crompton / Havells",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_2",
+          "nameEn": "LED Ceiling / Panel / COB Light",
+          "nameTa": "சீலிங் லைட் (பனல் / COB)",
+          "spec": "12W / 15W / 18W Round/Sq",
+          "brand": "Philips / Crompton / Havells",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_3",
+          "nameEn": "Profile LED Strip & SMPS Driver",
+          "nameTa": "ப்ரொஃபைல் LED & டிரைவர்",
+          "spec": "12V/24V Warm/Neutral",
+          "brand": "Philips / Goldmedal",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_4",
+          "nameEn": "Ceiling Fan",
+          "nameTa": "சீலிங் ஃபேன்",
+          "spec": "1200mm (48\") BLDC / High Speed",
+          "brand": "Crompton / Havells / Atomberg",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_5",
+          "nameEn": "Wall Fan / Exhaust Fan (Bathroom & Kitchen)",
+          "nameTa": "வால் ஃபேன் / எக்ஸாஸ்ட் ஃபேன்",
+          "spec": "6\" / 8\" / 9\" / 16\"",
+          "brand": "Crompton / Havells",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_6",
+          "nameEn": "Storage Water Heater / Geyser",
+          "nameTa": "வாட்டர் ஹீட்டர் (கீசர்)",
+          "spec": "15L / 25L Vertical",
+          "brand": "Racold / AO Smith / Havells",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_7",
+          "nameEn": "Musical Calling Bell & Elevation Fancy Lights",
+          "nameTa": "காலிங் பெல் & ஃபேன்சி லைட்",
+          "spec": "AC Ding-Dong / Gate Pillar Light",
+          "brand": "Anchor / GM / Philips",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_8",
+          "nameEn": "Angle / Batten Bulb Holder, Ceiling Rose & LED Bulbs",
+          "nameTa": "பல்ப் ஹோல்டர், சீலிங் ரோஸ் & LED பல்ப்",
+          "spec": "Brass Pin B22 / 9W",
+          "brand": "Anchor / Philips",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pke_9",
+          "nameEn": "Inverter & Tubular Battery Setup",
+          "nameTa": "இன்வெர்ட்டர் & பேட்டரி",
+          "spec": "1100VA / 1500VA + 150Ah",
+          "brand": "Luminous / Microtek / Exide",
+          "unit": "Set",
+          "defaultQty": 0
+        }
+      ]
+    },
+    {
+      "id": "eb_permanent_service",
+      "category": "electrical",
+      "phase": "Phase 8 • TNEB Conversion",
+      "nameEn": "8. Permanent TANGEDCO (TNEB) Service & Earthing",
+      "nameTa": "நிரந்தர TNEB மின் இணைப்பு & எர்திங்",
+      "icon": "🏭",
+      "items": [
+        {
+          "id": "eb_1",
+          "nameEn": "EB Main Service Cable (1-Phase)",
+          "nameTa": "EB சர்வீஸ் கேபிள் (1-பேஸ்)",
+          "spec": "10 sq.mm 2-Core Weatherproof",
+          "brand": "Finolex / Polycab",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "eb_2",
+          "nameEn": "EB Main Service Cable (3-Phase)",
+          "nameTa": "EB சர்வீஸ் கேபிள் (3-பேஸ்)",
+          "spec": "16 sq.mm 4-Core Armoured/WP",
+          "brand": "Finolex / Polycab",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "eb_3",
+          "nameEn": "EB Meter Board (Teak / WPVC / SMC)",
+          "nameTa": "EB மீட்டர் போர்டு",
+          "spec": "24\" x 18\" / 30\" x 24\"",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "eb_4",
+          "nameEn": "63A / 100A Main Switch / 4P Isolator",
+          "nameTa": "மெயின் சுவிட்ச் / ஐசோலேட்டர்",
+          "spec": "63A / 100A",
+          "brand": "Havells / L&T / Legrand",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "eb_5",
+          "nameEn": "Fuse Carrier Unit (63A / 100A)",
+          "nameTa": "பியூஸ் கேரியர்",
+          "spec": "63A Bakelite / KitKat",
+          "brand": "Standard / L&T",
+          "unit": "Nos",
+          "defaultQty": 3
+        },
+        {
+          "id": "eb_6",
+          "nameEn": "3-Phase Phase Selector / Changeover Switch",
+          "nameTa": "பேஸ் செலக்டர் / சேஞ்ச் ஓவர்",
+          "spec": "63A 4-Pole",
+          "brand": "Havells / L&T",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "eb_7",
+          "nameEn": "Copper Plate / Chemical Earthing Kit",
+          "nameTa": "காப்பர் எர்த் கிட்",
+          "spec": "1ft x 1ft Plate + Rod",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "eb_8",
+          "nameEn": "8 SWG Bare Copper Earth Wire",
+          "nameTa": "8 SWG காப்பர் எர்த் கம்பி",
+          "spec": "8 SWG Pure Copper",
+          "brand": "Standard",
+          "unit": "Kg",
+          "defaultQty": 2
+        },
+        {
+          "id": "eb_9",
+          "nameEn": "2\" GI Pipe (EB Pole / Roof Mast)",
+          "nameTa": "2\" GI பைப் (போல்)",
+          "spec": "2\" B-Class 10 ft",
+          "brand": "Apollo / Tata",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "eb_10",
+          "nameEn": "Copper Lugs, Brass Glands & Ferrules",
+          "nameTa": "லக்ஸ் & கிளாண்ட்",
+          "spec": "10 / 16 sq.mm",
+          "brand": "Dowells",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "eb_11",
+          "nameEn": "Porcelain Shackle Insulator & D-Clamp",
+          "nameTa": "இன்சுலேட்டர் & கிளாம்ப்",
+          "spec": "Standard TNEB",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "eb_12",
+          "nameEn": "Earthing Salt, Charcoal / Bentonite & Pit Chamber Cover",
+          "nameTa": "உப்பு, கரி / பென்டோனைட் & சேம்பர் மூடி",
+          "spec": "25 Kg Pack + CI/FRP Cover",
+          "brand": "Local",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "finishing_correction_electrical",
+      "category": "electrical",
+      "phase": "Phase 8 • Handover & Snagging",
+      "nameEn": "9. Finishing & Correction Work",
+      "nameTa": "பினிஷிங் & கரெக்ஷன் வேலை",
+      "icon": "🔧",
+      "items": [
+        {
+          "id": "fce_1",
+          "nameEn": "Modular Dummy / Blanking Plate",
+          "nameTa": "டம்மி பிளேட்",
+          "spec": "1 Module",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fce_2",
+          "nameEn": "Spare 6A / 16A Switch & Socket",
+          "nameTa": "எக்ஸ்ட்ரா சுவிட்ச் & சாக்கெட்",
+          "spec": "Modular",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fce_3",
+          "nameEn": "Modular Cover Plate (Replacement / Extra)",
+          "nameTa": "மாடுலர் பிளேட் (மாற்று)",
+          "spec": "2M / 3M / 4M / 6M / 8M",
+          "brand": "Legrand / GM / Anchor Roma",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fce_4",
+          "nameEn": "Box Machine Screws (Long 2\" / 2.5\")",
+          "nameTa": "லாங் பாக்ஸ் ஸ்க்ரூ",
+          "spec": "2\" / 2.5\" Plaster Gap",
+          "brand": "Standard",
+          "unit": "Pkt",
+          "defaultQty": 1
+        },
+        {
+          "id": "fce_5",
+          "nameEn": "Spare MCB / RCCB / Indicator",
+          "nameTa": "எக்ஸ்ட்ரா MCB / இண்டிகேட்டர்",
+          "spec": "6A - 32A",
+          "brand": "Havells / Legrand",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fce_6",
+          "nameEn": "PVC Insulation Tape, Cable Ties & Saddle Clips",
+          "nameTa": "டேப், கேபிள் டை & கிளாம்ப்",
+          "spec": "Assorted",
+          "brand": "Steelgrip",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "fce_7",
+          "nameEn": "Patchwork Copper Wire (1.5 / 2.5 sq.mm)",
+          "nameTa": "பேட்ச் ஒயர்",
+          "spec": "Cut Length",
+          "brand": "Finolex / Orbit",
+          "unit": "Meter",
+          "defaultQty": 0
+        },
+        {
+          "id": "fce_8",
+          "nameEn": "LED Bulb / Batten Holder (Touch-up)",
+          "nameTa": "LED பல்ப் / ஹோல்டர்",
+          "spec": "9W / B22",
+          "brand": "Philips / Anchor",
+          "unit": "Nos",
+          "defaultQty": 0
+        }
+      ]
+    },
+    {
+      "id": "initial_borewell_plumbing",
+      "category": "plumbing",
+      "phase": "Phase 1 • Site Start",
+      "nameEn": "1. Initial Borewell & Underground Water Line",
+      "nameTa": "ஆரம்ப போர்வெல் & அண்டர்கிரவுண்ட் தண்ணீர் லைன்",
+      "icon": "🚰",
+      "items": [
+        {
+          "id": "ib_1",
+          "nameEn": "Borewell Column Pipe (1.25\" / 1.5\" UPVC/HDPE)",
+          "nameTa": "போர்வெல் காலம் பைப்",
+          "spec": "1.25\" / 1.5\" V4/V6 Heavy",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ib_2",
+          "nameEn": "Borewell Nylon Rope & Well Cap Clamp",
+          "nameTa": "நைலான் கயிறு & போர் கேப்",
+          "spec": "12mm Rope + GI Clamp",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "ib_3",
+          "nameEn": "Underground Delivery Pipe (Bore to Sump/Site)",
+          "nameTa": "அண்டர்கிரவுண்ட் டெலிவரி பைப்",
+          "spec": "1.25\" / 1.5\" UPVC Sch 40/80",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ib_4",
+          "nameEn": "Non-Return Valve (NRV) & Brass Gate/Ball Valve",
+          "nameTa": "NRV & பால் வால்வ்",
+          "spec": "1.25\" / 1.5\" Brass",
+          "brand": "Zoloto / Leader",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ib_5",
+          "nameEn": "Site Curing Tap / Bib Cock & Hose Nipple",
+          "nameTa": "கியூரிங் டேப் & ஹோஸ்",
+          "spec": "1/2\" / 3/4\"",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "ib_6",
+          "nameEn": "UPVC Solvent Cement & Teflon Tape",
+          "nameTa": "UPVC கம் & டெஃப்லான் டேப்",
+          "spec": "250ml + Tape",
+          "brand": "Ashirvad",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "underground_drainage_septic",
+      "category": "plumbing",
+      "phase": "Phase 2 • Foundation & Plinth",
+      "nameEn": "2. Underground Drainage, Chamber & Septic Line",
+      "nameTa": "அண்டர்கிரவுண்ட் டிரைனேஜ் & செப்டிக் டேங்க்",
+      "icon": "🕳️",
+      "items": [
+        {
+          "id": "ug_1",
+          "nameEn": "Heavy PVC / SWR Pipe - 4\" (110mm)",
+          "nameTa": "4\" ஹெவி PVC பைப்",
+          "spec": "6 Kg/cm² or SWR Type B",
+          "brand": "Finolex / Astral / Ashirvad",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_2",
+          "nameEn": "Heavy PVC / SWR Pipe - 6\" (160mm)",
+          "nameTa": "6\" மெயின் டிரைனேஜ் பைப்",
+          "spec": "6 Kg/cm² / SWR Type B",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_3",
+          "nameEn": "4\" / 6\" Bend (45° & 87.5°)",
+          "nameTa": "4\" / 6\" பெண்ட்",
+          "spec": "110mm / 160mm",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_4",
+          "nameEn": "4\" / 6\" Single Tee & Y-Tee",
+          "nameTa": "டீ & Y-டீ",
+          "spec": "110mm / 160mm",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_5",
+          "nameEn": "Door Bend / Inspection Tee",
+          "nameTa": "டோர் பெண்ட் (கிளீனிங்)",
+          "spec": "4\" / 6\" with Cap",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_6",
+          "nameEn": "Gully Trap (GT) / Grease Trap",
+          "nameTa": "கல்லி ட்ராப்",
+          "spec": "4\" x 4\" Square",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_7",
+          "nameEn": "PVC / FRP Manhole Chamber Cover",
+          "nameTa": "சேம்பர் மூடி",
+          "spec": "12\"x12\" / 18\"x18\" Heavy",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ug_8",
+          "nameEn": "Septic Tank Vent Pipe & Vent Cowl",
+          "nameTa": "செப்டிக் டேங்க் வென்ட் பைப்",
+          "spec": "4\" PVC + Cowl Cap",
+          "brand": "Finolex",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "ug_9",
+          "nameEn": "PVC Solvent Cement (Heavy)",
+          "nameTa": "PVC கம்",
+          "spec": "250ml / 500ml",
+          "brand": "Finolex / M-Seal",
+          "unit": "Nos",
+          "defaultQty": 2
+        }
+      ]
+    },
+    {
+      "id": "bathroom_plumbing",
+      "category": "plumbing",
+      "phase": "Phase 5 • Before Plastering",
+      "nameEn": "3. Bathroom Concealed CPVC & SWR Piping",
+      "nameTa": "பாத்ரூம் கன்சீல்டு CPVC & SWR பைப்பிங்",
+      "icon": "🚿",
+      "items": [
+        {
+          "id": "bp_1",
+          "nameEn": "CPVC Pipe (Hot & Cold)",
+          "nameTa": "CPVC பைப் (3/4\")",
+          "spec": "3/4\" (20mm) SDR 11",
+          "brand": "Ashirvad / Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_2",
+          "nameEn": "CPVC Pipe (Main Line)",
+          "nameTa": "CPVC பைப் (1\")",
+          "spec": "1\" (25mm) SDR 11",
+          "brand": "Ashirvad / Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_3",
+          "nameEn": "CPVC Elbow 90° / 45°",
+          "nameTa": "CPVC எல்போ",
+          "spec": "3/4\" / 1\"",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_4",
+          "nameEn": "CPVC Tee & Reducer",
+          "nameTa": "CPVC டீ & ரெடியூசர்",
+          "spec": "3/4\" / 1\"",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_5",
+          "nameEn": "CPVC Brass Elbow (Female)",
+          "nameTa": "பிராஸ் எல்போ",
+          "spec": "3/4\" x 1/2\" Brass",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_6",
+          "nameEn": "CPVC Brass Tee (Female)",
+          "nameTa": "பிராஸ் டீ",
+          "spec": "3/4\" x 1/2\" Brass",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_7",
+          "nameEn": "CPVC MTA / FTA / Union",
+          "nameTa": "MTA / FTA / யூனியன்",
+          "spec": "3/4\" / 1\"",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_8",
+          "nameEn": "Concealed Diverter / Wall Mixer Body / Stop Cock",
+          "nameTa": "கன்சீல்டு டைவர்டர் / ஸ்டாப் காக்",
+          "spec": "1/2\" / 3/4\" Heavy Brass",
+          "brand": "Jaquar / Parryware / Hindware",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_9",
+          "nameEn": "Concealed Flush Cistern Tank",
+          "nameTa": "கன்சீல்டு ஃப்ளஷ் டேங்க்",
+          "spec": "Slim Wall Hung",
+          "brand": "Jaquar / Geberit / Parryware",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_10",
+          "nameEn": "SWR / PVC Drainage Pipe - 4\" & 2.5\"/3\"",
+          "nameTa": "4\" & 3\" SWR பைப்",
+          "spec": "110mm / 75mm / 90mm",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_11",
+          "nameEn": "Nahani Trap (Floor Trap) & P-Trap / S-Trap",
+          "nameTa": "நஹானி ட்ராப் & P-ட்ராப்",
+          "spec": "4\" x 3\" / 4\" Closet",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_12",
+          "nameEn": "SWR Elbow / Tee / Door Bend",
+          "nameTa": "SWR எல்போ / டோர் பெண்ட்",
+          "spec": "4\" / 3\"",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_13",
+          "nameEn": "CPVC End Caps, Reducing Bush & Isolation Ball Valve",
+          "nameTa": "எண்ட் கேப், ரெடியூசர் & பால் வால்வ்",
+          "spec": "3/4\" / 1\" Concealed Control",
+          "brand": "Ashirvad / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "bp_14",
+          "nameEn": "CPVC & PVC Solvent Cement",
+          "nameTa": "CPVC & PVC கம்",
+          "spec": "100ml / 250ml",
+          "brand": "Ashirvad / M-Seal",
+          "unit": "Nos",
+          "defaultQty": 2
+        },
+        {
+          "id": "bp_15",
+          "nameEn": "PTFE Teflon Tape, Pipe Clamps & Dummy Plugs",
+          "nameTa": "டெஃப்லான் டேப், கிளாம்ப் & டம்மி பிளக்",
+          "spec": "1/2\" Testing Plugs",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "kitchen_utility_plumbing",
+      "category": "plumbing",
+      "phase": "Phase 5 • Before Plastering",
+      "nameEn": "4. Kitchen, Utility & Balcony Plumbing",
+      "nameTa": "கிச்சன், வாஷிங் ஏரியா & பால்கனி பிளம்பிங்",
+      "icon": "🍽️",
+      "items": [
+        {
+          "id": "ku_1",
+          "nameEn": "CPVC Pipe (3/4\" Cold/Hot Sink Line)",
+          "nameTa": "CPVC பைப் (கிச்சன் லைன்)",
+          "spec": "3/4\" SDR 11",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ku_2",
+          "nameEn": "CPVC Brass Elbow (Sink / RO / Washing Machine)",
+          "nameTa": "பிராஸ் எல்போ (சிங்க் / RO)",
+          "spec": "3/4\" x 1/2\"",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ku_3",
+          "nameEn": "PVC Waste Pipe (2\" / 2.5\") for Sink & Washer",
+          "nameTa": "2\" / 2.5\" சிங்க் & வாஷர் பைப்",
+          "spec": "50mm / 63mm / 75mm",
+          "brand": "Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ku_4",
+          "nameEn": "Kitchen Sink (SS / Quartz) & Strainer Waste Coupling",
+          "nameTa": "கிச்சன் சிங்க் & வேஸ்ட் கப்ளிங்",
+          "spec": "Single / Double Bowl",
+          "brand": "Nirali / Carysil / Franke",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "ku_5",
+          "nameEn": "Sink Bottle Trap / Multi-Floor Trap",
+          "nameTa": "சிங்க் பாட்டில் ட்ராப்",
+          "spec": "32mm / 40mm",
+          "brand": "Jaquar / Parryware",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ku_6",
+          "nameEn": "Swan Neck Sink Cock / Pull-Out Kitchen Mixer",
+          "nameTa": "சிங்க் டேப் (ஸ்வான் நெக்)",
+          "spec": "1/2\" CP Brass",
+          "brand": "Jaquar / Parryware",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "ku_7",
+          "nameEn": "Balcony Rainwater Outlet Pipe & Dome Jali",
+          "nameTa": "பால்கனி மழைநீர் பைப் & ஜல்லி",
+          "spec": "3\" / 4\" PVC + SS Jali",
+          "brand": "Finolex",
+          "unit": "Set",
+          "defaultQty": 0
+        }
+      ]
+    },
+    {
+      "id": "terrace_tank_borewell_sump",
+      "category": "plumbing",
+      "phase": "Phase 7 • Terrace & RWH",
+      "nameEn": "5. Terrace Tank, Sump Pump & Rainwater Harvesting",
+      "nameTa": "மாடி டேங்க், சம்ப் மோட்டார் & மழைநீர் சேகரிப்பு",
+      "icon": "💧",
+      "items": [
+        {
+          "id": "tt_1",
+          "nameEn": "Overhead Water Tank (Triple Layer)",
+          "nameTa": "மாடி வாட்டர் டேங்க்",
+          "spec": "1000L / 1500L / 2000L",
+          "brand": "Sintex / Vectus / Ashirvad",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "tt_2",
+          "nameEn": "UPVC Schedule 40/80 Pipe (1\" / 1.25\" / 1.5\")",
+          "nameTa": "UPVC டேங்க் & ரைசர் பைப்",
+          "spec": "1\" / 1.25\" / 1.5\"",
+          "brand": "Ashirvad / Finolex / Astral",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "tt_3",
+          "nameEn": "UPVC Elbow, Tee, Union & Tank Nipple",
+          "nameTa": "UPVC எல்போ, டீ, யூனியன் & டேங்க் நிப்பிள்",
+          "spec": "1\" / 1.25\" / 1.5\"",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "tt_4",
+          "nameEn": "Ball Valve / Gate Valve (Brass / UPVC)",
+          "nameTa": "பால் வால்வ் / கேட் வால்வ்",
+          "spec": "1\" / 1.25\" / 1.5\"",
+          "brand": "Zoloto / Ashirvad",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "tt_5",
+          "nameEn": "Non-Return Valve (NRV) & Sump Foot Valve",
+          "nameTa": "NRV & சம்ப் ஃபுட் வால்வ்",
+          "spec": "1\" / 1.25\" Brass",
+          "brand": "Zoloto / Leader",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "tt_6",
+          "nameEn": "Tank Float Valve (Auto Cut-off Ball Cock)",
+          "nameTa": "டேங்க் ஃப்ளோட் வால்வ்",
+          "spec": "1\" Heavy Brass",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 1
+        },
+        {
+          "id": "tt_7",
+          "nameEn": "Borewell Column Pipe & Nylon Rope",
+          "nameTa": "போர்வெல் காலம் பைப் & கயிறு",
+          "spec": "1.25\" / 1.5\" V4/V6",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "tt_8",
+          "nameEn": "Terrace Air Vent Loop Pipe & Tank Overflow/Scour Pipe",
+          "nameTa": "டேங்க் ஏர் வென்ட் & ஓவர்ஃப்ளோ பைப்",
+          "spec": "1\" UPVC + Mosquito Mesh",
+          "brand": "Ashirvad / Finolex",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "tt_9",
+          "nameEn": "Rainwater Harvesting (RWH) 4\" Pipe, Filter & Leaf Guard Dome",
+          "nameTa": "மழைநீர் சேகரிப்பு பைப் & ஃபில்டர்",
+          "spec": "4\" PVC + RWH Filter",
+          "brand": "Finolex",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "tt_10",
+          "nameEn": "UPVC Solvent Cement & Teflon Tape",
+          "nameTa": "UPVC கம் & டெஃப்லான் டேப்",
+          "spec": "250ml + Tape",
+          "brand": "Ashirvad",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "paal_kaachu_plumbing",
+      "category": "plumbing",
+      "phase": "Phase 8 • Final Fix",
+      "nameEn": "6. Housewarming Sanitary & CP Fittings",
+      "nameTa": "பால் காய்ச்சு சானிட்டரி & டேப் பினிஷிங்",
+      "icon": "🚰",
+      "items": [
+        {
+          "id": "pkp_1",
+          "nameEn": "EWC / Indian Closet (Pan), Flush Tank & Flush Plate",
+          "nameTa": "டாய்லெட் கமோட் (EWC) & ஃப்ளஷ் பிளேட்",
+          "spec": "Wall Hung / Floor Mount",
+          "brand": "Parryware / Hindware / Jaquar",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_2",
+          "nameEn": "Wash Basin & Pedestal",
+          "nameTa": "வாஷ் பேசின்",
+          "spec": "Wall Hung / Table Top",
+          "brand": "Parryware / Hindware / Jaquar",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_3",
+          "nameEn": "Angle Cock (Single & Dual-Flow Brass CP)",
+          "nameTa": "ஆங்கிள் காக் (சிங்கிள் / 2-வே)",
+          "spec": "1/2\" Heavy CP",
+          "brand": "Jaquar / Parryware / Hindware",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_4",
+          "nameEn": "Pillar Cock / Bib Cock (2-in-1 / Long Body)",
+          "nameTa": "பில்லர் காக் / பைப் டேப்",
+          "spec": "1/2\" Heavy CP",
+          "brand": "Jaquar / Parryware",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_5",
+          "nameEn": "Health Faucet with Flexible SS Hose",
+          "nameTa": "ஹெல்த் ஃபாசெட் (ஜெட்)",
+          "spec": "1m / 1.2m SS/ABS",
+          "brand": "Jaquar / Parryware",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_6",
+          "nameEn": "Wall Mixer / Diverter Plate, Spout & Overhead Shower",
+          "nameTa": "வால் மிக்சர் / டைவர்டர், ஸ்பவுட் & ஷவர்",
+          "spec": "CP Brass Set",
+          "brand": "Jaquar / Parryware",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_7",
+          "nameEn": "Braided Connection Hose (18\" / 24\")",
+          "nameTa": "கனெக்ஷன் ஹோஸ்",
+          "spec": "18\" / 24\" SS",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_8",
+          "nameEn": "Wash Basin Waste Coupling & Waste Pipe",
+          "nameTa": "வேஸ்ட் கப்ளிங் & பைப்",
+          "spec": "32mm Full Thread",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_9",
+          "nameEn": "Towel Rod, Soap Dish, Mirror & Corner Shelf",
+          "nameTa": "டவல் ராடு, சோப் டிஷ் & கண்ணாடி",
+          "spec": "SS 304 Grade",
+          "brand": "Standard",
+          "unit": "Set",
+          "defaultQty": 0
+        },
+        {
+          "id": "pkp_10",
+          "nameEn": "White Cement & Silicone Sealant",
+          "nameTa": "ஒயிட் சிமெண்ட் & சிலிகான்",
+          "spec": "1 Kg + Tube",
+          "brand": "Birla White / Wacker",
+          "unit": "Set",
+          "defaultQty": 1
+        }
+      ]
+    },
+    {
+      "id": "finishing_correction_plumbing",
+      "category": "plumbing",
+      "phase": "Phase 8 • Handover & Snagging",
+      "nameEn": "7. Finishing & Correction Work",
+      "nameTa": "பினிஷிங் & கரெக்ஷன் வேலை",
+      "icon": "🔧",
+      "items": [
+        {
+          "id": "fcp_1",
+          "nameEn": "CP / Brass Extension Nipple (1\" / 1.5\" / 2\")",
+          "nameTa": "எக்ஸ்டென்ஷன் நிப்பிள்",
+          "spec": "1/2\" Tile Gap Fix",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fcp_2",
+          "nameEn": "Braided Connection Hose (18\" / 24\" / 36\")",
+          "nameTa": "கனெக்ஷன் ஹோஸ்",
+          "spec": "SS Braided",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fcp_3",
+          "nameEn": "PTFE Teflon Tape & M-Seal / Epoxy Putty",
+          "nameTa": "டெஃப்லான் டேப் & M-சீல்",
+          "spec": "Leak Arrest Pack",
+          "brand": "M-Seal / Standard",
+          "unit": "Set",
+          "defaultQty": 2
+        },
+        {
+          "id": "fcp_4",
+          "nameEn": "Spare Angle Cock / Health Faucet Washer & Gasket",
+          "nameTa": "ஆங்கிள் காக் / வாஷர்",
+          "spec": "1/2\" Rubber/Silicone",
+          "brand": "Jaquar / Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fcp_5",
+          "nameEn": "White Cement & Clear Silicone Sealant",
+          "nameTa": "ஒயிட் சிமெண்ட் & சிலிகான்",
+          "spec": "Touch-up Seal",
+          "brand": "Birla White / Wacker",
+          "unit": "Set",
+          "defaultQty": 1
+        },
+        {
+          "id": "fcp_6",
+          "nameEn": "SS Floor Trap Jali / Cockroach Trap Cover",
+          "nameTa": "SS ஜல்லி / காக்ரோச் ட்ராப்",
+          "spec": "4\" / 5\" Square/Round",
+          "brand": "Standard",
+          "unit": "Nos",
+          "defaultQty": 0
+        },
+        {
+          "id": "fcp_7",
+          "nameEn": "CPVC / UPVC Repair Coupler & Solvent Gum",
+          "nameTa": "ரிப்பேர் கப்ளர் & கம்",
+          "spec": "3/4\" / 1\" + 100ml",
+          "brand": "Ashirvad",
+          "unit": "Set",
+          "defaultQty": 0
+        }
+      ]
+    }
+  ]
+}

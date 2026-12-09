@@ -32,6 +32,8 @@ const solodevPa = require('./solodevPersonalAssistant');
 const telegramPa = require('./telegramPaService');
 const gmailService = require('./gmailService');
 const photoGuard = require('./photoGuard');
+const googleDriveService = require('./googleDriveService');
+const arasanMaterials = require('./arasanMaterialQuotationService');
 
 const gemini = new GeminiService();
 const multiSession = new MultiSessionManager(gemini);
@@ -932,7 +934,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': allowedOrigin,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization'
     });
     return res.end();
@@ -1906,6 +1908,152 @@ const server = http.createServer(async (req, res) => {
         'Access-Control-Allow-Origin': allowedOrigin
       });
       return res.end(html);
+    }
+  }
+
+  // Arasan Electrical & Plumbing Material Quotation Builder (/arasan-materials or /quotation)
+  if (req.url === '/arasan-materials' || req.url.startsWith('/arasan-materials?') || req.url === '/quotation' || req.url.startsWith('/quotation?')) {
+    const matPath = path.resolve(__dirname, 'arasan_materials.html');
+    if (fs.existsSync(matPath)) {
+      const html = fs.readFileSync(matPath, 'utf-8');
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Access-Control-Allow-Origin': allowedOrigin
+      });
+      return res.end(html);
+    }
+  }
+
+  // Arasan Material Quotation APIs (/api/arasan/materials/*)
+  if (req.url.startsWith('/api/arasan/materials/')) {
+    if (!authenticateRequest(req, res)) return;
+    const parsedMatUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const matPath = parsedMatUrl.pathname;
+
+    if (matPath === '/api/arasan/materials/templates' && req.method === 'GET') {
+      try {
+        const stages = arasanMaterials.getTemplates();
+        let sites = [];
+        if (googleDriveService.isConfigured()) {
+          const siteRes = await googleDriveService.getSiteProfitReport('all');
+          if (siteRes && siteRes.success && Array.isArray(siteRes.sites)) {
+            sites = siteRes.sites.map(s => ({
+              siteName: s.siteName,
+              engineerName: s.engineerName,
+              workType: s.workType,
+              status: s.status
+            }));
+          }
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+        return res.end(JSON.stringify({ success: true, stages, sites }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+        return res.end(JSON.stringify({ success: false, error: err.message }));
+      }
+    }
+
+    if (matPath === '/api/arasan/materials/templates' && req.method === 'POST') {
+      let body = '';
+      let bodySize = 0;
+      let aborted = false;
+      req.on('data', chunk => {
+        bodySize += chunk.length;
+        if (bodySize > 1024 * 1024) {
+          aborted = true;
+          res.writeHead(413, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          res.end(JSON.stringify({ error: 'Payload too large' }));
+          req.destroy();
+          return;
+        }
+        body += chunk.toString();
+      });
+      req.on('end', () => {
+        if (aborted) return;
+        try {
+          const parsed = JSON.parse(body || '{}');
+          const result = arasanMaterials.saveStageItems(parsed.stageId, parsed.items);
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (matPath === '/api/arasan/materials/stages' && (req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE')) {
+      let body = '';
+      let bodySize = 0;
+      let aborted = false;
+      req.on('data', chunk => {
+        bodySize += chunk.length;
+        if (bodySize > 256 * 1024) {
+          aborted = true;
+          res.writeHead(413, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          res.end(JSON.stringify({ error: 'Payload too large' }));
+          req.destroy();
+          return;
+        }
+        body += chunk.toString();
+      });
+      req.on('end', () => {
+        if (aborted) return;
+        try {
+          const parsed = JSON.parse(body || '{}');
+          let result;
+          if (req.method === 'POST') {
+            result = arasanMaterials.createStage(parsed);
+          } else if (req.method === 'PUT') {
+            result = arasanMaterials.updateStage(parsed.stageId, parsed);
+          } else {
+            result = arasanMaterials.deleteStage(parsed.stageId);
+          }
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (matPath === '/api/arasan/materials/submit' && req.method === 'POST') {
+      let body = '';
+      let bodySize = 0;
+      let aborted = false;
+      const MAX_MAT_SUBMIT_SIZE = 5 * 1024 * 1024; // 5 MB for multi-page A4 scan PNGs
+      req.on('data', chunk => {
+        bodySize += chunk.length;
+        if (bodySize > MAX_MAT_SUBMIT_SIZE) {
+          aborted = true;
+          res.writeHead(413, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          res.end(JSON.stringify({ error: 'Payload exceeds 5MB limit' }));
+          req.destroy();
+          return;
+        }
+        body += chunk.toString();
+      });
+      req.on('end', async () => {
+        if (aborted) return;
+        try {
+          const parsed = JSON.parse(body || '{}');
+          const result = await arasanMaterials.submitMaterialQuotation(parsed, {
+            sendBotMessage,
+            sock,
+            isDummyPhoneNumber
+          });
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify(result));
+        } catch (err) {
+          console.error('[ArasanMaterials] Submit error:', err);
+          res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+      return;
     }
   }
 
