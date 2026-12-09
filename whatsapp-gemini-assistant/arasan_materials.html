@@ -520,7 +520,10 @@
           </button>
         </div>
 
-        <div class="stage-pills" id="stagePills"></div>
+        <div>
+          <label>Select Work Stage (Service)</label>
+          <select id="stageSelect" onchange="onStageDropdownChange()" style="font-size:14px; font-weight:600; padding:11px 12px;"></select>
+        </div>
 
         <div class="active-stage-banner" id="activeStageBanner">
           <span id="activeStageLabel">Loading stage...</span>
@@ -775,22 +778,28 @@
       return filtered.find(s => s.id === activeStageId) || filtered[0] || stages[0];
     }
 
+    function onStageDropdownChange() {
+      const sel = document.getElementById('stageSelect');
+      if (sel && sel.value) {
+        activeStageId = sel.value;
+        renderStagePills();
+        renderItems();
+        schedulePreview();
+      }
+    }
+
     function renderStagePills() {
-      const wrap = document.getElementById('stagePills');
-      wrap.innerHTML = '';
+      const sel = document.getElementById('stageSelect');
+      if (!sel) return;
       const filtered = stages.filter(s => (s.category || 'electrical') === activeTrade);
+      sel.innerHTML = '';
       filtered.forEach(st => {
-        const btn = document.createElement('button');
-        btn.className = 'stage-pill' + (st.id === activeStageId ? ' active' : '');
+        const opt = document.createElement('option');
+        opt.value = st.id;
         const count = (st.items || []).filter(i => Number(i.qty) > 0).length;
-        btn.innerHTML = `<span>${st.icon || '🛠️'}</span><span>${escapeHtml(st.nameEn)}</span>${count > 0 ? `<span class="badge">${count}</span>` : ''}`;
-        btn.onclick = () => {
-          activeStageId = st.id;
-          renderStagePills();
-          renderItems();
-          schedulePreview();
-        };
-        wrap.appendChild(btn);
+        opt.textContent = `${st.icon || '🛠️'} ${st.nameEn}${st.phase ? `  [${st.phase}]` : ''}${count > 0 ? `  (${count} selected)` : ''}`;
+        if (st.id === activeStageId) opt.selected = true;
+        sel.appendChild(opt);
       });
 
       const active = getActiveStage();
