@@ -1959,6 +1959,48 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (matPath === '/api/arasan/materials/history' && req.method === 'GET') {
+      const status = parsedMatUrl.searchParams.get('status') || undefined;
+      const siteName = parsedMatUrl.searchParams.get('siteName') || undefined;
+      const records = arasanMaterials.listQuotationHistory({ status, siteName });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+      return res.end(JSON.stringify({ success: true, records }));
+    }
+
+    if (matPath === '/api/arasan/materials/draft' && req.method === 'POST') {
+      let body = '';
+      req.on('data', chunk => { body += chunk.toString(); });
+      req.on('end', () => {
+        try {
+          const parsed = JSON.parse(body || '{}');
+          const result = arasanMaterials.saveQuotationRecord({ ...parsed, status: 'draft' });
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (matPath === '/api/arasan/materials/history' && req.method === 'DELETE') {
+      let body = '';
+      req.on('data', chunk => { body += chunk.toString(); });
+      req.on('end', () => {
+        try {
+          const parsed = JSON.parse(body || '{}');
+          const result = arasanMaterials.deleteQuotationRecord(parsed.id);
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
     if (matPath === '/api/arasan/materials/templates' && req.method === 'POST') {
       let body = '';
       let bodySize = 0;

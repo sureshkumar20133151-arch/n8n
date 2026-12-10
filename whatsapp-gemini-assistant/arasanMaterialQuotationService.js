@@ -5,6 +5,7 @@ const googleDriveService = require('./googleDriveService');
 
 const TEMPLATES_PATH = path.resolve(__dirname, 'data', 'arasan_material_templates.json');
 const SITE_CONTACTS_PATH = path.resolve(__dirname, 'data', 'arasan_site_contacts.json');
+const HISTORY_PATH = path.resolve(__dirname, 'data', 'arasan_material_history.json');
 const ARASAN_SHEET_ID = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
 
 const DEFAULT_STAGES = [
@@ -572,7 +573,9 @@ async function logMaterialQuotationToSheet(entry) {
 
 async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyPhoneNumber }) {
   const quotationType = String(payload.quotationType || 'Electrical').toLowerCase() === 'plumbing' ? 'Plumbing' : 'Electrical';
+  const billNumber = String(payload.billNumber || 'Bill #1').trim();
   const siteName = String(payload.siteName || 'General Site').trim();
+  const stageId = String(payload.stageId || '').trim();
   const stageNameEn = String(payload.stageNameEn || payload.stageId || 'Material List').trim();
   const stageNameTa = String(payload.stageNameTa || '').trim();
   const customerName = String(payload.customerName || '').trim();
@@ -594,7 +597,8 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
 
   const safeSite = siteName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 35);
   const safeStage = stageNameEn.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 35);
-  const pdfFileName = `${dateStr}_${safeSite}_${quotationType}_${safeStage}_Materials.pdf`;
+  const safeBill = billNumber.replace(/[^a-zA-Z0-9]+/g, '');
+  const pdfFileName = `${dateStr}_${safeSite}_${quotationType}_${safeBill}_${safeStage}_Materials.pdf`;
 
   // 2. Upload PDF to Google Drive (Arasan electrical & plumbing -> Site -> Material_Quotations)
   let driveUrl = '';
@@ -640,8 +644,8 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
           for (let i = 0; i < pageImages.length; i++) {
             const imgBuf = Buffer.from(String(pageImages[i]).replace(/^data:image\/\w+;base64,/, ''), 'base64');
             const caption = i === 0
-              ? `⚡🔧 *Arasan ${quotationType}*\n📋 *${quotationType} Material Requirement List*\n🏗️ *Site:* ${siteName}\n🛠️ *Work:* ${stageNameEn}${stageNameTa && language === 'bilingual' ? ` (${stageNameTa})` : ''}\n📅 *Date:* ${dateStr}\n📦 *Total Items:* ${items.length}${notes ? `\n📝 *Note:* ${notes}` : ''}`
-              : `📄 Page ${i + 1} of ${pageImages.length} — ${siteName} (${stageNameEn})`;
+              ? `⚡🔧 *Arasan ${quotationType}*\n📋 *${quotationType} Material List (${billNumber})*\n🏗️ *Site:* ${siteName}\n🛠️ *Work:* ${stageNameEn}${stageNameTa && language === 'bilingual' ? ` (${stageNameTa})` : ''}\n📅 *Date:* ${dateStr}\n📦 *Total Items:* ${items.length}${notes ? `\n📝 *Note:* ${notes}` : ''}`
+              : `📄 Page ${i + 1} of ${pageImages.length} — ${siteName} (${billNumber})`;
             await sendBotMessage(sock, targetJid, { image: imgBuf, caption });
           }
           whatsappStatus = 'sent';
@@ -662,7 +666,7 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
   const sheetRes = await logMaterialQuotationToSheet({
     dateStr,
     siteName,
-    stageNameEn: `[${quotationType}] ${stageNameEn}`,
+    stageNameEn: `[${quotationType} | ${billNumber}] ${stageNameEn}`,
     customerName,
     customerPhone,
     language,
@@ -672,8 +676,30 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
     notes
   });
 
+  // 6. Save to Server History (for Re-Edit / Re-Send later)
+  const savedHist = saveQuotationRecord({
+    id: payload.draftId || undefined,
+    status: 'sent',
+    billNumber,
+    quotationType,
+    siteName,
+    stageId,
+    stageNameEn,
+    stageNameTa,
+    customerName,
+    customerPhone,
+    dateStr,
+    notes,
+    language,
+    items,
+    driveUrl,
+    pdfFileName,
+    whatsappStatus
+  });
+
   return {
     success: true,
+    recordId: savedHist.record ? savedHist.record.id : null,
     pdfFileName,
     driveUrl,
     driveFileId,
@@ -838,6 +864,82 @@ async function getActiveSitesAndContractors() {
   };
 }
 
+function loadHistoryFile() {
+  try {
+    if (fs.existsSync(HISTORY_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(HISTORY_PATH, 'utf-8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {
+    // ignore
+  }
+  return [];
+}
+
+function saveQuotationRecord(payload) {
+  const dataDir = path.dirname(HISTORY_PATH);
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+
+  const list = loadHistoryFile();
+  const id = String(payload.id || `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+  const items = Array.isArray(payload.items) ? payload.items.filter(i => Number(i.qty) > 0) : [];
+
+  const record = {
+    id,
+    status: payload.status === 'sent' ? 'sent' : 'draft',
+    billNumber: String(payload.billNumber || 'Bill #1').trim(),
+    quotationType: String(payload.quotationType || 'Electrical').trim(),
+    siteName: String(payload.siteName || 'General Site').trim(),
+    stageId: String(payload.stageId || '').trim(),
+    stageNameEn: String(payload.stageNameEn || '').trim(),
+    stageNameTa: String(payload.stageNameTa || '').trim(),
+    customerName: String(payload.customerName || '').trim(),
+    customerPhone: String(payload.customerPhone || '').trim(),
+    dateStr: String(payload.dateStr || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })).trim(),
+    notes: String(payload.notes || '').trim(),
+    language: payload.language === 'en' ? 'en' : 'bilingual',
+    items,
+    driveUrl: String(payload.driveUrl || '').trim(),
+    pdfFileName: String(payload.pdfFileName || '').trim(),
+    whatsappStatus: String(payload.whatsappStatus || '').trim(),
+    updatedAt: new Date().toISOString()
+  };
+
+  const idx = list.findIndex(r => r.id === id);
+  if (idx !== -1) {
+    list[idx] = record;
+  } else {
+    list.unshift(record);
+  }
+
+  const trimmed = list.slice(0, 100);
+  fs.writeFileSync(HISTORY_PATH, JSON.stringify(trimmed, null, 2), 'utf-8');
+  return { success: true, record, records: trimmed };
+}
+
+function listQuotationHistory({ status, siteName } = {}) {
+  let list = loadHistoryFile();
+  if (status) {
+    list = list.filter(r => r.status === status);
+  }
+  if (siteName) {
+    const q = siteName.trim().toLowerCase();
+    list = list.filter(r => (r.siteName || '').toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function deleteQuotationRecord(id) {
+  if (!id) return { success: false, error: 'id is required' };
+  const list = loadHistoryFile();
+  const next = list.filter(r => r.id !== id);
+  if (next.length === list.length) {
+    return { success: false, error: 'Record not found' };
+  }
+  fs.writeFileSync(HISTORY_PATH, JSON.stringify(next, null, 2), 'utf-8');
+  return { success: true, records: next };
+}
+
 module.exports = {
   DEFAULT_STAGES,
   getTemplates,
@@ -847,6 +949,9 @@ module.exports = {
   deleteStage,
   getActiveSitesAndContractors,
   saveSiteContact,
+  saveQuotationRecord,
+  listQuotationHistory,
+  deleteQuotationRecord,
   generateMaterialPdfBuffer,
   submitMaterialQuotation
 };

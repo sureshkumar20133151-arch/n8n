@@ -429,11 +429,26 @@
       </div>
       <div class="header-actions">
         <span id="connStatusPill" class="conn-pill">⏳ Connecting...</span>
+        <button class="btn" onclick="toggleHistoryPanel()">📜 Drafts &amp; Bills <span class="badge" id="historyCountBadge">0</span></button>
         <select id="langSelect" style="width:auto; padding:7px 10px; font-size:12.5px;">
           <option value="bilingual">Bilingual (EN + தமிழ்)</option>
           <option value="en">English Only</option>
         </select>
         <button class="btn" onclick="toggleAuthPanel()">🔑 Server &amp; Token</button>
+      </div>
+    </div>
+    <div class="header-inner">
+      <div id="historyPanel" class="auth-panel" style="width:100%; max-height:320px; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px; color:var(--accent);">📜 Saved Drafts &amp; Past Bills (Click Load to Re-Edit / Add / Delete Items)</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" onclick="loadHistoryList()">🔄 Refresh</button>
+            <button class="btn" onclick="toggleHistoryPanel()">✖ Close</button>
+          </div>
+        </div>
+        <div id="historyList" style="display:flex; flex-direction:column; gap:8px;">
+          <span style="font-size:12.5px; color:var(--muted);">Loading...</span>
+        </div>
       </div>
     </div>
     <div class="header-inner">
@@ -495,7 +510,17 @@
             <label>Date</label>
             <input id="dateInput" type="date" onchange="schedulePreview()" />
           </div>
-          <div style="grid-column: 1 / -1;">
+          <div>
+            <label>Bill / Batch Number (1–4 per Service)</label>
+            <select id="billNumberSelect" onchange="schedulePreview()">
+              <option value="Bill #1">Bill #1 (First / Main)</option>
+              <option value="Bill #2">Bill #2 (Additional)</option>
+              <option value="Bill #3">Bill #3 (Extra)</option>
+              <option value="Bill #4">Bill #4 (Final)</option>
+              <option value="Revised">Revised Bill</option>
+            </select>
+          </div>
+          <div>
             <label>Notes / Brand Preference</label>
             <input id="notesInput" placeholder="e.g. Finolex pipe only, urgent morning delivery" oninput="schedulePreview()" />
           </div>
@@ -622,7 +647,8 @@
           <button class="btn btn-green" id="submitBtn" onclick="submitQuotation()" style="justify-content:center; padding:13px; font-size:14px;">
             ☁️ Save PDF to Drive &amp; Send Image on WhatsApp
           </button>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="saveAsDraft()">📝 Save Draft</button>
             <button class="btn" style="flex:1; justify-content:center;" onclick="downloadImages()">🖼️ Download PNG</button>
             <button class="btn" style="flex:1; justify-content:center;" onclick="copyWhatsAppText()">📋 Copy Text</button>
           </div>
@@ -652,6 +678,8 @@
     let stages = [];
     let activeTrade = 'electrical';
     let activeStageId = '';
+    let activeDraftId = null;
+    let historyRecords = [];
     let editMode = false;
     let renderedPageDataUrls = [];
     let previewTimer = null;
@@ -732,7 +760,9 @@
         populateSiteAndContractorDropdowns(data.sites || [], data.contractors || []);
 
         setConnStatus(`🟢 Connected • ${(data.sites || []).length} Active Sites`, 'ok');
+        restoreLocalAutoSave();
         setTrade(activeTrade);
+        loadHistoryList();
       } catch (err) {
         setConnStatus('🟡 Offline Catalog', 'warn');
         if (stages.length > 0) {
@@ -1136,7 +1166,190 @@
 
     function schedulePreview() {
       clearTimeout(previewTimer);
-      previewTimer = setTimeout(renderScanPages, 150);
+      previewTimer = setTimeout(() => {
+        renderScanPages();
+        saveLocalAutoSave();
+      }, 150);
+    }
+
+    function saveLocalAutoSave() {
+      try {
+        const stage = getActiveStage();
+        if (!stage) return;
+        const selected = stage.items.filter(i => Number(i.qty) > 0);
+        localStorage.setItem('arasan_local_autosave_v1', JSON.stringify({
+          activeTrade,
+          activeStageId: stage.id,
+          billNumber: document.getElementById('billNumberSelect').value,
+          siteName: document.getElementById('siteNameInput').value,
+          customerName: document.getElementById('customerNameInput').value,
+          customerPhone: document.getElementById('customerPhoneInput').value,
+          notes: document.getElementById('notesInput').value,
+          items: selected
+        }));
+      } catch (e) {}
+    }
+
+    function restoreLocalAutoSave() {
+      try {
+        const raw = localStorage.getItem('arasan_local_autosave_v1');
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || !Array.isArray(saved.items) || saved.items.length === 0) return;
+        if (saved.siteName && !document.getElementById('siteNameInput').value) {
+          document.getElementById('siteNameInput').value = saved.siteName;
+        }
+        if (saved.customerName && !document.getElementById('customerNameInput').value) {
+          document.getElementById('customerNameInput').value = saved.customerName;
+        }
+        if (saved.customerPhone && !document.getElementById('customerPhoneInput').value) {
+          document.getElementById('customerPhoneInput').value = saved.customerPhone;
+        }
+        if (saved.notes) document.getElementById('notesInput').value = saved.notes;
+        if (saved.billNumber) document.getElementById('billNumberSelect').value = saved.billNumber;
+        if (saved.activeTrade) activeTrade = saved.activeTrade;
+        if (saved.activeStageId) activeStageId = saved.activeStageId;
+        const st = stages.find(s => s.id === activeStageId);
+        if (st) applySavedItemsToStage(st, saved.items);
+      } catch (e) {}
+    }
+
+    function applySavedItemsToStage(stage, savedItems) {
+      stage.items.forEach(it => it.qty = 0);
+      savedItems.forEach(saved => {
+        const match = stage.items.find(it =>
+          (saved.id && it.id === saved.id) ||
+          (it.nameEn.toLowerCase() === String(saved.nameEn || '').toLowerCase() && (it.spec || '') === (saved.spec || ''))
+        );
+        if (match) {
+          match.qty = Number(saved.qty) || 0;
+          if (saved.brand) match.brand = saved.brand;
+          if (saved.unit) match.unit = saved.unit;
+        } else if (saved.nameEn) {
+          stage.items.unshift({ ...saved, qty: Number(saved.qty) || 0 });
+        }
+      });
+    }
+
+    function toggleHistoryPanel() {
+      const p = document.getElementById('historyPanel');
+      p.classList.toggle('open');
+      if (p.classList.contains('open')) loadHistoryList();
+    }
+
+    async function loadHistoryList() {
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      const headers = {};
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+      try {
+        const res = await fetch(`${apiBase}/api/arasan/materials/history`, { headers });
+        const data = await res.json();
+        if (!data.success) return;
+        historyRecords = data.records || [];
+        document.getElementById('historyCountBadge').textContent = String(historyRecords.length);
+        const wrap = document.getElementById('historyList');
+        if (historyRecords.length === 0) {
+          wrap.innerHTML = '<span style="font-size:12.5px; color:var(--muted);">No saved drafts or sent bills yet.</span>';
+          return;
+        }
+        wrap.innerHTML = '';
+        historyRecords.forEach(rec => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:var(--card); border:1px solid var(--border); border-radius:8px; flex-wrap:wrap;';
+          const badgeColor = rec.status === 'sent' ? 'var(--green)' : 'var(--accent)';
+          const badgeLabel = rec.status === 'sent' ? '🟢 SENT' : '🟡 DRAFT';
+          row.innerHTML = `
+            <div style="font-size:12.5px;">
+              <strong style="color:${badgeColor};">${badgeLabel}</strong>
+              <b>${escapeHtml(rec.siteName)}</b> • ${escapeHtml(rec.quotationType)} • ${escapeHtml(rec.billNumber || 'Bill #1')}
+              <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(rec.stageNameEn)} • ${(rec.items || []).length} items • ${escapeHtml(rec.dateStr || '')}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="loadHistoryRecord('${escapeHtml(rec.id)}')">📂 Load &amp; Edit</button>
+              <button class="btn" style="padding:5px 9px; font-size:12px; color:#fca5a5;" onclick="deleteHistoryRecord('${escapeHtml(rec.id)}')">🗑️</button>
+            </div>
+          `;
+          wrap.appendChild(row);
+        });
+      } catch (e) {}
+    }
+
+    function loadHistoryRecord(id) {
+      const rec = historyRecords.find(r => r.id === id);
+      if (!rec) return;
+      activeDraftId = rec.status === 'draft' ? rec.id : null;
+      document.getElementById('siteNameInput').value = rec.siteName || '';
+      document.getElementById('customerNameInput').value = rec.customerName || '';
+      document.getElementById('customerPhoneInput').value = rec.customerPhone || '';
+      document.getElementById('dateInput').value = rec.dateStr || new Date().toLocaleDateString('en-CA');
+      document.getElementById('notesInput').value = rec.notes || '';
+      if (rec.billNumber) document.getElementById('billNumberSelect').value = rec.billNumber;
+      if (rec.language) document.getElementById('langSelect').value = rec.language;
+
+      activeTrade = (rec.quotationType || '').toLowerCase() === 'plumbing' ? 'plumbing' : 'electrical';
+      if (rec.stageId) activeStageId = rec.stageId;
+      const st = stages.find(s => s.id === activeStageId) || getActiveStage();
+      if (st) applySavedItemsToStage(st, rec.items || []);
+
+      document.getElementById('historyPanel').classList.remove('open');
+      setTrade(activeTrade);
+      showStatus(`📂 Loaded <b>${escapeHtml(rec.siteName)} (${escapeHtml(rec.billNumber || 'Bill #1')})</b>. Edit/add/delete items and Save Draft or Send!`);
+    }
+
+    async function deleteHistoryRecord(id) {
+      if (!confirm('Delete this saved draft/history entry?')) return;
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      const headers = { 'Content-Type': 'application/json' };
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+      try {
+        await fetch(`${apiBase}/api/arasan/materials/history`, {
+          method: 'DELETE', headers, body: JSON.stringify({ id })
+        });
+        loadHistoryList();
+      } catch (e) {}
+    }
+
+    async function saveAsDraft() {
+      const stage = getActiveStage();
+      if (!stage) return;
+      const selected = stage.items.filter(i => Number(i.qty) > 0);
+      if (selected.length === 0) {
+        return showStatus('⚠️ Enter quantity &gt; 0 for at least one item before saving a draft.', true);
+      }
+      const apiBase = getDefaultApiBase();
+      const secret = getApiSecret();
+      const headers = { 'Content-Type': 'application/json' };
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+      try {
+        const res = await fetch(`${apiBase}/api/arasan/materials/draft`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            id: activeDraftId || undefined,
+            quotationType: activeTrade === 'plumbing' ? 'Plumbing' : 'Electrical',
+            billNumber: document.getElementById('billNumberSelect').value || 'Bill #1',
+            siteName: document.getElementById('siteNameInput').value.trim() || 'General Site',
+            stageId: stage.id,
+            stageNameEn: stage.nameEn,
+            stageNameTa: stage.nameTa,
+            customerName: document.getElementById('customerNameInput').value.trim(),
+            customerPhone: document.getElementById('customerPhoneInput').value.trim(),
+            dateStr: document.getElementById('dateInput').value,
+            notes: document.getElementById('notesInput').value.trim(),
+            language: document.getElementById('langSelect').value,
+            items: selected
+          })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Failed to save draft');
+        activeDraftId = data.record ? data.record.id : activeDraftId;
+        loadHistoryList();
+        showStatus(`📝 Saved as <b>Draft</b> (${escapeHtml(data.record.siteName)} • ${escapeHtml(data.record.billNumber)})! You can reopen it anytime from <b>📜 Drafts &amp; Bills</b>.`);
+      } catch (err) {
+        showStatus(`⚠️ Draft save failed: ${escapeHtml(err.message)}`, true);
+      }
     }
 
     function renderScanPages() {
@@ -1193,10 +1406,12 @@
         ctx.font = '600 20px Inter, "Noto Sans Tamil", sans-serif';
         ctx.fillText(tradeSub, 56, 118);
 
+        const dateStr = document.getElementById('dateInput').value || new Date().toISOString().slice(0, 10);
+        const billNumber = document.getElementById('billNumberSelect').value || 'Bill #1';
         ctx.fillStyle = '#94a3b8';
         ctx.font = '600 18px Inter, sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText(`Date: ${dateStr}`, canvas.width - 56, 76);
+        ctx.fillText(`${billNumber}  •  Date: ${dateStr}`, canvas.width - 56, 76);
         ctx.fillText(`Page ${p + 1} of ${totalPages}`, canvas.width - 56, 112);
         ctx.textAlign = 'left';
 
@@ -1330,7 +1545,9 @@
         if (secret) headers['Authorization'] = `Bearer ${secret}`;
 
         const payload = {
+          draftId: activeDraftId || undefined,
           quotationType: activeTrade === 'plumbing' ? 'Plumbing' : 'Electrical',
+          billNumber: document.getElementById('billNumberSelect').value || 'Bill #1',
           siteName,
           stageId: stage.id,
           stageNameEn: stage.nameEn,
@@ -1358,6 +1575,9 @@
           : `ℹ️ WhatsApp Status: <b>${escapeHtml(data.whatsappStatus)}</b>`;
 
         showStatus(`✅ <b>Saved &amp; Processed!</b><br/>${waMsg}${driveLinkHtml}`);
+        activeDraftId = null;
+        localStorage.removeItem('arasan_local_autosave_v1');
+        loadHistoryList();
       } catch (err) {
         showStatus(`❌ Error: ${escapeHtml(err.message)}`, true);
       } finally {
