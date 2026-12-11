@@ -1924,6 +1924,19 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Arasan Site Task Tracker (/arasan-tasks)
+  if (req.url === '/arasan-tasks' || req.url.startsWith('/arasan-tasks?')) {
+    const taskPath = path.resolve(__dirname, 'arasan_tasks.html');
+    if (fs.existsSync(taskPath)) {
+      const html = fs.readFileSync(taskPath, 'utf-8');
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Access-Control-Allow-Origin': allowedOrigin
+      });
+      return res.end(html);
+    }
+  }
+
   // Arasan Material Quotation APIs (/api/arasan/materials/*)
   if (req.url.startsWith('/api/arasan/materials/')) {
     if (!authenticateRequest(req, res)) return;
