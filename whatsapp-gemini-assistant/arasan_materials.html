@@ -678,7 +678,8 @@
   </div>
 
   <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
-    <img id="lightboxImg" src="" alt="Preview Zoom" />
+    <button class="btn" style="position:fixed; top:16px; right:20px; z-index:65; background:#ef4444; color:#fff; border-color:#ef4444;" onclick="event.stopPropagation(); document.getElementById('lightbox').classList.remove('open')">✖ Close</button>
+    <img id="lightboxImg" src="" alt="Preview Zoom" onclick="event.stopPropagation()" />
   </div>
 
   <script>
@@ -813,14 +814,12 @@
       if (sel.value) {
         document.getElementById('siteNameInput').value = sel.value;
         const opt = sel.options[sel.selectedIndex];
-        if (opt && opt.dataset.engineer && opt.dataset.engineer !== '-') {
-          document.getElementById('customerNameInput').value = opt.dataset.engineer;
-        }
-        if (opt && opt.dataset.phone) {
-          document.getElementById('customerPhoneInput').value = opt.dataset.phone;
-        }
+        const eng = (opt && opt.dataset.engineer && opt.dataset.engineer !== '-') ? opt.dataset.engineer : '';
+        const ph = (opt && opt.dataset.phone) ? opt.dataset.phone : '';
+        document.getElementById('customerNameInput').value = eng;
+        document.getElementById('customerPhoneInput').value = ph;
         await loadBillsForSite(sel.value, true);
-        schedulePreview();
+        renderScanPages();
       } else {
         document.getElementById('siteBillsBar').style.display = 'none';
       }
@@ -831,15 +830,13 @@
       if (sel.value) {
         document.getElementById('customerNameInput').value = sel.value;
         const opt = sel.options[sel.selectedIndex];
-        if (opt && opt.dataset.phone) {
-          document.getElementById('customerPhoneInput').value = opt.dataset.phone;
-        }
-        if (opt && opt.dataset.site && !document.getElementById('siteNameInput').value.trim()) {
+        document.getElementById('customerPhoneInput').value = (opt && opt.dataset.phone) ? opt.dataset.phone : '';
+        if (opt && opt.dataset.site) {
           document.getElementById('siteNameInput').value = opt.dataset.site;
         }
         const siteVal = document.getElementById('siteNameInput').value.trim();
         if (siteVal) await loadBillsForSite(siteVal, true);
-        schedulePreview();
+        renderScanPages();
       }
     }
 
@@ -1711,6 +1708,12 @@
       }[m]));
     }
 
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const lb = document.getElementById('lightbox');
+        if (lb && lb.classList.contains('open')) lb.classList.remove('open');
+      }
+    });
     document.getElementById('dateInput').value = new Date().toLocaleDateString('en-CA');
     document.getElementById('langSelect').addEventListener('change', () => {
       renderStagePills();
