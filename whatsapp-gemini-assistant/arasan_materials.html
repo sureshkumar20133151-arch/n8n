@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arasan Electrical & Plumbing — Material Quotation Builder</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -525,6 +526,7 @@
             <input id="notesInput" placeholder="e.g. Finolex pipe only, urgent morning delivery" oninput="schedulePreview()" />
           </div>
         </div>
+        <div id="siteBillsBar" class="active-stage-banner" style="display:none; margin-top:12px;"></div>
       </div>
 
       <div class="card">
@@ -800,7 +802,7 @@
       });
     }
 
-    function onSiteSelectChange() {
+    async function onSiteSelectChange() {
       const sel = document.getElementById('siteSelect');
       if (sel.value) {
         document.getElementById('siteNameInput').value = sel.value;
@@ -811,11 +813,14 @@
         if (opt && opt.dataset.phone) {
           document.getElementById('customerPhoneInput').value = opt.dataset.phone;
         }
+        await loadBillsForSite(sel.value, true);
         schedulePreview();
+      } else {
+        document.getElementById('siteBillsBar').style.display = 'none';
       }
     }
 
-    function onContractorSelectChange() {
+    async function onContractorSelectChange() {
       const sel = document.getElementById('contractorSelect');
       if (sel.value) {
         document.getElementById('customerNameInput').value = sel.value;
@@ -826,8 +831,55 @@
         if (opt && opt.dataset.site && !document.getElementById('siteNameInput').value.trim()) {
           document.getElementById('siteNameInput').value = opt.dataset.site;
         }
+        const siteVal = document.getElementById('siteNameInput').value.trim();
+        if (siteVal) await loadBillsForSite(siteVal, true);
         schedulePreview();
       }
+    }
+
+    async function loadBillsForSite(siteName, autoLoadLatest = false) {
+      const bar = document.getElementById('siteBillsBar');
+      const clean = String(siteName || '').trim().toLowerCase();
+      if (!clean) {
+        bar.style.display = 'none';
+        return;
+      }
+      if (!historyRecords || historyRecords.length === 0) {
+        await loadHistoryList();
+      }
+      const siteBills = (historyRecords || []).filter(r => String(r.siteName || '').trim().toLowerCase() === clean);
+      if (siteBills.length === 0) {
+        bar.style.display = 'flex';
+        bar.innerHTML = `<span style="color:var(--muted);">✨ <b>${escapeHtml(siteName)}</b>: No previous saved bills/drafts yet. Fill quantities below to create Bill #1.</span>`;
+        return;
+      }
+
+      bar.style.display = 'flex';
+      const pillsHtml = siteBills.slice(0, 6).map(b => {
+        const icon = b.status === 'sent' ? '🟢' : '🟡';
+        const label = `${icon} ${escapeHtml(b.billNumber || 'Bill #1')} (${escapeHtml(b.quotationType)})`;
+        return `<button class="btn" style="padding:4px 9px; font-size:11.5px;" onclick="loadHistoryRecord('${escapeHtml(b.id)}')">${label}</button>`;
+      }).join('');
+      bar.innerHTML = `
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; width:100%; justify-content:space-between;">
+          <span>📜 <b>Existing Bills for ${escapeHtml(siteName)}:</b></span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${pillsHtml}
+            <button class="btn btn-primary" style="padding:4px 9px; font-size:11.5px;" onclick="startNewBillForSite()">➕ New Bill</button>
+          </div>
+        </div>
+      `;
+
+      if (autoLoadLatest) {
+        loadHistoryRecord(siteBills[0].id);
+      }
+    }
+
+    function startNewBillForSite() {
+      activeDraftId = null;
+      clearAllQuantities();
+      document.getElementById('notesInput').value = '';
+      showStatus('➕ Started a fresh blank bill for this site. Choose Bill # and enter quantities.');
     }
 
     async function saveSiteContactFromForm() {

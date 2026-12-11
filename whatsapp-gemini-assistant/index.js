@@ -1962,7 +1962,7 @@ const server = http.createServer(async (req, res) => {
     if (matPath === '/api/arasan/materials/history' && req.method === 'GET') {
       const status = parsedMatUrl.searchParams.get('status') || undefined;
       const siteName = parsedMatUrl.searchParams.get('siteName') || undefined;
-      const records = arasanMaterials.listQuotationHistory({ status, siteName });
+      const records = await arasanMaterials.listQuotationHistory({ status, siteName });
       res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
       return res.end(JSON.stringify({ success: true, records }));
     }
@@ -1970,10 +1970,10 @@ const server = http.createServer(async (req, res) => {
     if (matPath === '/api/arasan/materials/draft' && req.method === 'POST') {
       let body = '';
       req.on('data', chunk => { body += chunk.toString(); });
-      req.on('end', () => {
+      req.on('end', async () => {
         try {
           const parsed = JSON.parse(body || '{}');
-          const result = arasanMaterials.saveQuotationRecord({ ...parsed, status: 'draft' });
+          const result = await arasanMaterials.saveDraftAndSyncSheet(parsed);
           res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
           return res.end(JSON.stringify(result));
         } catch (err) {

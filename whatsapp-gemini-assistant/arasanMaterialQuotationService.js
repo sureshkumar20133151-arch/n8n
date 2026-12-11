@@ -534,7 +534,8 @@ async function logMaterialQuotationToSheet(entry) {
     }
     const headers = [
       'Date', 'Site_Name', 'Work_Stage', 'Customer_Name', 'Customer_Phone',
-      'Language', 'Total_Items', 'Drive_PDF_Link', 'WhatsApp_Status', 'Notes', 'Logged_At'
+      'Language', 'Total_Items', 'Drive_PDF_Link', 'WhatsApp_Status', 'Notes', 'Logged_At',
+      'Record_ID', 'Status', 'Payload_JSON'
     ];
     await googleDriveService.ensureSheetTab('Material_Quotations_Log', headers);
     const token = await googleDriveService.getAccessToken();
@@ -549,11 +550,14 @@ async function logMaterialQuotationToSheet(entry) {
       entry.driveUrl || '-',
       entry.whatsappStatus || '-',
       entry.notes || '-',
-      new Date().toISOString()
+      new Date().toISOString(),
+      entry.recordId || '',
+      entry.status || 'sent',
+      entry.payloadJson || ''
     ];
     const body = JSON.stringify({ values: [row] });
     await googleDriveService._makeHttpRequest(
-      `https://sheets.googleapis.com/v4/spreadsheets/${ARASAN_SHEET_ID}/values/Material_Quotations_Log!A:K:append?valueInputOption=USER_ENTERED`,
+      `https://sheets.googleapis.com/v4/spreadsheets/${ARASAN_SHEET_ID}/values/Material_Quotations_Log!A:N:append?valueInputOption=USER_ENTERED`,
       {
         method: 'POST',
         headers: {
@@ -662,21 +666,7 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
     saveSiteContact({ siteName, engineerName: customerName, phone: customerPhone, status: 'On Going' });
   }
 
-  // 5. Log to Google Sheet (Material_Quotations_Log)
-  const sheetRes = await logMaterialQuotationToSheet({
-    dateStr,
-    siteName,
-    stageNameEn: `[${quotationType} | ${billNumber}] ${stageNameEn}`,
-    customerName,
-    customerPhone,
-    language,
-    totalItems: items.length,
-    driveUrl,
-    whatsappStatus,
-    notes
-  });
-
-  // 6. Save to Server History (for Re-Edit / Re-Send later)
+  // 5. Save to Server History (for Re-Edit / Re-Send later)
   const savedHist = saveQuotationRecord({
     id: payload.draftId || undefined,
     status: 'sent',
@@ -695,6 +685,23 @@ async function submitMaterialQuotation(payload, { sendBotMessage, sock, isDummyP
     driveUrl,
     pdfFileName,
     whatsappStatus
+  });
+
+  // 6. Log to Google Sheet (Material_Quotations_Log with Payload_JSON for permanent persistence across Render restarts)
+  const sheetRes = await logMaterialQuotationToSheet({
+    dateStr,
+    siteName,
+    stageNameEn: `[${quotationType} | ${billNumber}] ${stageNameEn}`,
+    customerName,
+    customerPhone,
+    language,
+    totalItems: items.length,
+    driveUrl,
+    whatsappStatus,
+    notes,
+    recordId: savedHist.record ? savedHist.record.id : '',
+    status: 'sent',
+    payloadJson: savedHist.record ? JSON.stringify(savedHist.record) : ''
   });
 
   return {
@@ -917,16 +924,48 @@ function saveQuotationRecord(payload) {
   return { success: true, record, records: trimmed };
 }
 
-function listQuotationHistory({ status, siteName } = {}) {
-  let list = loadHistoryFile();
+async function listQuotationHistory({ status, siteName } = {}) {
+  const byId = new Map();
+  // 1. Local disk history
+  loadHistoryFile().forEach(r => {
+    if (r && r.id) byId.set(r.id, r);
+  });
+
+  // 2. Permanent Google Sheet history (survives Render restarts)
+  if (googleDriveService.isConfigured()) {
+    try {
+      const token = await googleDriveService.getAccessToken();
+      const res = JSON.parse(await googleDriveService._makeHttpRequest(
+        `https://sheets.googleapis.com/v4/spreadsheets/${ARASAN_SHEET_ID}/values/Material_Quotations_Log!A2:N`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      ));
+      const rows = res.values || [];
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const r = rows[i];
+        const jsonStr = r[13];
+        if (jsonStr && jsonStr.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(jsonStr);
+            if (parsed && parsed.id && !byId.has(parsed.id)) {
+              byId.set(parsed.id, parsed);
+            }
+          } catch (e) {}
+        }
+      }
+    } catch (e) {
+      // Tab might not exist yet
+    }
+  }
+
+  let list = Array.from(byId.values()).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
   if (status) {
     list = list.filter(r => r.status === status);
   }
   if (siteName) {
     const q = siteName.trim().toLowerCase();
-    list = list.filter(r => (r.siteName || '').toLowerCase().includes(q));
+    list = list.filter(r => (r.siteName || '').toLowerCase() === q || (r.siteName || '').toLowerCase().includes(q));
   }
-  return list;
+  return list.slice(0, 100);
 }
 
 function deleteQuotationRecord(id) {
@@ -940,6 +979,28 @@ function deleteQuotationRecord(id) {
   return { success: true, records: next };
 }
 
+async function saveDraftAndSyncSheet(payload) {
+  const res = saveQuotationRecord({ ...payload, status: 'draft' });
+  if (res.success && res.record) {
+    await logMaterialQuotationToSheet({
+      dateStr: res.record.dateStr,
+      siteName: res.record.siteName,
+      stageNameEn: `[${res.record.quotationType} | ${res.record.billNumber}] ${res.record.stageNameEn}`,
+      customerName: res.record.customerName,
+      customerPhone: res.record.customerPhone,
+      language: res.record.language,
+      totalItems: (res.record.items || []).length,
+      driveUrl: '-',
+      whatsappStatus: 'draft',
+      notes: res.record.notes,
+      recordId: res.record.id,
+      status: 'draft',
+      payloadJson: JSON.stringify(res.record)
+    });
+  }
+  return res;
+}
+
 module.exports = {
   DEFAULT_STAGES,
   getTemplates,
@@ -950,6 +1011,7 @@ module.exports = {
   getActiveSitesAndContractors,
   saveSiteContact,
   saveQuotationRecord,
+  saveDraftAndSyncSheet,
   listQuotationHistory,
   deleteQuotationRecord,
   generateMaterialPdfBuffer,
