@@ -441,8 +441,14 @@
     <div class="header-inner">
       <div id="historyPanel" class="auth-panel" style="width:100%; max-height:320px; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-          <strong style="font-size:13.5px; color:var(--accent);">📜 Saved Drafts &amp; Past Bills (Click Load to Re-Edit / Add / Delete Items)</strong>
-          <div style="display:flex; gap:6px;">
+          <strong style="font-size:13.5px; color:var(--accent);">📜 Saved Drafts &amp; Past Bills (Stage-Wise &amp; Site-Wise)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <select id="historySiteFilter" onchange="renderHistoryList()" style="width:auto; padding:5px 8px; font-size:12px;">
+              <option value="">All Sites</option>
+            </select>
+            <select id="historyStageFilter" onchange="renderHistoryList()" style="width:auto; padding:5px 8px; font-size:12px; max-width:210px;">
+              <option value="">All Stages</option>
+            </select>
             <button class="btn" onclick="loadHistoryList()">🔄 Refresh</button>
             <button class="btn" onclick="toggleHistoryPanel()">✖ Close</button>
           </div>
@@ -855,9 +861,10 @@
       }
 
       bar.style.display = 'flex';
-      const pillsHtml = siteBills.slice(0, 6).map(b => {
+      const pillsHtml = siteBills.slice(0, 8).map(b => {
         const icon = b.status === 'sent' ? '🟢' : '🟡';
-        const label = `${icon} ${escapeHtml(b.billNumber || 'Bill #1')} (${escapeHtml(b.quotationType)})`;
+        const stShort = truncateText(b.stageNameEn || b.quotationType, 22);
+        const label = `${icon} ${escapeHtml(b.billNumber || 'Bill #1')} • ${escapeHtml(stShort)}`;
         return `<button class="btn" style="padding:4px 9px; font-size:11.5px;" onclick="loadHistoryRecord('${escapeHtml(b.id)}')">${label}</button>`;
       }).join('');
       bar.innerHTML = `
@@ -1300,31 +1307,54 @@
         if (!data.success) return;
         historyRecords = data.records || [];
         document.getElementById('historyCountBadge').textContent = String(historyRecords.length);
-        const wrap = document.getElementById('historyList');
-        if (historyRecords.length === 0) {
-          wrap.innerHTML = '<span style="font-size:12.5px; color:var(--muted);">No saved drafts or sent bills yet.</span>';
-          return;
-        }
-        wrap.innerHTML = '';
-        historyRecords.forEach(rec => {
-          const row = document.createElement('div');
-          row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:var(--card); border:1px solid var(--border); border-radius:8px; flex-wrap:wrap;';
-          const badgeColor = rec.status === 'sent' ? 'var(--green)' : 'var(--accent)';
-          const badgeLabel = rec.status === 'sent' ? '🟢 SENT' : '🟡 DRAFT';
-          row.innerHTML = `
-            <div style="font-size:12.5px;">
-              <strong style="color:${badgeColor};">${badgeLabel}</strong>
-              <b>${escapeHtml(rec.siteName)}</b> • ${escapeHtml(rec.quotationType)} • ${escapeHtml(rec.billNumber || 'Bill #1')}
-              <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(rec.stageNameEn)} • ${(rec.items || []).length} items • ${escapeHtml(rec.dateStr || '')}</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="loadHistoryRecord('${escapeHtml(rec.id)}')">📂 Load &amp; Edit</button>
-              <button class="btn" style="padding:5px 9px; font-size:12px; color:#fca5a5;" onclick="deleteHistoryRecord('${escapeHtml(rec.id)}')">🗑️</button>
-            </div>
-          `;
-          wrap.appendChild(row);
-        });
+
+        // Populate Stage & Site filters
+        const siteF = document.getElementById('historySiteFilter');
+        const stageF = document.getElementById('historyStageFilter');
+        const prevSite = siteF.value;
+        const prevStage = stageF.value;
+        const uniqueSites = [...new Set(historyRecords.map(r => r.siteName).filter(Boolean))];
+        const uniqueStages = [...new Set(historyRecords.map(r => r.stageNameEn).filter(Boolean))];
+        siteF.innerHTML = '<option value="">All Sites</option>' + uniqueSites.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        stageF.innerHTML = '<option value="">All Stages</option>' + uniqueStages.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
+        if (prevSite) siteF.value = prevSite;
+        if (prevStage) stageF.value = prevStage;
+
+        renderHistoryList();
       } catch (e) {}
+    }
+
+    function renderHistoryList() {
+      const wrap = document.getElementById('historyList');
+      const siteVal = (document.getElementById('historySiteFilter') && document.getElementById('historySiteFilter').value) || '';
+      const stageVal = (document.getElementById('historyStageFilter') && document.getElementById('historyStageFilter').value) || '';
+      const filtered = (historyRecords || []).filter(r =>
+        (!siteVal || r.siteName === siteVal) &&
+        (!stageVal || r.stageNameEn === stageVal)
+      );
+      if (filtered.length === 0) {
+        wrap.innerHTML = '<span style="font-size:12.5px; color:var(--muted);">No saved drafts or sent bills match this filter.</span>';
+        return;
+      }
+      wrap.innerHTML = '';
+      filtered.forEach(rec => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:var(--card); border:1px solid var(--border); border-radius:8px; flex-wrap:wrap;';
+        const badgeColor = rec.status === 'sent' ? 'var(--green)' : 'var(--accent)';
+        const badgeLabel = rec.status === 'sent' ? '🟢 SENT' : '🟡 DRAFT';
+        row.innerHTML = `
+          <div style="font-size:12.5px;">
+            <strong style="color:${badgeColor};">${badgeLabel}</strong>
+            <b>${escapeHtml(rec.siteName)}</b> • ${escapeHtml(rec.quotationType)} • ${escapeHtml(rec.billNumber || 'Bill #1')}
+            <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(rec.stageNameEn)} • ${(rec.items || []).length} items • ${escapeHtml(rec.dateStr || '')}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="loadHistoryRecord('${escapeHtml(rec.id)}')">📂 Load &amp; Edit</button>
+            <button class="btn" style="padding:5px 9px; font-size:12px; color:#fca5a5;" onclick="deleteHistoryRecord('${escapeHtml(rec.id)}')">🗑️</button>
+          </div>
+        `;
+        wrap.appendChild(row);
+      });
     }
 
     function loadHistoryRecord(id) {
