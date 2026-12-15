@@ -977,7 +977,7 @@ function buildConstructionOutreachText(lead) {
       `⚡ *Manual quotes & follow-ups* – Spending hours every day answering the same client questions.\n` +
       `⚡ *Scattered site tracking* – Labor attendance, materials, and project photos lost across chats and spreadsheets.\n` +
       `⚡ *Tool-switching headaches* – Hesitating to adopt automation because you don’t want to replace your existing Excel or accounting software.\n\n` +
-      `*How SoloDeveloper multiplies the results from your website:*\n\n` +
+      `*AI Adoption for Your Business — How SoloDeveloper Multiplies Your Results:*\n\n` +
       `• *24/7 AI Lead & Inquiry Assistant* – Turns your website & Google Maps traffic into booked clients with instant WhatsApp replies, quotes, and qualification 24/7.\n` +
       `• *Site & Office Ops on WhatsApp* – Manage site bills, labor attendance, and materials right inside WhatsApp, cutting daily admin time by ~30%.\n` +
       `• *Works With Your Existing Software* – Already using Excel, Tally, or other software? *No need to change anything* — just adopt AI right on top of the tools you already use.\n` +
@@ -998,7 +998,7 @@ function buildConstructionOutreachText(lead) {
     `⚡ *Manual quotes & follow-ups* – Spending hours every day answering the same client questions.\n` +
     `⚡ *Scattered site tracking* – Labor attendance, materials, and project photos lost across chats and spreadsheets.\n` +
     `⚡ *Tool-switching headaches* – Hesitating to adopt automation because you don’t want to replace your existing Excel or accounting software.\n\n` +
-    `*How SoloDeveloper turns this into growth for ${biz}:*\n\n` +
+    `*AI Adoption for Your Business — How SoloDeveloper Helps ${biz}:*\n\n` +
     `• *Custom High-Trust Website (Done For You)* – Acts as your 24/7 digital visiting card to showcase your work, build instant credibility, and convert more Google Maps visitors into clients. Zero design or tech knowledge needed — I build everything for you.\n` +
     `• *24/7 AI Lead & Inquiry Assistant* – Instantly replies to client inquiries on WhatsApp, shares quotes, qualifies budgets, and books site visits while you’re on-site.\n` +
     `• *Site & Office Ops on WhatsApp* – Manage site bills, labor attendance, and materials right inside WhatsApp, cutting daily admin time by ~30%.\n` +
