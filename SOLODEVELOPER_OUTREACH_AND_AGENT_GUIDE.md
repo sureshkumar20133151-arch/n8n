@@ -127,3 +127,42 @@ Thanks & talk soon!
 ### Scenario 6: Full English Commercial Builder (*MAK Ventures*)
 * **Builder:** `Hello, we are a commercial construction firm in Madurai. Can you explain how your system integrates with Zoho Books?`
   * **AI:** `Hello MAK Ventures! Great to connect with you. Our WhatsApp AI system integrates directly with Zoho Books via automated webhooks — when your team confirms an order, receives a payment, or updates a project milestone on WhatsApp, the AI instantly creates the corresponding invoice or payment entry in Zoho Books without manual data entry. Since you already have a website at makassets.in, are you looking to connect this Zoho Books sync primarily for customer invoices, or for tracking site expenses and bills?`
+
+---
+
+## 4. Google Sheet CRM (`solo dev lead gen` → `Prospects`)
+
+* **Spreadsheet ID:** `1dQF6zWA3NrOt21gRQnDcCR6eKsGFZCvz3WEx80uLdrw`
+* **Tab:** `Prospects` (`sheetId: 1687208303`, 432+ builder leads)
+* **Columns Auto-Updated by AI:**
+  * `Channel used`: `WhatsApp`
+  * `Contacted Date`: `YYYY-MM-DD`
+  * `Stage` *(Dropdown + Color-Coded, L2:L500)*: `Pending`, `Cold outreach` (Blue), `Follow up 1` / `Follow up 2` / `Follow up 3` (Amber), `Call booked` (Green), `Rejected` / `No WhatsApp` (Red), `Maybe later` (Purple)
+  * `pain point`: Concise summary of customer's stated pain point
+  * `Ticket size (Low / Med / High / Dream client)` *(Dropdown, N2:N500)*: `Low`, `Mid`, `Med`, `High`, `Dream client`
+  * `Deal value` *(Dropdown, O2:O500)*: `10-20k`, `20-30k`, `30-50k`
+  * `Need` *(Dropdown, P2:P500)*: `Website`, `Ai automation for Buissnes`, `Whatsapp agent`
+  * `Objection Reason`: Reason if hesitant/declined
+  * `Next follow-up date`: `YYYY-MM-DD`
+
+---
+
+## 5. Deployment & Operations Reference
+
+* **Primary Host (GCP VM — 24×7, Persistent `.baileys_auth`):**
+  * VM IP: `34.131.44.146` (`e2-medium`, 4 GB RAM)
+  * Bot URL: `https://wa.34.131.44.146.sslip.io` (see [GCP_WHATSAPP_BOT_MIGRATION.md](GCP_WHATSAPP_BOT_MIGRATION.md))
+  * Update & restart on GCP VM:
+    ```bash
+    cd ~/n8n-repo && git pull && cd whatsapp-gemini-assistant && docker compose up -d --build
+    ```
+* **Git Remotes:**
+  * `origin`: `https://github.com/sureshkumar20133151-arch/n8n.git` (`main`)
+  * `render-bot` *(legacy subtree mirror)*: `https://github.com/rosygopal123/whatsapp-bot-.git` (`main`)
+* **Key Endpoints:**
+  * `GET /healthz` — WhatsApp connection status
+  * `GET /api/qr-data` — Live QR data URL
+  * `POST /api/send-message` — Send WhatsApp message (`{ phone, message }`)
+  * `POST /api/pa/outreach` — Run/dry-run outreach batch (`{ count, websiteFilter, targetBusiness, dryRun }`)
+  * `POST /api/pa/followup-run` — Trigger/dry-run autonomous follow-up cycle (`{ dryRun, force }`)
+* **Portfolio Projects Location:** `C:\Users\Suresh\Documents\Antigravity\Portfolio` (`3d portfolio`, `space portfoloio`, `uniqcraft-portfolio`)
