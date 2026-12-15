@@ -5,8 +5,11 @@ services:
     build: .
     container_name: whatsapp-gemini-bot
     restart: unless-stopped
+    ports:
+      - "10000:10000"
     env_file:
       - .env
     volumes:
-      # Persist WhatsApp session across restarts
-      - ./auth_session:/app/.wwebjs_auth
+      # Persist Baileys WhatsApp session & data across restarts
+      - ./.baileys_auth:/app/.baileys_auth
+      - ./data:/app/data

@@ -94,6 +94,16 @@ const PERSONAS = {
     badge: 'SMT Edible Oils Wholesale',
     icon: '🛢️🏪',
     switchMessage: '✅ *Switched!* Mode is now active: 🛢️🏪 *Sri Meenakshi Traders (SMT) Edible Oils Wholesale Assistant*.\n• Gold Winner, Fortune, Gemini, Idhayam & Palm Oil Box pre-orders active.\n• Cash Bill vs GST Bill fast-lane pickup token generation ready.\n• Direct Tally Prime Sales Vouchers on Port 9000 connected!'
+  },
+  amazon_seller: {
+    id: 'amazon_seller',
+    name: 'MAGIZHINI STORE Amazon Seller Assistant',
+    client: 'MAGIZHINI STORE (Amazon India A21TJRUUN4KGV)',
+    proprietor: 'Suresh Kumar',
+    tagline: 'Live SP-API Orders, Returns & Loss • Prepaid vs COD RTO • True Net Profit & Inventory Restock',
+    badge: 'Amazon Seller Mode',
+    icon: '📦🛒',
+    switchMessage: '✅ *Switched!* Mode is now active: 📦🛒 *MAGIZHINI STORE Amazon Seller Assistant*.\n• Live Google Sheets Dashboard, Orders, Returns, Payments & SKU Profit connected.\n• Ask anytime: "Today sales?", "Prepaid vs COD RTO?", "Return loss?", or any Order ID!'
   }
 };
 

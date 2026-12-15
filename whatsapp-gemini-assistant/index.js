@@ -248,6 +248,14 @@ function detectModeSwitchIntent(rawText) {
     return { target: 'solodev_pa' };
   }
 
+  if (
+    /(?:switch|change|set|activate|turn on|mathu|maathu)\s*(?:mode)?\s*(?:to|ku)?\s*(?:amazon|seller|magizhini|amazon\s*seller)/i.test(cleaned) ||
+    /(?:amazon|seller|magizhini)\s*(?:mode\s*)?(?:ku\s*)?(?:switch|mathu|maathu)/i.test(cleaned) ||
+    /^(amazon\s*mode|seller\s*mode|magizhini\s*mode)$/i.test(cleaned)
+  ) {
+    return { target: 'amazon_seller' };
+  }
+
   return null;
 }
 
@@ -783,6 +791,32 @@ async function connectToWhatsApp() {
             let prospectContext = null;
             if (!isOwner && !remoteJid.endsWith('@g.us') && !remoteJid.endsWith('@broadcast')) {
               prospectContext = await solodevPa.getProspectContextForChat(replyJid, remoteJid, altDigits).catch(() => null);
+            }
+
+            // Route to n8n MAGIZHINI STORE Amazon Seller AI Agent when amazon_seller mode is active
+            if (!prospectContext && personaManager.getActivePersonaId() === 'amazon_seller') {
+              const webhookUrl = process.env.N8N_AMAZON_AGENT_WEBHOOK || 'https://34.131.44.146.sslip.io/webhook/magizhini-whatsapp-agent';
+              const senderPhone = String(replyJid || remoteJid || '').split('@')[0];
+              try {
+                const n8nRes = await fetch(webhookUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ phone: senderPhone, message: effectivePrompt })
+                });
+                const n8nData = await n8nRes.json().catch(() => ({}));
+                sock.sendPresenceUpdate('paused', replyJid).catch(() => {});
+                if (n8nRes.ok && n8nData?.status === 'replied') {
+                  console.log(`✅ [Amazon Seller n8n Agent] Replied to ${senderName} (${senderPhone})`);
+                } else if (n8nData?.reply) {
+                  await sendBotMessage(sock, replyJid, { text: n8nData.reply }, quoteOption);
+                } else {
+                  await sendBotMessage(sock, replyJid, { text: '⚠️ Amazon Seller Agent temporary-aa busy-aa irukku. Konjam kazhichu try pannunga.' }, quoteOption);
+                }
+              } catch (amzErr) {
+                console.error('[Amazon Seller n8n Agent] Error:', amzErr.message);
+                await sendBotMessage(sock, replyJid, { text: `⚠️ Amazon Seller Agent connect aagala: ${amzErr.message}` }, quoteOption);
+              }
+              continue;
             }
 
             // Generate response with Gemini AI
