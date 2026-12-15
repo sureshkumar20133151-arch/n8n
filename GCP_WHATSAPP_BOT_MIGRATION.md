@@ -46,9 +46,11 @@ cd ~/n8n && docker compose restart caddy
 
 ---
 
-## 3. Scan QR & Switch to Amazon Seller Mode
+## 3. Deployment Status & Verification (`2026-12-15`)
 
-1. Open **`https://wa.34.131.44.146.sslip.io`**
-2. Scan the WhatsApp QR once (`.baileys_auth` persists on disk across restarts).
-3. Click **Switch** on **`📦🛒 MAGIZHINI STORE — Amazon Seller Assistant`**.
-4. Once verified live, update the `/api/send-message` URL in n8n workflows `OsWB2gIarz7piUyU` and `ULY4Ry3v5O1D4OCG` from `whatsapp-assistant-iqpi.onrender.com` to `https://wa.34.131.44.146.sslip.io/api/send-message`, and suspend the Render `whatsapp-assistant` service.
+- **Deployed Live on GCP:** `whatsapp-gemini-bot` container built and running on port `10000`, reverse-proxied via `https://wa.34.131.44.146.sslip.io` (`n8n-caddy-1` restarted cleanly).
+- **Ubuntu Minimal Note:** `nano` is not pre-installed on Ubuntu 26.04 Minimal; create `.env` using `cat << 'EOF' > .env ... EOF` instead.
+- **Included Persona:** `amazon_seller` (`MAGIZHINI STORE — Amazon Seller Assistant`) added to `personaManager.js`, `switcher_web_page.html`, and `index.js` (forwards to `https://34.131.44.146.sslip.io/webhook/magizhini-whatsapp-agent`).
+- **Pending Post-QR Steps:**
+  1. Scan QR via WhatsApp Linked Devices and switch active persona to **`MAGIZHINI STORE — Amazon Seller Assistant`** on `https://wa.34.131.44.146.sslip.io`.
+  2. Update `/api/send-message` URLs in n8n workflows `OsWB2gIarz7piUyU` and `ULY4Ry3v5O1D4OCG` from `whatsapp-assistant-iqpi.onrender.com` to `https://wa.34.131.44.146.sslip.io/api/send-message`, then suspend the Render `whatsapp-assistant` service.

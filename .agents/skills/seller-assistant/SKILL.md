@@ -13,8 +13,10 @@ This skill documents the live production automation built for **MAGIZHINI STORE*
 
 ## Core Identifiers & Endpoints
 
-* **n8n Instance:** `https://suresh-n8n-fhr6.onrender.com` (Render Free Tier: **512 MB RAM**)
+* **n8n Instance:** `https://34.131.44.146.sslip.io` (GCP VM `e2-medium`, 4 GB RAM, Docker + Caddy HTTPS; migrated from `https://suresh-n8n-fhr6.onrender.com`)
+* **WhatsApp Bot Engine:** `https://wa.34.131.44.146.sslip.io` (`whatsapp-gemini-assistant` Docker container on port `10000` behind Caddy; includes `amazon_seller` persona)
 * **Main Production Workflow ID:** `OsWB2gIarz7piUyU` (*Sync Amazon SP-API Orders, Returns, and Payments to Google Sheets*, 19 nodes, **Published / Active every 3 hours**, zero-duplicate `appendOrUpdate` + JS dedup + `retryOnFail: true`)
+* **WhatsApp AI Agent Workflow ID:** `ULY4Ry3v5O1D4OCG` (*MAGIZHINI STORE - WhatsApp Seller AI Agent*, 12 nodes, **Published / Active**, webhook `POST /webhook/magizhini-whatsapp-agent`, Gemini `models/gemini-3-flash-preview` + 8-turn memory + `Lookup Orders Sheet` & `Lookup Returns and Payments` tools)
 * **Local Reference Export:** `seller-assistant/amazon_sp_api_to_gsheet.json`
 * **Chat Handoff Doc:** `seller-assistant/AMAZON_SELLER_ASSISTANT_HANDOFF.md`
 * **Local Secret Backup:** `.env` (gitignored — **never** commit or hardcode tokens/secrets into workflow JSON or markdown docs)
@@ -35,8 +37,8 @@ This skill documents the live production automation built for **MAGIZHINI STORE*
 | `Returns` | `40273894` | `A: Return Date`, `B: Order ID`, `C: Return Status`, `D: SKU`, `E: ASIN`, `F: Product Name`, `G: Return Qty`, `H: Return Reason`, `I: Return Type`, `J: Refund Amount (INR)`, `K: Resolution`, `L: Actual Return Loss (INR)` | Combines Finances `RefundEventList` (`Refunded`), Reports API (`Approved`), and per-order SP-API financial fee loss (`L`). |
 | `Payments ` | `1812184297` | `A: Posted Date`, `B: Settlement ID`, `C: Order ID`, `D: Transaction Type`, `E: SKU`, `F: Product Sales (INR)`, `G: Amazon Commission (INR)`, `H: Shipping / FBA Fee (INR)`, `I: GST / TCS / TDS (INR)`, `J: Net Payout (INR)`, `K: Payout Status` | Note trailing space in `'Payments '` tab name. Matched on `["Order ID", "SKU"]`. |
 | `Review ` | `2137160170` | `A: Order ID`, `B: Order Date`, `C: Solicitation Status`, `D: Checked At`, `E: Details` | Note trailing space in `'Review '` tab name. `appendOrUpdate` on `Order ID`. |
-| `Dashboard` | `795928625` | Date filter (`B2:B3`), KPIs (`A4:B21` incl. Net Settlement, Total COGS, True Net Profit & Margin %), 7 always-labeled Charts | Clean visual dashboard reading from `Data Tables`. |
-| `Data Tables` | `2027454538` | Monthly Sales (`A2:C15`), Order Status (`E2:F5`), Top SKUs (`H2:J11`), Return Reasons + Easy Meaning + Loss (`A18:E27`), Prepaid vs COD & RTO (`G18:O22`), All 36 States/UTs (`A29:K68`), Editable COGS Master (`A70:C84`), SKU Profitability (`E70:N85`) | Edit yellow `Data Tables!C72:C84` with unit COGS to auto-update True Net Profit & Margin. |
+| `Dashboard` | `795928625` | Date filter (`B2:B3`), KPIs (`A4:B21` incl. Net Settlement, Total COGS, True Net Profit & Margin %), Automated Executive Insights (`A52:B56`), 8 always-labeled Charts (incl. Prepaid vs COD RTO & Revenue-to-Profit Breakdown) | Clean visual dashboard reading from `Data Tables`. |
+| `Data Tables` | `2027454538` | Monthly Sales (`A2:C15`), Order Status (`E2:F5`), Top SKUs (`H2:J11`), Return Reasons + Easy Meaning + Loss (`A18:E27`), Prepaid vs COD & RTO (`G18:O22`), All 36 States/UTs (`A29:K68`), Editable COGS Master (`A70:C84`), SKU Profitability (`E70:N85`), Inventory Restock Tracker (`A88:G102`), Profit Waterfall Summary (`J88:K96`) | Edit yellow `C72:C84` (COGS) & `D90:D102` (Current Stock) to auto-update True Net Profit, Margin %, and Days Left. |
 
 ### Dashboard Charts (`Dashboard` sheet)
 All 5 charts are configured with always-visible data labels:
