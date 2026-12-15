@@ -3,7 +3,7 @@
 **Owner:** Suresh Kumar (Full-Stack Developer & AI-Automation Expert)  
 **Office Address:** Plot No. 14, Tholkappiyar Cross Street, S. Alangkulam (Near Chakra Oil Mill, Sellur to Kulamangalam Main Road), Madurai  
 **WhatsApp:** `+91 93615 99097` | **Website:** `https://solodeveloper.pro`  
-**Live Server:** `https://whatsapp-assistant-iqpi.onrender.com`
+**Live Server (GCP VM):** `https://wa.34.131.44.146.sslip.io` *(migrated from Render; `.baileys_auth` persists on disk)*
 
 ---
 
@@ -122,7 +122,7 @@ Thanks & talk soon!
 
 ### Scenario 5: Demo Link Request (*SB Builders*)
 * **Builder:** `Okay demo paakanum, link anuppunga`
-  * **AI:** `கண்டிப்பா சார்! Demo பார்க்கலாம். நீங்கள் Construction Company-க்கான AI Automation System-ஐ உங்கள் போனில் நேரடியாக டெஸ்ட் செய்ய, இந்த Live Bot Sandbox Link-ஐ பயன்படுத்தலாம்: 1. Open *https://whatsapp-assistant-iqpi.onrender.com/demo* 2. Select the *Construction Company Bot* 3. Scan the QR code using WhatsApp → *Linked Devices* on your mobile to test it live!`
+  * **AI:** `கண்டிப்பா சார்! Demo பார்க்கலாம். நீங்கள் Construction Company-க்கான AI Automation System-ஐ உங்கள் போனில் நேரடியாக டெஸ்ட் செய்ய, இந்த Live Bot Sandbox Link-ஐ பயன்படுத்தலாம்: 1. Open *https://wa.34.131.44.146.sslip.io/demo* 2. Select the *Construction Company Bot* 3. Scan the QR code using WhatsApp → *Linked Devices* on your mobile to test it live!`
 
 ### Scenario 6: Full English Commercial Builder (*MAK Ventures*)
 * **Builder:** `Hello, we are a commercial construction firm in Madurai. Can you explain how your system integrates with Zoho Books?`
