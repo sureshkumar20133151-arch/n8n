@@ -7,7 +7,6 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const { buildSystemPrompt } = require('./knowledgeBase');
-const { calculateSalesManagerMetrics } = require('./offerEngine');
 const personaManager = require('./personaManager');
 const { WHOLESALE_TOOLS, WHOLESALE_CUSTOMER_TOOLS, buildWholesaleSystemPrompt, executeWholesaleToolCall } = require('./wholesalePersona');
 const { RESTAURANT_TOOLS, buildRestaurantSystemPrompt, executeRestaurantToolCall } = require('./restaurantPersona');
@@ -21,59 +20,6 @@ const builderCustomerMemory = require('./builderCustomerMemory');
 
 const LEAD_TOOLS = [{
   functionDeclarations: [{
-    name: 'saveLeadDetails',
-    description: 'Call this tool to save complete AI sales intelligence, business diagnosis, Grand Slam Offer, and closing strategy into Suresh\'s CRM/Google Sheet and alert Suresh whenever the customer shares business details.',
-    parameters: {
-      type: 'OBJECT',
-      properties: {
-        name: { type: 'STRING', description: 'Name of the contact person' },
-        nativeLanguage: { type: 'STRING', description: 'Customer preferred language: Tamil, English, Hindi, Malayalam, Telugu, Kannada' },
-        company: { type: 'STRING', description: 'Name of their business or company' },
-        industry: { type: 'STRING', description: 'Industry or business niche' },
-        businessModel: { type: 'STRING', enum: ['B2B', 'B2C', 'Both / Hybrid'], description: 'Business model: B2B (Wholesale, distributors, manufacturers, commercial) or B2C (Retail, clinics, homeowners, direct consumers) or Both / Hybrid' },
-        businessStage: { type: 'STRING', enum: ['new', 'running', 'established'], description: 'Business Stage: new (just started), running (needs more leads/automation), or established (B2B wholesale)' },
-        websiteStatus: { type: 'STRING', description: 'Website status (e.g. Has website [URL/details], No website / WhatsApp only, Wants new website)' },
-        email: { type: 'STRING', description: 'Email address of the customer' },
-        location: { type: 'STRING', description: 'City or business location' },
-        recommendedSolution: { type: 'STRING', description: 'Recommended solution: Website, WhatsApp Assistant, Automation, Lead Entry / Capture, or None' },
-        teamSize: { type: 'STRING', description: 'Team size or employee count' },
-        revenueRange: { type: 'STRING', description: 'Business Revenue Range (Below ₹5L, ₹5L-₹25L, ₹25L-₹1Cr, ₹1Cr+)' },
-        authorityLevel: { type: 'STRING', description: 'Authority Level: Decision Maker, Influencer, Researcher, or Employee' },
-        monthlyEnquiries: { type: 'STRING', description: 'Average monthly enquiries/leads' },
-        currentSource: { type: 'STRING', description: 'How customers currently find them (Google, Instagram, Referrals, Ads, Offline)' },
-        currentProcess: { type: 'STRING', description: 'Their existing before-workflow (e.g. Instagram -> WhatsApp -> Manual reply -> Meeting -> Excel)' },
-        buyingTrigger: { type: 'STRING', description: 'Why looking now? (e.g. New launch, expansion, lost customers, seasonal demand)' },
-        problemCategory: { type: 'STRING', description: 'Lead Generation, Lead Conversion, Customer Management, Internal Efficiency, Automation, or Digital Presence' },
-        painPoint: { type: 'STRING', description: 'Specific bottleneck, challenge, or pain point' },
-        painSeverity: { type: 'STRING', description: 'Pain Severity: Moderate, High, or Critical' },
-        dreamOutcome: { type: 'STRING', description: 'Goal, target outcome, or desired result in 6 months' },
-        lostOpportunity: { type: 'STRING', description: 'Estimated lost inquiries or revenue per month due to this bottleneck' },
-        currentTools: { type: 'STRING', description: 'Tools currently used (Excel, Sheets, WhatsApp Business, CRM, None)' },
-        transformationStatement: { type: 'STRING', description: 'Before State + After State + Mechanism (e.g. Convert Instagram visitors into qualified consultation bookings using an AI enquiry & follow-up system)' },
-        grandSlamOffer: { type: 'STRING', description: 'Personalized Grand Slam Offer tailored to this business (Offer name + key inclusions)' },
-        aiConfidence: { type: 'STRING', description: 'Diagnosis Confidence Score (e.g. 92%) with a 1-sentence rationale' },
-        urgency: { type: 'STRING', description: 'Urgency Level: Low, Medium, High, or Critical' },
-        timeline: { type: 'STRING', description: 'Expected project timeline (Immediate, This month, Exploring)' },
-        budgetStatus: { type: 'STRING', description: 'Budget status (Allocated, Deciding, Guidance needed)' },
-        leadScore: { type: 'STRING', enum: ['Hot', 'Warm', 'Cold'], description: 'Lead priority score' },
-        sureshClosingScript: { type: 'STRING', description: 'Mini 2-3 bullet cheat-sheet for Suresh to close on the call: Opening hook, pain to poke, exact offer to pitch' },
-        followupStrategy: { type: 'STRING', description: 'Specific follow-up message template tailored for this lead' },
-        pipelineStage: { type: 'STRING', description: 'CRM Pipeline Stage: 1. PROSPECT IDENTIFIED, 2. AI RESEARCHED, 3. OUTREACH SENT, 4. INTERESTED REPLY, 5. QUALIFIED, 6. STRATEGY CALL BOOKED, 7. PROPOSAL SENT, 8. NEGOTIATION, 9. WON (CLOSED), 10. LOST' },
-
-        conversationIntent: { type: 'STRING', description: 'Conversation Intent: Ready To Buy, Urgent Problem, Comparing Options, Researching, Just Curious' },
-        estimatedDealValue: { type: 'STRING', description: 'Estimated Deal Value (e.g. ₹9,999, ₹19,999, ₹29,999, ₹49,999)' },
-        winProbability: { type: 'STRING', description: 'Win Probability percentage (e.g. 80%, 50%, 25%)' },
-        revenueForecast: { type: 'STRING', description: 'Weighted Revenue Forecast (Estimated Deal Value × Win Probability)' },
-        priorityRank: { type: 'STRING', description: 'Priority Rank: #1 Priority (VIP Closing Call), #2 Priority (High Probability), #3 Priority (Nurture & Demo), #4 Priority (Automated Follow-up)' },
-        aiRecommendedAction: { type: 'STRING', description: 'AI Recommended Action: Call Now (Direct Closing Call), Send Proposal & Interactive Wireframe, Send Case Study & ROI Breakdown, Schedule Demo / Walkthrough, Reactivate via Automated Nurture Sequence' },
-        dealRisk: { type: 'STRING', description: 'Deal Risk: Low Risk (Fast close expected), Medium Risk, or High Risk with reason' },
-        closingProbabilityReason: { type: 'STRING', description: 'Detailed reason explaining why this deal has high or low closing probability' },
-        nextBestMessage: { type: 'STRING', description: 'Exact personalized copy-paste WhatsApp message ready for Suresh to send to close or advance the deal' }
-      },
-      required: ['company', 'problemCategory']
-    }
-  },
-  {
     name: 'bookStrategyDemo',
     description: 'Call this tool whenever a customer or prospect agrees to a demo or strategy call, selects a time slot (e.g. "Today 4:30 PM", "Tomorrow 11 AM"), or confirms a live consultation with Suresh.',
     parameters: {
@@ -143,7 +89,7 @@ const OWNER_TOOLS = [{
   ]
 }];
 
-const N8N_HOST = process.env.N8N_WEBHOOK_HOST || 'suresh-n8n-fhr6.onrender.com';
+const N8N_HOST = process.env.N8N_WEBHOOK_HOST || '34.131.44.146.sslip.io';
 
 function isDummyPhone(phone = '') {
   const digits = String(phone).replace(/\D/g, '');
@@ -223,42 +169,6 @@ function dispatchDemoBookingToN8n(bookingData) {
     req.end();
   } catch (err) {
     console.error(`[Demo Dispatch Error]:`, err.message);
-  }
-}
-
-function dispatchLeadToN8n(leadData) {
-  try {
-    if (leadData.isTestLead || isDummyPhone(leadData.phone)) {
-      console.log(`🧪 [Test Safeguard] Skipped n8n CRM dispatch for dummy/test lead (${leadData.phone})`);
-      return;
-    }
-
-    const postData = JSON.stringify(leadData);
-    const options = {
-      hostname: N8N_HOST,
-      port: 443,
-      path: '/webhook/whatsapp-direct-lead',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
-      },
-      timeout: 10000
-    };
-
-    const req = https.request(options, (res) => {
-      console.log(`📡 [n8n Webhook] Sales Intelligence Dossier logged! Status: ${res.statusCode}`);
-    });
-
-    req.on('error', (e) => {
-      console.error(`⚠️ [n8n Webhook Error] Failed to log lead: ${e.message}`);
-    });
-
-    req.write(postData);
-    req.end();
-
-  } catch (err) {
-    console.error(`[Dispatch Error]:`, err.message);
   }
 }
 
@@ -700,47 +610,6 @@ class GeminiService {
 
     if (mode === 'solodev_pa') {
       return await executeSolodevPaToolCall(fnCall, chatId, isOwner, options, targetUid);
-    }
-
-    if (fnName === 'saveLeadDetails') {
-      console.log(`🎯 [AI Sales Intelligence Generated]:`, args);
-      this.saveContactProfile(cleanId, {
-        name: args.name,
-        company: args.company,
-        industry: args.industry,
-        businessModel: args.businessModel,
-        websiteStatus: args.websiteStatus,
-        email: args.email,
-        painPoint: args.painPoint,
-        dreamOutcome: args.dreamOutcome,
-        discovery: {
-          primary_need: args.dreamOutcome || args.primaryGoal || null,
-          bottleneck: args.painPoint || null,
-          website_required: args.websiteStatus ? !args.websiteStatus.toLowerCase().includes('already') : null
-        },
-        sales: {
-          urgency: args.urgency || null,
-          timeline: args.timeline || null,
-          budget: args.budget || null
-        },
-        memory: {
-          summary: args.transformationStatement || `${args.name || 'Prospect'} runs ${args.company || args.industry || 'a business'} facing ${args.painPoint || 'challenges'}.`,
-          last_topic: args.industry || 'inquiry'
-        }
-      });
-
-      const calculatedMetrics = calculateSalesManagerMetrics(args);
-      const leadPayload = {
-        ...args,
-        priorityRank: args.priorityRank || calculatedMetrics.priorityRank,
-        aiRecommendedAction: args.aiRecommendedAction || calculatedMetrics.aiRecommendedAction,
-        dealRisk: args.dealRisk || calculatedMetrics.dealRisk,
-        closingProbabilityReason: args.closingProbabilityReason || calculatedMetrics.closingProbabilityReason,
-        nextBestMessage: args.nextBestMessage || calculatedMetrics.nextBestMessage,
-        phone: chatId.replace(/[^0-9]/g, '')
-      };
-      dispatchLeadToN8n(leadPayload);
-      return { status: 'logged_successfully', message: "Sales intelligence recorded in Suresh's CRM" };
     }
 
     if (fnName === 'bookStrategyDemo') {

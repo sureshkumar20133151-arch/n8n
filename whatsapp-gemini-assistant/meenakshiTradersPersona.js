@@ -1141,7 +1141,7 @@ async function executeSmtToolCall(fnCall, chatId, options = {}) {
 
     const callerPhone = args.phone || (matchedCust ? matchedCust.phone : '') || (chatId ? chatId.split('@')[0].replace(/\D/g, '') : '');
     const cleanId = billNumber.replace(/^#/, '');
-    const printUrl = `https://whatsapp-assistant-iqpi.onrender.com/bill/${cleanId}`;
+    const printUrl = `https://wa.34.131.44.146.sslip.io/bill/${cleanId}`;
 
     const orderRecord = {
       billNumber: billNumber,

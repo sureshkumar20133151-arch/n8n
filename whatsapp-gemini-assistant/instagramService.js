@@ -20,7 +20,7 @@ const proFeatures = require('./instagramProFeatures');
 // Environment configuration
 const INSTA_PAGE_ACCESS_TOKEN = process.env.INSTA_PAGE_ACCESS_TOKEN || '';
 const INSTA_VERIFY_TOKEN = process.env.INSTA_VERIFY_TOKEN || 'DANAM_INSTA_VERIFY_TOKEN_2026';
-const N8N_WEBHOOK_HOST = process.env.N8N_WEBHOOK_HOST || 'suresh-n8n-fhr6.onrender.com';
+const N8N_WEBHOOK_HOST = process.env.N8N_WEBHOOK_HOST || '34.131.44.146.sslip.io';
 const BUILDER_PHONE = '919361599097'; // Er. Dhilip Kumar
 
 // Storage file for Instagram construction enquiries
@@ -932,7 +932,7 @@ function getCleanInstaToken() {
 }
 
 function getPublicBaseUrl() {
-  const raw = (process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_BASE_URL || (process.env.RENDER === 'true' ? 'https://whatsapp-assistant-iqpi.onrender.com' : '')).trim();
+  const raw = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || 'https://wa.34.131.44.146.sslip.io').trim();
   return raw.replace(/\/+$/, '');
 }
 

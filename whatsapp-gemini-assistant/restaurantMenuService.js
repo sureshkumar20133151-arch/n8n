@@ -12,7 +12,7 @@ const KITCHEN_ORDERS_PATH = path.resolve(__dirname, 'data', 'restaurant_orders.j
 const KITCHEN_ORDERS_LEGACY_PATH = path.resolve(__dirname, 'restaurant_orders.json');
 const PENDING_QUEUE_PATH = path.resolve(__dirname, 'data', 'pending_n8n_orders.json');
 
-const N8N_HOST = process.env.N8N_WEBHOOK_HOST || 'suresh-n8n-fhr6.onrender.com';
+const N8N_HOST = process.env.N8N_WEBHOOK_HOST || '34.131.44.146.sslip.io';
 const N8N_PATH = process.env.N8N_WEBHOOK_PATH || '/webhook/tajhotel-order';
 
 class RestaurantMenuService {

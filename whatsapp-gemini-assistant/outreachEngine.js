@@ -192,9 +192,7 @@ When a cold prospect replies to our WhatsApp outreach (e.g. "Yes", "Manual", "Wh
 3. CHAT CLOSING (ASSUMPTION / 1-TO-10 CHECK / REFERRAL FALLBACK):
    - Once diagnosed, offer a concrete choice: try the 60-second QR Demo Sandbox or pick "Thursday / Friday" for a 10-min walkthrough.
    - If hesitant: ask gently "On 1–10 where are you right now, and what one detail would make it a 10?"
-   - If not needed right now: politely ask for follow-up permission next month OR a referral in their network, then respect their answer.
-4. TRANSITION TO CRM PIPELINE:
-   Invoke saveLeadDetails once business details are shared so Suresh sees Hot vs Nurture leads in Daily Briefing.`;
+   - If not needed right now: politely ask for follow-up permission next month OR a referral in their network, then respect their answer.`;
 }
 
 /**

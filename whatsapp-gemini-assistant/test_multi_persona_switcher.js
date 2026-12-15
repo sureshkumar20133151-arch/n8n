@@ -150,7 +150,7 @@ runTest('GeminiService selects correct system prompt and tools based on active p
   const devPrompt = gemini.getSystemInstruction();
   assert(devPrompt.includes('SoloDeveloper'), 'Dev prompt missing SoloDeveloper brand');
   const devTools = gemini.getActiveTools(false);
-  assert(devTools[0].functionDeclarations.some(f => f.name === 'saveLeadDetails'));
+  assert(devTools[0].functionDeclarations.some(f => f.name === 'bookStrategyDemo'));
 
   // Mode: builder
   personaManager.setMode('builder', 'unit_test');

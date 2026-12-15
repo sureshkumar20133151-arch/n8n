@@ -13,7 +13,7 @@ const CSV_PATHS = [
 const ORDERS_LOG_PATH = path.resolve(__dirname, 'wholesale_orders.json');
 const SHEET_CONFIG_PATH = path.resolve(__dirname, 'wholesale_sheet_config.json');
 
-const N8N_HOST = process.env.N8N_WEBHOOK_HOST || 'suresh-n8n-fhr6.onrender.com';
+const N8N_HOST = process.env.N8N_WEBHOOK_HOST || '34.131.44.146.sslip.io';
 const OWNER_PHONE = (process.env.OWNER_PHONE || '919361599097').replace(/\D/g, '');
 
 function extractSheetId(urlOrId = '') {

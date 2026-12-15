@@ -1383,7 +1383,7 @@ const server = http.createServer(async (req, res) => {
       success: true,
       timestamp: now.toISOString(),
       render: {
-        service: 'whatsapp-assistant-iqpi.onrender.com',
+        service: 'wa.34.131.44.146.sslip.io',
         tier: 'Free Web Service Tier',
         totalMonthlyHours: renderFreeMonthlyHours,
         hoursUsed: hoursElapsedThisMonth,
@@ -2288,7 +2288,7 @@ server.listen(PORT, '0.0.0.0', () => {
   });
 
   // 24/7 Keep-Alive Self-Ping (Prevents Render Free Tier from going to sleep after 15m)
-  const keepAliveUrl = process.env.RENDER_EXTERNAL_URL || 'https://whatsapp-assistant-iqpi.onrender.com';
+  const keepAliveUrl = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || 'https://wa.34.131.44.146.sslip.io';
   console.log(`⏰ Starting 24/7 Keep-Alive monitor for ${keepAliveUrl} (Every 3 minutes)`);
   setInterval(() => {
     try {

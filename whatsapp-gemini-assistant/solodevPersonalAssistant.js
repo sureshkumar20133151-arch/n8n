@@ -34,7 +34,7 @@ const LEAD_GEN_TAB = process.env.SOLODEV_LEAD_GEN_TAB || 'Prospects';
 const LINKEDIN_SHEET_ID = process.env.LINKEDIN_SHEET_ID || '1JmPTd-kARaWCe5VXK1bz4YbgUnR59S31DdZFypH4_3I';
 const LINKEDIN_SHEET_TAB = process.env.LINKEDIN_SHEET_TAB || 'Sheet';
 const LINKEDIN_WORKFLOW_ID = process.env.N8N_LINKEDIN_WORKFLOW_ID || 'WfLinkedInScheduled04';
-const N8N_BASE_URL = (process.env.N8N_BASE_URL || 'https://suresh-n8n-fhr6.onrender.com').replace(/\/+$/, '');
+const N8N_BASE_URL = (process.env.N8N_BASE_URL || 'https://34.131.44.146.sslip.io').replace(/\/+$/, '');
 
 const AUTHORIZED_PA_PHONES = new Set(['9361599097', '8072239594', '7871762490']);
 
@@ -1031,7 +1031,7 @@ async function runLeadGenOutreachBatch(args = {}, notifyOwnerChatId = null) {
   if (whatsAppReadyFn && !whatsAppReadyFn() && !args.dryRun) {
     return {
       success: false,
-      error: 'WhatsApp is currently disconnected (QR scan required at https://whatsapp-assistant-iqpi.onrender.com/). Scan the QR code first, then re-run this outreach command.'
+      error: 'WhatsApp is currently disconnected (QR scan required at https://wa.34.131.44.146.sslip.io/). Scan the QR code first, then re-run this outreach command.'
     };
   }
 
@@ -2061,7 +2061,7 @@ async function handleGmailCrud(args = {}) {
   const statusInfo = gmailService.getStatus();
 
   if (op === 'status') {
-    const authUrlBase = (process.env.RENDER_EXTERNAL_URL || 'https://whatsapp-assistant-iqpi.onrender.com').replace(/\/+$/, '');
+    const authUrlBase = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || 'https://wa.34.131.44.146.sslip.io').replace(/\/+$/, '');
     return {
       success: true,
       ...statusInfo,
@@ -2074,7 +2074,7 @@ async function handleGmailCrud(args = {}) {
 
   // Send supports n8n webhook fallback even if OAuth2 isn't set yet
   if (!gmailService.isConfigured() && !(op === 'send' && statusInfo.hasN8nWebhookFallback)) {
-    const authUrlBase = (process.env.RENDER_EXTERNAL_URL || 'https://whatsapp-assistant-iqpi.onrender.com').replace(/\/+$/, '');
+    const authUrlBase = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || 'https://wa.34.131.44.146.sslip.io').replace(/\/+$/, '');
     return {
       success: false,
       needsAuth: true,
@@ -2475,8 +2475,8 @@ async function getDailyBriefingSummary() {
     lastBriefingDate: store.lastBriefingDate || null,
     demoLinks: {
       websiteDemo: 'https://abc-builders-madurai.vercel.app/',
-      aiQrSandbox: 'https://whatsapp-assistant-iqpi.onrender.com/demo',
-      commandCenter: 'https://whatsapp-assistant-iqpi.onrender.com/'
+      aiQrSandbox: 'https://wa.34.131.44.146.sslip.io/demo',
+      commandCenter: 'https://wa.34.131.44.146.sslip.io/'
     }
   };
 }
@@ -2978,7 +2978,7 @@ You work strictly for Suresh Kumar (and authorized numbers: +91 93615 99097, +91
 
 ### Reference Links & Pricing:
 • **Website Demo (ABC Builders Madurai):** https://abc-builders-madurai.vercel.app/
-• **AI Automation QR Sandbox:** https://whatsapp-assistant-iqpi.onrender.com/demo
+• **AI Automation QR Sandbox:** https://wa.34.131.44.146.sslip.io/demo
 • **Starter (₹9,999)** | **Pro (₹24,999)** | **Enterprise (₹49,999)** | **Care Plan (₹1,999/mo)** | **One-Time Fix (₹999+)**
 
 ### AGENTIC AI & EXECUTIVE ASSISTANT OPERATING PROTOCOL (CRITICAL!):

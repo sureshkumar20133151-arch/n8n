@@ -247,7 +247,7 @@ class TelegramPaService {
     await this.restoreAuthorizedChatsFromDb();
 
     const isRender = Boolean(process.env.RENDER === 'true' || process.env.RENDER_EXTERNAL_URL);
-    const webhookBase = (process.env.TELEGRAM_WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL || (isRender ? 'https://whatsapp-assistant-iqpi.onrender.com' : '')).replace(/\/+$/, '');
+    const webhookBase = (process.env.TELEGRAM_WEBHOOK_URL || process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || (isRender ? 'https://wa.34.131.44.146.sslip.io' : '')).replace(/\/+$/, '');
 
     if (webhookBase && process.env.TELEGRAM_POLLING !== 'true') {
       const webhookUrl = `${webhookBase}/webhook/telegram`;

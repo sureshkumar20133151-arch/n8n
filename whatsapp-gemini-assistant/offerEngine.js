@@ -417,7 +417,7 @@ function formatOfferEnginePrompt() {
 ==================================================
 GRAND SLAM OFFER & CRM PIPELINE INTELLIGENCE FORMULA
 ==================================================
-Whenever you diagnose a customer's business and call saveLeadDetails, formulate an IRRESISTIBLE GRAND SLAM OFFER and CRM PIPELINE DOSSIER:
+Whenever you diagnose a customer's business, formulate an IRRESISTIBLE GRAND SLAM OFFER and CRM PIPELINE DOSSIER:
 
 1. [CORE OFFER NAME]:
    Format: [Client Business Name] + [Industry Solution Name]
@@ -466,7 +466,7 @@ Whenever you diagnose a customer's business and call saveLeadDetails, formulate 
    Connect directly to their BUYING TRIGGER (e.g. upcoming project launch, festival rush, or competitors taking market share) + "Suresh accepts only 2 custom client builds per fortnight to maintain 100% engineering quality."
 
 9. [AI SALES MANAGER STRATEGIC DECISION FIELDS]:
-   When calling saveLeadDetails, also formulate the 5 strategic manager metrics:
+   Also consider these 5 strategic manager metrics:
    • priorityRank: "#1 Priority (VIP Closing Call)", "#2 Priority (High Probability)", "#3 Priority (Nurture & Demo)", or "#4 Priority (Automated Follow-up)"
    • aiRecommendedAction: "Call Now (Direct Closing Call)", "Send Proposal & Interactive Wireframe", "Send Case Study & ROI Breakdown", "Schedule Demo / Walkthrough", or "Reactivate via Automated Nurture Sequence"
    • dealRisk: "Low Risk (Fast close expected)", "Medium Risk (...)", or "High Risk (...)"
