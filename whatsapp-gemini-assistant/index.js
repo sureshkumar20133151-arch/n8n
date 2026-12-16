@@ -310,7 +310,7 @@ async function connectToWhatsApp() {
       logger: pino({ level: 'silent' }),
       auth: state,
       printQRInTerminal: false,
-      browser: Browsers.macOS('Desktop'),
+      browser: Browsers.ubuntu('Chrome'),
       syncFullHistory: false,
       keepAliveIntervalMs: 15000,
       defaultQueryTimeoutMs: 60000,
@@ -1930,6 +1930,38 @@ const server = http.createServer(async (req, res) => {
       status: isClientReady ? 'online' : 'connecting',
       qrDataUrl: latestQrDataUrl || null
     }));
+  }
+
+  // WhatsApp Pairing Code API (for "Link with phone number instead" when QR says Couldn't link device)
+  if (req.url.startsWith('/api/pairing-code')) {
+    try {
+      const parsedPair = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+      let phone = parsedPair.searchParams.get('phone') || '';
+      if (!phone && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        phone = body?.phone || '';
+      }
+      const digits = String(phone).replace(/\D/g, '');
+      if (!digits || digits.length < 10) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+        return res.end(JSON.stringify({ success: false, error: 'Provide ?phone=919361599097 (with country code, no +)' }));
+      }
+      if (!sock || typeof sock.requestPairingCode !== 'function') {
+        res.writeHead(503, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+        return res.end(JSON.stringify({ success: false, error: 'WhatsApp socket is still initializing, retry in 3s' }));
+      }
+      if (isClientReady) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+        return res.end(JSON.stringify({ success: true, alreadyConnected: true }));
+      }
+      const code = await sock.requestPairingCode(digits);
+      const formatted = String(code).match(/.{1,4}/g)?.join('-') || code;
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+      return res.end(JSON.stringify({ success: true, phone: digits, pairingCode: formatted, rawCode: code }));
+    } catch (pairErr) {
+      res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': allowedOrigin });
+      return res.end(JSON.stringify({ success: false, error: pairErr.message }));
+    }
   }
 
   // Isolated Customer Live AI Sandbox Demo Page (/demo)
