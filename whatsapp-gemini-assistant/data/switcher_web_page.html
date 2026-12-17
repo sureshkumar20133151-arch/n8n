@@ -356,7 +356,7 @@
       <section class="channel-deck wa-deck">
         <div class="deck-head">
           <div class="deck-title-wrap">
-            <h2>💬 WhatsApp AI Agent</h2>
+            <h2>💬 Front and Backend AI Agent</h2>
             <div class="deck-sub">Number: <b>+91 93615 99097</b> (Baileys Live Engine)</div>
           </div>
           <div class="switch-stack">
@@ -375,7 +375,7 @@
         </div>
 
         <div class="deck-live-strip wa">
-          <span>Active on WhatsApp: <strong id="wa-active-name">Loading...</strong></span>
+          <span>Active on Front &amp; Backend: <strong id="wa-active-name">Loading...</strong></span>
           <span style="font-size:0.74rem; color:#6ee7b7;">Click any business below</span>
         </div>
 
@@ -488,6 +488,7 @@
             <tr><td><code>switch to dhanam internal</code></td><td>Activates <b>Dhanam Holdings Internal Site & Accounts Ops (Tally Prime)</b></td></tr>
             <tr><td><code>switch to smt</code></td><td>Activates <b>Sri Meenakshi Traders (SMT Trading & Tally Invoicing)</b></td></tr>
             <tr><td><code>switch to dev</code></td><td>Activates <b>SoloDeveloper.pro Sales OS</b></td></tr>
+            <tr><td><code>switch to pa</code></td><td>Activates <b>SoloDeveloper Personal Assistant (Tasks, Invoices &amp; Reminders)</b></td></tr>
             <tr><td><code>switch to restaurant</code></td><td>Activates <b>Taj Hotel Madurai Biryani</b></td></tr>
             <tr><td><code>switch to oil store</code></td><td>Activates <b>Annamaliyar Oil Store Wholesale</b></td></tr>
             <tr><td><code>switch to finance</code></td><td>Activates <b>Budget Tracker Pro Assistant</b> (Personal Finance & MCP)</td></tr>
@@ -531,6 +532,12 @@
 
     const AGENTS = [
       {
+        id: 'amazon_seller',
+        icon: '📦🛒',
+        name: 'MAGIZHINI STORE — Amazon Seller Assistant',
+        desc: 'Live SP-API Orders, Returns & Loss • Prepaid vs COD RTO • True Net Profit & Inventory Restock'
+      },
+      {
         id: 'dhanam_internal',
         icon: '🏗️💼',
         name: 'Dhanam Holdings Internal Ops',
@@ -538,9 +545,9 @@
       },
       {
         id: 'meenakshi_traders',
-        icon: '🏪⚡',
+        icon: '🛢️🏪',
         name: 'Sri Meenakshi Traders (SMT)',
-        desc: 'Electrical, Plumbing & Hardware Trading • Natural Voice Sales Billing • Tally Prime Port 9000'
+        desc: 'Edible Oils Wholesale Merchant • Gold Winner, Fortune, Gemini, Palm Oil • Tally Invoicing • Fast-Lane Pickup'
       },
       {
         id: 'builder',
@@ -558,7 +565,13 @@
         id: 'dev',
         icon: '💻',
         name: 'SoloDeveloper.pro',
-        desc: 'Websites from ₹8,999 • WhatsApp & Instagram AI Agents • CRM Automation'
+        desc: 'Starter ₹9,999 • Pro ₹24,999 • Enterprise ₹49,999 • Sales & Demo OS'
+      },
+      {
+        id: 'solodev_pa',
+        icon: '🧠',
+        name: 'SoloDeveloper Super PA + Budget Tracker',
+        desc: 'Todoist Sync • Budget Tracker (Voice/GPay/Bills) • 432-Lead Sheet • Outreach • Invoices'
       },
       {
         id: 'restaurant',
