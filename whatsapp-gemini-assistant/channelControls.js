@@ -15,10 +15,17 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-const VALID_MODES = ['wholesale', 'restaurant', 'builder', 'dev'];
+const VALID_MODES = [
+  'wholesale', 'restaurant', 'builder', 'dev',
+  'solodev_pa', 'plumber', 'finance', 'dhanam_internal',
+  'meenakshi_traders', 'amazon_seller'
+];
 
 const DEFAULT_STATE = {
   whatsappEnabled: true,
+  backendEnabled: true,
+  syncBackendPersona: true,
+  backendPersona: 'plumber',
   instagramDmEnabled: true,
   instagramCommentEnabled: true,
   syncPersonas: true,
@@ -56,16 +63,32 @@ class ChannelControls {
 
   getState() {
     const waPersona = personaManager.getActiveMode();
+    const backendPersona = this.getBackendPersona();
     const igPersona = this.state.syncPersonas ? waPersona : (this.state.instagramPersona || waPersona);
     return {
       ...this.state,
       effectiveWhatsappPersona: waPersona,
+      effectiveFrontendPersona: waPersona,
+      effectiveBackendPersona: backendPersona,
       effectiveInstagramPersona: igPersona
     };
   }
 
   isWhatsappEnabled() {
     return this.state.whatsappEnabled !== false;
+  }
+
+  isBackendEnabled() {
+    return this.state.backendEnabled !== false;
+  }
+
+  getBackendPersona() {
+    if (this.state.syncBackendPersona !== false) {
+      return personaManager.getActiveMode();
+    }
+    return VALID_MODES.includes(this.state.backendPersona)
+      ? this.state.backendPersona
+      : personaManager.getActiveMode();
   }
 
   isInstagramDmEnabled() {
@@ -88,6 +111,21 @@ class ChannelControls {
   update(patch = {}, updatedBy = 'Dashboard Toggle') {
     if (typeof patch.whatsappEnabled === 'boolean') {
       this.state.whatsappEnabled = patch.whatsappEnabled;
+    }
+    if (typeof patch.backendEnabled === 'boolean') {
+      this.state.backendEnabled = patch.backendEnabled;
+    }
+    if (typeof patch.syncBackendPersona === 'boolean') {
+      this.state.syncBackendPersona = patch.syncBackendPersona;
+    }
+    if (typeof patch.backendPersona === 'string') {
+      const normalized = patch.backendPersona.trim().toLowerCase();
+      if (normalized === 'sync') {
+        this.state.syncBackendPersona = true;
+      } else if (VALID_MODES.includes(normalized)) {
+        this.state.syncBackendPersona = false;
+        this.state.backendPersona = normalized;
+      }
     }
     if (typeof patch.instagramDmEnabled === 'boolean') {
       this.state.instagramDmEnabled = patch.instagramDmEnabled;

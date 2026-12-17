@@ -349,19 +349,19 @@
       </div>
     </div>
 
-    <!-- MAIN SPLIT-SCREEN COMMAND DECK: WHATSAPP (LEFT) vs INSTAGRAM (RIGHT) -->
+    <!-- MAIN SPLIT-SCREEN COMMAND DECK: FRONTEND (LEFT) vs BACKEND (RIGHT) -->
     <div class="deck-grid">
 
-      <!-- LEFT DECK: WHATSAPP -->
+      <!-- LEFT DECK: FRONTEND (1-TO-1 CUSTOMER CHAT) -->
       <section class="channel-deck wa-deck">
         <div class="deck-head">
           <div class="deck-title-wrap">
-            <h2>💬 Front and Backend AI Agent</h2>
-            <div class="deck-sub">Number: <b>+91 93615 99097</b> • Frontend: <b>1-to-1 Customer Chat</b> | Backend: <b>Group Chat Ops</b></div>
+            <h2>💬 Frontend AI Agent</h2>
+            <div class="deck-sub">Number: <b>+91 93615 99097</b> • <b>1-to-1 Customer Chat (DM)</b></div>
           </div>
           <div class="switch-stack">
             <div class="switch-row">
-              <span id="wa-power-label" style="color:#34d399;">AUTO-REPLY ON</span>
+              <span id="wa-power-label" style="color:#34d399;">FRONTEND AI ON</span>
               <label class="toggle">
                 <input type="checkbox" id="toggle-wa" checked onchange="setChannel({ whatsappEnabled: this.checked })">
                 <span class="slider wa"></span>
@@ -371,55 +371,85 @@
         </div>
 
         <div class="paused-overlay-note" id="wa-paused-note">
-          ⏸️ Front &amp; Backend AI is PAUSED — you can chat manually. Toggle ON anytime to resume!
+          ⏸️ Frontend (1-to-1 DM) AI is PAUSED — you can chat manually. Toggle ON anytime to resume!
         </div>
 
         <div class="deck-live-strip wa">
-          <span>Active on Front &amp; Backend: <strong id="wa-active-name">Loading...</strong></span>
-          <span style="font-size:0.74rem; color:#6ee7b7;">Click any business below</span>
+          <span>Active on Frontend: <strong id="wa-active-name">Loading...</strong></span>
+          <span style="font-size:0.74rem; color:#6ee7b7;">Individual 1-to-1 Switch</span>
         </div>
 
         <div class="agent-list" id="wa-agent-list"></div>
       </section>
 
-      <!-- RIGHT DECK: INSTAGRAM -->
-      <section class="channel-deck ig-deck">
+      <!-- RIGHT DECK: BACKEND (GROUP CHAT OPS) -->
+      <section class="channel-deck ig-deck" style="border-color: rgba(56, 189, 248, 0.35);">
         <div class="deck-head">
           <div class="deck-title-wrap">
-            <h2>📸 Instagram AI Agent</h2>
-            <div class="deck-sub">Handle: <b>@solodeveloper.pro</b> (Meta Graph API v21.0)</div>
+            <h2>🛠️ Backend AI Agent</h2>
+            <div class="deck-sub">Number: <b>+91 93615 99097</b> • <b>Group Chat Ops Only</b></div>
           </div>
           <div class="switch-stack">
             <div class="switch-row">
-              <span id="ig-dm-label" style="color:#f472b6;">DM AI ON</span>
+              <span id="be-power-label" style="color:#38bdf8;">BACKEND AI ON</span>
               <label class="toggle">
-                <input type="checkbox" id="toggle-ig-dm" checked onchange="setChannel({ instagramDmEnabled: this.checked })">
-                <span class="slider ig"></span>
-              </label>
-            </div>
-            <div class="switch-row">
-              <span id="ig-cmt-label" style="color:#f472b6;">REEL COMMENTS ON</span>
-              <label class="toggle">
-                <input type="checkbox" id="toggle-ig-cmt" checked onchange="setChannel({ instagramCommentEnabled: this.checked })">
-                <span class="slider ig"></span>
+                <input type="checkbox" id="toggle-be" checked onchange="setChannel({ backendEnabled: this.checked })">
+                <span class="slider wa"></span>
               </label>
             </div>
           </div>
         </div>
 
-        <div class="paused-overlay-note" id="ig-paused-note">
-          ⏸️ Both Instagram DM & Reel Comments are PAUSED. Toggle ON above to resume!
+        <div class="paused-overlay-note" id="be-paused-note">
+          ⏸️ Backend (Group Chat) AI is PAUSED — group messages ignored. Toggle ON anytime to resume!
         </div>
 
-        <div class="deck-live-strip ig">
-          <span>Active on Instagram: <strong id="ig-active-name">Loading...</strong></span>
-          <button class="mini-sync-btn" id="btn-sync-toggle" onclick="toggleSyncWithWhatsApp()">🔗 Sync with WhatsApp</button>
+        <div class="deck-live-strip" style="background: rgba(56,189,248,0.1); border-color: rgba(56,189,248,0.28); color: #7dd3fc;">
+          <span>Active on Backend: <strong id="be-active-name">Loading...</strong></span>
+          <button class="mini-sync-btn" id="btn-be-sync-toggle" onclick="toggleSyncBackendWithFrontend()">🔗 Sync with Frontend</button>
         </div>
 
-        <div class="agent-list" id="ig-agent-list"></div>
+        <div class="agent-list" id="be-agent-list"></div>
       </section>
 
     </div>
+
+    <!-- INSTAGRAM AI AGENT DECK -->
+    <section class="channel-deck ig-deck" style="margin-bottom: 18px;">
+      <div class="deck-head">
+        <div class="deck-title-wrap">
+          <h2>📸 Instagram AI Agent</h2>
+          <div class="deck-sub">Handle: <b>@solodeveloper.pro</b> (Meta Graph API v21.0)</div>
+        </div>
+        <div class="switch-stack">
+          <div class="switch-row">
+            <span id="ig-dm-label" style="color:#f472b6;">DM AI ON</span>
+            <label class="toggle">
+              <input type="checkbox" id="toggle-ig-dm" checked onchange="setChannel({ instagramDmEnabled: this.checked })">
+              <span class="slider ig"></span>
+            </label>
+          </div>
+          <div class="switch-row">
+            <span id="ig-cmt-label" style="color:#f472b6;">REEL COMMENTS ON</span>
+            <label class="toggle">
+              <input type="checkbox" id="toggle-ig-cmt" checked onchange="setChannel({ instagramCommentEnabled: this.checked })">
+              <span class="slider ig"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="paused-overlay-note" id="ig-paused-note">
+        ⏸️ Both Instagram DM & Reel Comments are PAUSED. Toggle ON above to resume!
+      </div>
+
+      <div class="deck-live-strip ig">
+        <span>Active on Instagram: <strong id="ig-active-name">Loading...</strong></span>
+        <button class="mini-sync-btn" id="btn-sync-toggle" onclick="toggleSyncWithWhatsApp()">🔗 Sync with Frontend</button>
+      </div>
+
+      <div class="agent-list" id="ig-agent-list"></div>
+    </section>
 
     <!-- CLEAN TABBED TOOLS SECTION BELOW -->
     <div class="tabs-bar">
@@ -595,9 +625,12 @@
 
     let state = {
       waPersona: 'builder',
+      bePersona: 'plumber',
       igPersona: 'builder',
+      syncBackendPersona: true,
       syncPersonas: true,
       whatsappEnabled: true,
+      backendEnabled: true,
       instagramDmEnabled: true,
       instagramCommentEnabled: true
     };
@@ -615,10 +648,10 @@
     }
 
     function renderDecks() {
-      // 1. WhatsApp Deck
+      // 1. Frontend Deck (1-to-1 Customer Chat)
       document.getElementById('toggle-wa').checked = state.whatsappEnabled;
       const waLbl = document.getElementById('wa-power-label');
-      waLbl.innerText = state.whatsappEnabled ? 'AUTO-REPLY ON' : 'PAUSED';
+      waLbl.innerText = state.whatsappEnabled ? 'FRONTEND AI ON' : 'PAUSED';
       waLbl.style.color = state.whatsappEnabled ? '#34d399' : '#f87171';
       document.getElementById('wa-paused-note').style.display = state.whatsappEnabled ? 'none' : 'block';
       document.getElementById('wa-active-name').innerText = getAgentName(state.waPersona);
@@ -634,11 +667,46 @@
                 <p>${a.desc}</p>
               </div>
             </div>
-            <span class="agent-badge">${isActive ? '● LIVE ON WA' : 'Switch'}</span>
+            <span class="agent-badge">${isActive ? '● LIVE FRONTEND' : 'Switch'}</span>
           </button>
         `;
       }).join('');
       document.getElementById('wa-agent-list').innerHTML = waHtml;
+
+      // 2. Backend Deck (Group Chat Ops)
+      const effectiveBe = state.syncBackendPersona ? state.waPersona : state.bePersona;
+      document.getElementById('toggle-be').checked = state.backendEnabled;
+      const beLbl = document.getElementById('be-power-label');
+      beLbl.innerText = state.backendEnabled ? 'BACKEND AI ON' : 'PAUSED';
+      beLbl.style.color = state.backendEnabled ? '#38bdf8' : '#f87171';
+      document.getElementById('be-paused-note').style.display = state.backendEnabled ? 'none' : 'block';
+      document.getElementById('be-active-name').innerText = getAgentName(effectiveBe);
+
+      const beSyncBtn = document.getElementById('btn-be-sync-toggle');
+      if (state.syncBackendPersona) {
+        beSyncBtn.classList.add('synced');
+        beSyncBtn.innerText = '🔗 Synced with Frontend';
+      } else {
+        beSyncBtn.classList.remove('synced');
+        beSyncBtn.innerText = '🔓 Independent Mode';
+      }
+
+      const beHtml = AGENTS.map(a => {
+        const isActive = a.id === effectiveBe;
+        return `
+          <button class="agent-row ${isActive ? 'active-wa' : ''}" onclick="switchBackendAgent('${a.id}')">
+            <div class="agent-left">
+              <div class="agent-icon">${a.icon}</div>
+              <div class="agent-meta">
+                <h3>${a.name}</h3>
+                <p>${a.desc}</p>
+              </div>
+            </div>
+            <span class="agent-badge">${isActive ? '● LIVE BACKEND' : 'Switch'}</span>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('be-agent-list').innerHTML = beHtml;
 
       // 2. Instagram Deck
       const effectiveIg = state.syncPersonas ? state.waPersona : state.igPersona;
@@ -662,7 +730,7 @@
       const syncBtn = document.getElementById('btn-sync-toggle');
       if (state.syncPersonas) {
         syncBtn.classList.add('synced');
-        syncBtn.innerText = '🔗 Synced with WA';
+        syncBtn.innerText = '🔗 Synced with Frontend';
       } else {
         syncBtn.classList.remove('synced');
         syncBtn.innerText = '🔓 Independent Mode';
@@ -693,14 +761,32 @@
         const res = await fetch(`${API_BASE}/api/persona`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: modeId, updatedBy: 'Command Center WA Deck' })
+          body: JSON.stringify({ mode: modeId, updatedBy: 'Command Center Frontend Deck' })
         });
         const data = await res.json();
         if (data.success) {
-          showToast(`💬 WhatsApp switched to <b>${getAgentName(modeId)}</b>!`);
+          showToast(`💬 Frontend switched to <b>${getAgentName(modeId)}</b>!`);
         }
       } catch (e) {
-        showToast('⚠️ Failed to sync WhatsApp switch');
+        showToast('⚠️ Failed to sync Frontend switch');
+      }
+    }
+
+    async function switchBackendAgent(modeId) {
+      state.syncBackendPersona = false;
+      state.bePersona = modeId;
+      renderDecks();
+      await setChannel({ syncBackendPersona: false, backendPersona: modeId }, `🛠️ Backend (Group) switched to <b>${getAgentName(modeId)}</b>!`);
+    }
+
+    async function toggleSyncBackendWithFrontend() {
+      const nextSync = !state.syncBackendPersona;
+      state.syncBackendPersona = nextSync;
+      if (nextSync) {
+        await setChannel({ syncBackendPersona: true }, '🔗 Backend is now Synced with Frontend!');
+      } else {
+        state.bePersona = state.waPersona;
+        await setChannel({ syncBackendPersona: false, backendPersona: state.waPersona }, '🔓 Backend is now Independent from Frontend!');
       }
     }
 
@@ -741,6 +827,9 @@
 
     function applyChannelState(ch) {
       state.whatsappEnabled = ch.whatsappEnabled !== false;
+      state.backendEnabled = ch.backendEnabled !== false;
+      state.syncBackendPersona = ch.syncBackendPersona !== false;
+      if (ch.backendPersona) state.bePersona = ch.backendPersona;
       state.instagramDmEnabled = ch.instagramDmEnabled !== false;
       state.instagramCommentEnabled = ch.instagramCommentEnabled !== false;
       state.syncPersonas = ch.syncPersonas !== false;
