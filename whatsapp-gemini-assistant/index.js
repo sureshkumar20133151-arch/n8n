@@ -811,10 +811,12 @@ async function connectToWhatsApp() {
               const webhookUrl = process.env.N8N_AMAZON_AGENT_WEBHOOK || 'https://34.131.44.146.sslip.io/webhook/magizhini-whatsapp-agent';
               const senderPhone = (replyJid && replyJid.endsWith('@g.us')) ? replyJid : String(replyJid || remoteJid || '').split('@')[0];
               try {
+                console.log(`🛒 [Amazon Seller n8n Agent] Sending to ${webhookUrl} for ${senderPhone}`);
                 const n8nRes = await fetch(webhookUrl, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ phone: senderPhone, message: effectivePrompt })
+                  body: JSON.stringify({ phone: senderPhone, message: effectivePrompt }),
+                  signal: AbortSignal.timeout(45000)
                 });
                 const n8nData = await n8nRes.json().catch(() => ({}));
                 sock.sendPresenceUpdate('paused', replyJid).catch(() => {});
@@ -822,10 +824,13 @@ async function connectToWhatsApp() {
                   console.log(`✅ [Amazon Seller n8n Agent] Replied to ${senderName} (${senderPhone})`);
                 } else if (n8nData?.reply) {
                   await sendBotMessage(sock, replyJid, { text: n8nData.reply }, quoteOption);
+                  console.log(`✅ [Amazon Seller n8n Agent] Sent reply directly to ${senderName} (${replyJid})`);
                 } else {
+                  console.warn(`⚠️ [Amazon Seller n8n Agent] Unexpected response (${n8nRes.status}):`, n8nData);
                   await sendBotMessage(sock, replyJid, { text: '⚠️ Amazon Seller Agent temporary-aa busy-aa irukku. Konjam kazhichu try pannunga.' }, quoteOption);
                 }
               } catch (amzErr) {
+                sock.sendPresenceUpdate('paused', replyJid).catch(() => {});
                 console.error('[Amazon Seller n8n Agent] Error:', amzErr.message);
                 await sendBotMessage(sock, replyJid, { text: `⚠️ Amazon Seller Agent connect aagala: ${amzErr.message}` }, quoteOption);
               }
