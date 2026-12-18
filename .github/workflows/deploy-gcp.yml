@@ -1,3 +1,4 @@
+# Triggers auto-deploy to GCP VM on push to main
 name: Deploy WhatsApp Bot to GCP VM
 
 on:
