@@ -1049,7 +1049,7 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             systemInstruction: systemInstruction,
             temperature: isAgenticPa ? 0.3 : 0.2,
             maxOutputTokens: isAgenticPa ? 2048 : 1000,
-            thinkingConfig: { thinkingBudget: isAgenticPa ? 1024 : (isAdminAudio ? 512 : 0) },
+            thinkingConfig: { thinkingBudget: isAgenticPa ? 1024 : 512 },
             tools: activeTools
           };
 
@@ -1190,7 +1190,7 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             tools: activeTools
           };
           if (!chosenModel.includes('lite')) {
-            followupConfig.thinkingConfig = { thinkingBudget: isAgenticPa ? 512 : 0 };
+            followupConfig.thinkingConfig = { thinkingBudget: isAgenticPa ? 512 : 256 };
           }
 
           const followupPromise = this.ai.models.generateContent({
@@ -1198,7 +1198,7 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             contents: this.sanitizeHistory(history),
             config: followupConfig
           });
-          const followTimeoutMs = isAgenticPa ? 35000 : 12000;
+          const followTimeoutMs = isAgenticPa ? 35000 : 20000;
           const followTimeout = new Promise((_, reject) =>
             setTimeout(() => reject(new Error(`Follow-up call timed out after ${followTimeoutMs}ms`)), followTimeoutMs)
           );
