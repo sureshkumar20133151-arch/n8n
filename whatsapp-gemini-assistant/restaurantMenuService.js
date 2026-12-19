@@ -293,7 +293,7 @@ class RestaurantMenuService {
 
   startRetryLoop() {
     // Retry sending pending orders every 60 seconds
-    setInterval(() => {
+    this.retryTimer = setInterval(() => {
       if (this.pendingQueue.length === 0) return;
 
       const item = this.pendingQueue.shift();
@@ -335,6 +335,7 @@ class RestaurantMenuService {
       req.write(postData);
       req.end();
     }, 60000);
+    if (typeof this.retryTimer?.unref === 'function') this.retryTimer.unref();
   }
 }
 

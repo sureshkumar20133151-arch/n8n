@@ -948,6 +948,25 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://wa.34.131.44.146.sslip.io',
+  'https://solodeveloper.pro',
+  'https://www.solodeveloper.pro'
+];
+
+function getAllowedOrigin(req) {
+  const origin = req.headers.origin;
+  const envOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const allowlist = envOrigins.length > 0 ? envOrigins : DEFAULT_ALLOWED_ORIGINS;
+  if (origin && (allowlist.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
+    return origin;
+  }
+  return allowlist[0];
+}
+
 function authenticateRequest(req, res) {
   const API_SECRET = process.env.API_SECRET;
   if (!API_SECRET) return true; // Allows local dev if API_SECRET not set
@@ -955,7 +974,7 @@ function authenticateRequest(req, res) {
   if (authHeader !== `Bearer ${API_SECRET}`) {
     res.writeHead(401, {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*'
+      'Access-Control-Allow-Origin': getAllowedOrigin(req)
     });
     res.end(JSON.stringify({ error: 'Unauthorized: Invalid or missing API secret' }));
     return false;
@@ -980,7 +999,13 @@ function recordGeminiRequest() {
 
 // HTTP server for Render port-binding, UptimeRobot, and Web QR viewing
 const server = http.createServer(async (req, res) => {
-  const allowedOrigin = req.headers.origin || process.env.CORS_ORIGIN || '*';
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Vary', 'Origin');
+
+  const allowedOrigin = getAllowedOrigin(req);
 
   // CORS support for website chatbots & Vercel Switcher dashboard
   if (req.method === 'OPTIONS') {

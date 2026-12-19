@@ -132,7 +132,7 @@ runTest('GeminiService selects correct system prompt and tools based on active p
   const wholesalePrompt = gemini.getSystemInstruction();
   assert(wholesalePrompt.includes('Annamaliyar Oil Store'), 'Wholesale prompt missing client name');
   assert(wholesalePrompt.includes('Manikanda Vinayaga Prabhu'), 'Wholesale prompt missing proprietor');
-  assert(wholesalePrompt.includes('MOQ is STRICTLY 1 Box'), 'Wholesale prompt missing MOQ rule');
+  assert(wholesalePrompt.includes('SALES MODEL (RETAIL + WHOLESALE)'), 'Wholesale prompt missing sales model rule');
   const wholesaleTools = gemini.getActiveTools(false);
   assert(wholesaleTools[0].functionDeclarations.some(f => f.name === 'bookWholesaleOrder'));
 
@@ -166,3 +166,4 @@ runTest('GeminiService selects correct system prompt and tools based on active p
 });
 
 console.log(`\n🎉 ALL ${passedTests} TESTS PASSED SUCCESSFULLY!`);
+process.exit(process.exitCode || 0);
