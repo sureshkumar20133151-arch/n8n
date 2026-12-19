@@ -812,9 +812,13 @@ async function connectToWhatsApp() {
               const senderPhone = (replyJid && replyJid.endsWith('@g.us')) ? replyJid : String(replyJid || remoteJid || '').split('@')[0];
               try {
                 console.log(`🛒 [Amazon Seller n8n Agent] Sending to ${webhookUrl} for ${senderPhone}`);
+                const n8nHeaders = { 'Content-Type': 'application/json' };
+                if (process.env.N8N_WEBHOOK_SECRET) {
+                  n8nHeaders['X-Webhook-Secret'] = process.env.N8N_WEBHOOK_SECRET;
+                }
                 const n8nRes = await fetch(webhookUrl, {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: n8nHeaders,
                   body: JSON.stringify({ phone: senderPhone, message: effectivePrompt }),
                   signal: AbortSignal.timeout(45000)
                 });
