@@ -620,35 +620,37 @@ async function connectToWhatsApp() {
           // Decide whether to reply
           let isWholesaleAdminGroup = false;
           let isAmazonSellerGroup = false;
+          let isMetaAdsGroup = false;
           if (isGroup) {
             if (!modeIntentEarly && !channelControls.isBackendEnabled()) {
               console.log(`⏸️ [Backend Group AI PAUSED via Toggle] Ignored group message in ${remoteJid}`);
               continue;
             }
             const activeMode = channelControls.getBackendPersona();
-            if (activeMode === 'wholesale' || activeMode === 'amazon_seller') {
-              try {
-                if (!global.__groupSubjectCache) global.__groupSubjectCache = new Map();
-                let groupSubject = global.__groupSubjectCache.get(remoteJid);
-                if (!groupSubject) {
-                  const meta = await sock.groupMetadata(remoteJid).catch(() => null);
-                  groupSubject = meta?.subject || '';
-                  if (groupSubject) global.__groupSubjectCache.set(remoteJid, groupSubject);
-                }
-                if (activeMode === 'wholesale' && /annam[ai]l?iyar/i.test(groupSubject)) {
-                  isWholesaleAdminGroup = true;
-                }
-                if (activeMode === 'amazon_seller' && /amazon\s*seller\s*assistant/i.test(groupSubject)) {
-                  isAmazonSellerGroup = true;
-                }
-              } catch (e) {}
-            }
+            try {
+              if (!global.__groupSubjectCache) global.__groupSubjectCache = new Map();
+              let groupSubject = global.__groupSubjectCache.get(remoteJid);
+              if (!groupSubject) {
+                const meta = await sock.groupMetadata(remoteJid).catch(() => null);
+                groupSubject = meta?.subject || '';
+                if (groupSubject) global.__groupSubjectCache.set(remoteJid, groupSubject);
+              }
+              if (activeMode === 'wholesale' && /annam[ai]l?iyar/i.test(groupSubject)) {
+                isWholesaleAdminGroup = true;
+              }
+              if (activeMode === 'amazon_seller' && /amazon\s*seller\s*assistant/i.test(groupSubject)) {
+                isAmazonSellerGroup = true;
+              }
+              if (/^meta\s*ads$/i.test(groupSubject.trim())) {
+                isMetaAdsGroup = true;
+              }
+            } catch (e) {}
 
-            if (activeMode === 'amazon_seller' && !isAmazonSellerGroup && !modeIntentEarly) {
+            if (activeMode === 'amazon_seller' && !isAmazonSellerGroup && !isMetaAdsGroup && !modeIntentEarly) {
               continue;
             }
 
-            if (!enableGroups && !modeIntentEarly && !isWholesaleAdminGroup && !isAmazonSellerGroup) continue;
+            if (!enableGroups && !modeIntentEarly && !isWholesaleAdminGroup && !isAmazonSellerGroup && !isMetaAdsGroup) continue;
             
             // Smart Personal Assistant Group Bypass: Auto-reply to site photos, audio voice notes, quotes, mentions, any question/inquiry, greetings, or site/worker queries
             const isPlumberOrDhanamMode = (activeMode === 'plumber' || activeMode === 'dhanam_internal');
@@ -662,7 +664,7 @@ async function connectToWhatsApp() {
 
             const hasPlumbingKeyword = /போட்டோ|போட்டோஸ்|படம்|படங்கள்|பைப்|கார்டி|பிளம்பிங்|எலக்ட்ரிக்|எலக்ட்ரிக்கல்|ஒயரிங்|கான்கிரீட்|ரூஃப்|பாத்ரூம்|சுவர்|தரை|டைல்ஸ்|டிரைனேஜ்|சேம்பர்|மெயின்\s*டிபி|எர்திங்|லேபர்|லேபர்ஸ்|ஆட்கள்|ஆள்|தொழிலாளி|வேலை|விவரம்|விபரம்|லிஸ்ட்|டிரைவ்|கூகுள்|ஷீட்|லிங்க்|ஃபோல்டர்|அப்டேட்|ஸ்டேட்டஸ்|செக்|அரசன்|சாட்|பழைய|மெசேஜ்|படி|காட்டு|அனுப்பு|உதவி|எப்படி|என்ன|எங்கே|அட்டெண்டன்ஸ்|வருகை|சம்பளம்|கூலி|அட்வான்ஸ்|கழிவு|கழி|வார|வாரம்|செட்டில்|செட்டில்மெண்ட்|கணக்கு|கொடுத்தாச்சு|கொடுத்தேன்|போட்டாச்சு|பில்|பில்கள்|ரசீது|செலவு|பொருட்கள்|மாத்து|திருத்து|தவறு|photo|pic|picture|pipe|plumb|electr|wir|roof|concrete|slab|chasing|wall|floor|tile|bath|drain|sewage|chamber|main\s*db|earth|mcb|labor|labour|worker|fitter|helper|supervisor|team|site|staff|contact|phone|mobile|number|details|list|drive|google|sheet|link|folder|update|status|check|add|added|save|saved|store|stored|record|archive|doc|file|arasan|mep|chat|chats|old|history|read|view|send|show|tell|help|how|what|where|who|can\s*u|can\s*you|able|super|attendance|salary|wage|wages|advance|deduct|deduction|weekend|settle|settlement|paid|settled|bill|bills|receipt|invoice|expense|expenses|material|materials|purchase|bought|correct|mistake|fix/i.test(body);
 
-            const allowGroupBypass = isWholesaleAdminGroup || isAmazonSellerGroup || (isPlumberOrDhanamMode && (
+            const allowGroupBypass = isWholesaleAdminGroup || isAmazonSellerGroup || isMetaAdsGroup || (isPlumberOrDhanamMode && (
               Boolean(mediaPayload) ||
               isQuotingBot ||
               isMentioningBot ||
@@ -805,13 +807,14 @@ async function connectToWhatsApp() {
               prospectContext = await solodevPa.getProspectContextForChat(replyJid, remoteJid, altDigits).catch(() => null);
             }
 
-            // Route to n8n MAGIZHINI STORE Amazon Seller AI Agent when amazon_seller mode is active
+            // Route to n8n MAGIZHINI STORE / Meta Ads AI Agent for 'Meta ads' group or when amazon_seller mode is active
             const effectiveChannelMode = isGroup ? channelControls.getBackendPersona() : personaManager.getActiveMode();
-            if (!prospectContext && effectiveChannelMode === 'amazon_seller') {
+            if (!prospectContext && (isMetaAdsGroup || effectiveChannelMode === 'amazon_seller')) {
               const webhookUrl = process.env.N8N_AMAZON_AGENT_WEBHOOK || 'https://34.131.44.146.sslip.io/webhook/magizhini-whatsapp-agent';
               const senderPhone = (replyJid && replyJid.endsWith('@g.us')) ? replyJid : String(replyJid || remoteJid || '').split('@')[0];
+              const routedMessage = isMetaAdsGroup ? `[Meta Ads Group] ${effectivePrompt}` : effectivePrompt;
               try {
-                console.log(`🛒 [Amazon Seller n8n Agent] Sending to ${webhookUrl} for ${senderPhone}`);
+                console.log(`🛒 [${isMetaAdsGroup ? 'Meta Ads' : 'Amazon Seller'} n8n Agent] Sending to ${webhookUrl} for ${senderPhone}`);
                 const n8nHeaders = { 'Content-Type': 'application/json' };
                 if (process.env.N8N_WEBHOOK_SECRET) {
                   n8nHeaders['X-Webhook-Secret'] = process.env.N8N_WEBHOOK_SECRET;
@@ -819,7 +822,7 @@ async function connectToWhatsApp() {
                 const n8nRes = await fetch(webhookUrl, {
                   method: 'POST',
                   headers: n8nHeaders,
-                  body: JSON.stringify({ phone: senderPhone, message: effectivePrompt }),
+                  body: JSON.stringify({ phone: senderPhone, message: routedMessage }),
                   signal: AbortSignal.timeout(45000)
                 });
                 const n8nData = await n8nRes.json().catch(() => ({}));
