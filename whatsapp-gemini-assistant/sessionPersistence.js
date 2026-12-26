@@ -25,7 +25,11 @@ class SessionPersistence {
       const { Client } = require('pg');
       const client = new Client({
         connectionString: this.databaseUrl,
-        ssl: { rejectUnauthorized: false }
+        ssl: /@(localhost|127\.0\.0\.1)[:/]/i.test(this.databaseUrl) ? false : { rejectUnauthorized: false }
+      });
+      client.on('error', (err) => {
+        console.warn('⚠️ [Postgres Session Client Error]:', err.message);
+        this.pgClient = null;
       });
       await client.connect();
       await client.query(`

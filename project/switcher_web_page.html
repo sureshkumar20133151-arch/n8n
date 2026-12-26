@@ -552,6 +552,29 @@
           </div>
         </div>
       </div>
+
+      <div class="panel-card" style="margin-top: 16px;">
+        <h3 style="margin-bottom: 12px; font-size: 1rem;">📊 Per-Agent Gemini Tokens & Database Reads / Writes / Gets</h3>
+        <div style="overflow-x: auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.84rem; text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.15); color:#94a3b8;">
+                <th style="padding:8px;">Agent</th>
+                <th style="padding:8px;">Gemini Req</th>
+                <th style="padding:8px;">Prompt Tokens</th>
+                <th style="padding:8px;">Output Tokens</th>
+                <th style="padding:8px;">Total Tokens</th>
+                <th style="padding:8px;">DB Reads</th>
+                <th style="padding:8px;">DB Writes</th>
+                <th style="padding:8px;">DB Gets</th>
+              </tr>
+            </thead>
+            <tbody id="agent-metrics-body">
+              <tr><td colspan="8" style="padding:10px; color:#94a3b8;">Loading live agent metrics...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -912,6 +935,39 @@
         }
         if (q.gemini) {
           document.getElementById('q-gemini-req').innerText = `${q.gemini.todayRequests} / ${q.gemini.dailyLimitRpd} RPD`;
+        }
+        const tbody = document.getElementById('agent-metrics-body');
+        if (tbody && q.agentMetrics && Array.isArray(q.agentMetrics.agents)) {
+          const rows = q.agentMetrics.agents;
+          if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="padding:10px; color:#94a3b8;">No agent activity recorded yet.</td></tr>';
+          } else {
+            const t = q.agentMetrics.totals || {};
+            const html = rows.map(a => `
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
+                <td style="padding:8px; font-weight:600; color:#f8fafc;">${escapeHtml(a.agentId)}</td>
+                <td style="padding:8px;">${Number(a.geminiRequests || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px;">${Number(a.promptTokens || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px;">${Number(a.outputTokens || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; font-weight:600; color:#38bdf8;">${Number(a.totalTokens || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#34d399;">${Number(a.dbReads || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#fbbf24;">${Number(a.dbWrites || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#c084fc;">${Number(a.dbGets || 0).toLocaleString('en-IN')}</td>
+              </tr>
+            `).join('') + `
+              <tr style="background:rgba(255,255,255,0.04); font-weight:700;">
+                <td style="padding:8px;">TOTAL</td>
+                <td style="padding:8px;">${Number(t.geminiRequests || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px;">${Number(t.promptTokens || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px;">${Number(t.outputTokens || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#38bdf8;">${Number(t.totalTokens || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#34d399;">${Number(t.dbReads || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#fbbf24;">${Number(t.dbWrites || 0).toLocaleString('en-IN')}</td>
+                <td style="padding:8px; color:#c084fc;">${Number(t.dbGets || 0).toLocaleString('en-IN')}</td>
+              </tr>
+            `;
+            tbody.innerHTML = html;
+          }
         }
       } catch (e) {}
     }

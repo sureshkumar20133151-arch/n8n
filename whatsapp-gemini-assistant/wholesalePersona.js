@@ -1,6 +1,38 @@
 const wholesaleInventory = require('./wholesaleInventoryService');
 const adminRules = require('./adminRulesManager');
 
+const queuedWholesaleImages = new Map(); // chatId -> [{ buffer, caption }]
+
+function queueWholesaleImage(chatId, item) {
+  if (!chatId || !item) return;
+  const list = queuedWholesaleImages.get(chatId) || [];
+  list.push(item);
+  queuedWholesaleImages.set(chatId, list);
+}
+
+function getQueuedWholesaleImages(chatId) {
+  if (!chatId) return [];
+  const list = queuedWholesaleImages.get(chatId) || [];
+  queuedWholesaleImages.delete(chatId);
+  return list;
+}
+
+const queuedWholesaleCustomerMessages = new Map(); // adminChatId -> [{ phone, text }]
+
+function queueWholesaleCustomerMessage(chatId, item) {
+  if (!chatId || !item || !item.phone || !item.text) return;
+  const list = queuedWholesaleCustomerMessages.get(chatId) || [];
+  list.push(item);
+  queuedWholesaleCustomerMessages.set(chatId, list);
+}
+
+function getQueuedWholesaleCustomerMessages(chatId) {
+  if (!chatId) return [];
+  const list = queuedWholesaleCustomerMessages.get(chatId) || [];
+  queuedWholesaleCustomerMessages.delete(chatId);
+  return list;
+}
+
 const BOOK_ORDER_DECL = {
   name: 'bookWholesaleOrder',
   description: 'Call this tool when a retail or wholesale customer confirms an order for oil pouches, cans, boxes, or tins. Both retail (even 1-2 pouches) and wholesale (boxes/tins) orders are accepted. Collect customer/store name, area in Madurai (or pickup), and item breakdown.',
@@ -31,9 +63,21 @@ const BOOK_ORDER_DECL = {
   }
 };
 
-// Customer-facing tools: ONLY order booking (zero inventory/price/behavior mutation!)
+const CHECK_MY_CREDIT_DECL = {
+  name: 'checkMyCreditAccount',
+  description: 'CUSTOMER READ-ONLY TOOL: Check the calling customer\'s own credit balance, last payment date/amount, or fetch their credit bill photo for a specific date from Google Drive. Strictly read-only — never modifies balances or records payments.',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      billDate: { type: 'STRING', description: 'Optional specific bill date requested by the customer (e.g. "18/12/26", "11/12/26")' },
+      sendBillPhoto: { type: 'BOOLEAN', description: 'Set true if the customer asks to see/send their bill copy/photo for that date or latest bill' }
+    }
+  }
+};
+
+// Customer-facing tools: ONLY order booking + read-only credit balance/bill view (zero mutation!)
 const WHOLESALE_CUSTOMER_TOOLS = [{
-  functionDeclarations: [BOOK_ORDER_DECL]
+  functionDeclarations: [BOOK_ORDER_DECL, CHECK_MY_CREDIT_DECL]
 }];
 
 // Admin-group-only tools: Full inventory, Google Sheet, and live behavior control
@@ -112,6 +156,183 @@ const WHOLESALE_TOOLS = [{
         },
         required: ['action']
       }
+    },
+    {
+      name: 'recordWholesalePurchaseBill',
+      description: 'OWNER / ADMIN ONLY: Record a supplier purchase bill (photo or text), add purchased box quantities to live inventory stock, and sync both inventory and Purchase_Bills to Google Sheet.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          billNo: { type: 'STRING', description: 'Supplier invoice / bill number' },
+          billDate: { type: 'STRING', description: 'Invoice date (e.g. 12-12-2026)' },
+          sellerName: { type: 'STRING', description: 'Supplier / Seller store name' },
+          sellerGstin: { type: 'STRING', description: 'Seller GSTIN if present' },
+          buyerName: { type: 'STRING', description: 'Buyer name on the bill' },
+          buyerGstin: { type: 'STRING', description: 'Buyer GSTIN if present' },
+          route: { type: 'STRING', description: 'Delivery route if present' },
+          basicValue: { type: 'NUMBER', description: 'Taxable / basic value before GST' },
+          tradeDiscount: { type: 'NUMBER', description: 'Trade discount amount' },
+          cgstTotal: { type: 'NUMBER', description: 'Total CGST amount' },
+          sgstTotal: { type: 'NUMBER', description: 'Total SGST amount' },
+          totalTax: { type: 'NUMBER', description: 'Total tax amount' },
+          roundOff: { type: 'NUMBER', description: 'Round off amount' },
+          invoiceValue: { type: 'NUMBER', description: 'Invoice value before discount/roundoff' },
+          netPayableAmount: { type: 'NUMBER', description: 'Final net payable bill amount in INR' },
+          creditDays: { type: 'INTEGER', description: 'Company credit period in days (e.g. 7, 15, 30) if mentioned' },
+          dueDate: { type: 'STRING', description: 'Explicit due date (YYYY-MM-DD) if mentioned' },
+          paidAmount: { type: 'NUMBER', description: 'Amount paid immediately if partial/full payment was made' },
+          paymentNote: { type: 'STRING', description: 'Payment mode or remark' },
+          items: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                description: { type: 'STRING' },
+                hsn: { type: 'STRING' },
+                qtyBoxes: { type: 'INTEGER' },
+                rate: { type: 'NUMBER' },
+                taxableValue: { type: 'NUMBER' },
+                cgstAmt: { type: 'NUMBER' },
+                sgstAmt: { type: 'NUMBER' },
+                lineTotal: { type: 'NUMBER' }
+              }
+            }
+          }
+        },
+        required: ['billNo', 'sellerName', 'items', 'netPayableAmount']
+      }
+    },
+    {
+      name: 'getLastPurchasePrice',
+      description: 'ADMIN GROUP ONLY: Look up the last supplier purchase rate (ex-GST & inc-GST per box), supplier name, and bill date for a product from recorded purchase bills.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          productQuery: { type: 'STRING', description: 'Product name or pack size (e.g. "1 litre", "500ml", "200ml", "5l can", "Rs. 20")' },
+          sellerQuery: { type: 'STRING', description: 'Optional supplier/company name filter' }
+        }
+      }
+    },
+    {
+      name: 'getPendingPurchaseBills',
+      description: 'ADMIN GROUP ONLY: Search/list purchase bills (unpaid/partial/deferred by default, or all if includePaid=true). Works even WITHOUT a bill number — filter by supplier (sellerQuery), product (productQuery like "Gold Winner" or "1 litre"), box count (qtyBoxes), or recent days (daysBack, e.g. 7 or 14 for "pona week"). Omit filters to list ALL pending bills.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          sellerQuery: { type: 'STRING', description: 'Optional supplier/company name filter' },
+          productQuery: { type: 'STRING', description: 'Optional product name filter (e.g. "Gold Winner", "1 litre", "Gingelly")' },
+          qtyBoxes: { type: 'INTEGER', description: 'Optional exact box quantity filter (e.g. 10 for "10 box vaanguna bill")' },
+          daysBack: { type: 'INTEGER', description: 'Optional number of days back (e.g. 7 or 14 for "last week" / "pona week")' },
+          includePaid: { type: 'BOOLEAN', description: 'Set true to also include already paid bills when owner asks total bill amount' }
+        }
+      }
+    },
+    {
+      name: 'recordPurchaseBillPayment',
+      description: 'ADMIN GROUP ONLY: Record a full or partial payment against a supplier purchase bill, update company credit days/due date, or defer the balance to next time ("next time pay pannikalam"). Can match by billNo OR by sellerName / productQuery when bill number is not mentioned.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          billNo: { type: 'STRING', description: 'Purchase bill number (optional if sellerName or productQuery is provided)' },
+          sellerName: { type: 'STRING', description: 'Supplier / company name' },
+          productQuery: { type: 'STRING', description: 'Product name if billNo is not mentioned (e.g. "Gold Winner")' },
+          amountPaid: { type: 'NUMBER', description: 'Amount paid now in INR (0 if deferring without paying)' },
+          deferToNextTime: { type: 'BOOLEAN', description: 'Set true if owner says to pay/carry forward the balance next time' },
+          creditDays: { type: 'INTEGER', description: 'Company credit period in days to set/update (e.g. 7, 15, 30)' },
+          newDueDate: { type: 'STRING', description: 'New due date (YYYY-MM-DD) if rescheduled' },
+          paymentNote: { type: 'STRING', description: 'Payment mode (GPay/Cash/NEFT) or deferral remark' }
+        }
+      }
+    },
+    {
+      name: 'sendPurchaseBillPhoto',
+      description: 'ADMIN GROUP ONLY: Fetch and send the actual supplier purchase bill photo(s) stored in Google Drive directly into WhatsApp whenever the owner asks for a bill picture/photo ("picture anuppu", "bill photo anuppu", "drive la irunthu eduthu anuppu"). Can match by billNo, sellerName, or productQuery.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          billNo: { type: 'STRING', description: 'Specific bill number if mentioned' },
+          sellerName: { type: 'STRING', description: 'Supplier name (e.g. "Anandam", "Sri Chitra")' },
+          productQuery: { type: 'STRING', description: 'Product/brand name (e.g. "Gold Winner", "Gingelly")' },
+          sendAll: { type: 'BOOLEAN', description: 'Set true to send all matching bill photos (max 5); false sends the latest matching bill photo' }
+        }
+      }
+    },
+    {
+      name: 'getPurchaseBillDriveInfo',
+      description: 'ADMIN GROUP ONLY: Get Google Drive file size (KB/MB), file name, and Drive link for stored purchase bill(s) WITHOUT re-sending the photo. Use this when the owner asks "picture size drive la enna", "file size enna", or "drive link enna".',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          billNo: { type: 'STRING', description: 'Optional bill number' },
+          sellerName: { type: 'STRING', description: 'Optional supplier name' },
+          productQuery: { type: 'STRING', description: 'Optional product name' }
+        }
+      }
+    },
+    {
+      name: 'recordCustomerCreditBill',
+      description: 'ADMIN GROUP ONLY: Record a handwritten or manual customer credit (udhaar / parru) bill photo or entry, save the photo to Google Drive, and store items + total in Cloud SQL & Customer_Credits Google Sheet.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          customerName: { type: 'STRING', description: 'Customer name written at top of slip (e.g. "Boomi", "Muthu / முத்து")' },
+          customerPhone: { type: 'STRING', description: 'Customer WhatsApp phone number if provided (10 digits or 91...)' },
+          billDate: { type: 'STRING', description: 'Date written on the slip (e.g. "18/12/26", "11/12/26")' },
+          totalAmount: { type: 'NUMBER', description: 'Grand total amount in INR at bottom of slip' },
+          paidAmount: { type: 'NUMBER', description: 'Any advance/partial amount paid immediately (default 0)' },
+          notes: { type: 'STRING', description: 'Optional remarks' },
+          items: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                description: { type: 'STRING', description: 'Oil/item name (e.g. "1L Kadugu", "15L GW", "1/2 Nalla")' },
+                qty: { type: 'STRING', description: 'Quantity (e.g. "5", "2 tin", "1 can")' },
+                amount: { type: 'NUMBER', description: 'Line amount in INR' }
+              }
+            }
+          }
+        },
+        required: ['customerName', 'totalAmount']
+      }
+    },
+    {
+      name: 'getCustomerCreditBalance',
+      description: 'ADMIN GROUP ONLY: Check pending credit bills and total balance owed by a customer (or all customers if customerQuery is omitted).',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          customerQuery: { type: 'STRING', description: 'Optional customer name (e.g. "Boomi", "Muthu")' },
+          includePaid: { type: 'BOOLEAN', description: 'Set true to include settled bills too' }
+        }
+      }
+    },
+    {
+      name: 'recordCustomerCreditPayment',
+      description: 'ADMIN GROUP ONLY: Record a customer credit repayment ("varavu" / partial or full payment), update Cloud SQL & Customer_Credits Sheet, and send a WhatsApp payment receipt directly to the customer if their phone number is saved/provided.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          customerName: { type: 'STRING', description: 'Customer name (e.g. "Boomi", "Muthu")' },
+          customerPhone: { type: 'STRING', description: 'Customer WhatsApp number if newly provided (10 digits or 91...)' },
+          amountPaid: { type: 'NUMBER', description: 'Amount paid/credited ("varavu") in INR' },
+          billDate: { type: 'STRING', description: 'Optional specific bill date if paying a specific slip' },
+          paymentNote: { type: 'STRING', description: 'Payment mode/note (e.g. Cash, GPay)' }
+        },
+        required: ['customerName', 'amountPaid']
+      }
+    },
+    {
+      name: 'saveCustomerWhatsAppNumber',
+      description: 'ADMIN GROUP ONLY: Save or update a credit customer\'s WhatsApp mobile number so they can check their own credit balance/bills and receive payment receipts.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          customerName: { type: 'STRING', description: 'Customer name (e.g. "Boomi")' },
+          phone: { type: 'STRING', description: 'Customer 10-digit mobile number or 91... number' }
+        },
+        required: ['customerName', 'phone']
+      }
     }
   ]
 }];
@@ -144,17 +365,28 @@ OUT-OF-STOCK RULE (STOCK = 0 — CRITICAL):
   1. Do NOT quote it as available for current sale. Clearly tell the customer it is currently out of stock ("இப்போதைக்கு இந்த ப்ராடக்ட் ஸ்டாக் இல்லை சார்").
   2. You may only mention the last sold price for reference if asked ("கடைசியாக ₹... விலைக்கு சேல் ஆச்சு, இப்போ ஸ்டாக் இல்லை").
 
-STRICT FIXED PRICE / NO CUSTOMER BARGAINING RULE:
+STRICT FIXED PRICE / NO CUSTOMER BARGAINING / NO CUSTOMER CRUD RULE:
 - NEVER accept price changes, discounts, or bargaining from customers (e.g., if a customer says "142-ஐ 140-க்கு போடுங்க", politely decline: "இப்போதைக்கு ₹142 தான் சார், பிக்ஸ்ட் ரேட்; இதுக்கு மேல குறைக்க முடியாது").
-- Inventory, prices, Google Sheet links, and agent behavior rules can ONLY be changed by admins inside the official "Annamaiyar oil group" — NEVER from external chats or customer DMs.
+- Inventory, prices, Google Sheet links, customer credit entries, cash/varavu payments, and agent behavior rules can ONLY be changed by admins inside the official "Annamaiyar oil group" — NEVER from customer DMs.
+- If a registered credit customer asks in DM about their **pending credit balance**, **last payment date**, or **a specific date bill photo** ("evlo pending", "last payment eppo pannen", "18/12/26 bill anuppu"), call \`checkMyCreditAccount\` (read-only). If they claim they paid cash or ask to update their balance in DM, politely tell them that cash/varavu updates are entered only by the owner in the store/admin system.
 
 LIVE INVENTORY & PACKAGING SPECS:
 ${catalogText}
 
-OWNER VOICE / TEXT INVENTORY UPDATES:
+OWNER VOICE / TEXT INVENTORY & PURCHASE BILL RULES (ADMIN GROUP ONLY):
 - If the owner (Manikanda Vinayaga Prabhu / Suresh) sends a voice note or text to add a product, update a price, mark a product as Stock = 0 ("ஸ்டாக் ஜீரோ / முடிஞ்சு போச்சு"), or share a Google Sheet link:
   - Immediately call the appropriate tool (\`upsertWholesaleProduct\`, \`updateWholesaleStockOrPrice\`, or \`setWholesaleGoogleSheet\`).
   - Confirm the exact update and Google Sheet sync status in crisp Tamil!
+- PURCHASE BILLS, LAST PURCHASE PRICE & SUPPLIER REPAYMENT (STRICTLY ADMIN GROUP ONLY — NEVER share purchase rates or supplier dues with customers):
+  - When the owner sends a supplier purchase bill photo/details, call \`recordWholesalePurchaseBill\` (include \`creditDays\` or \`paidAmount\` if mentioned).
+  - When anyone in the Admin Group asks for the **last purchase price** ("last purchase price enna?", "ennna rate-ku vaangunom?"), call \`getLastPurchasePrice\` and reply with the exact ex-GST rate, inc-GST box cost, supplier name, bill no, and date.
+  - When anyone in the Admin Group asks about **pending supplier bills / credit due**, call \`getPendingPurchaseBills\`.
+  - When the owner asks for a **bill photo / picture from Google Drive** ("picture anuppu", "bill photo anuppu", "drive la irunthu eduthu anuppu"), IMMEDIATELY call \`sendPurchaseBillPhoto\` so the actual image is fetched from Drive and sent on WhatsApp!
+  - When the owner says a bill is **paid fully**, **paid partially** (e.g., "₹20,000 kuduthachu"), **company credit days changed**, or **deferred to next time** ("intha bill next time pay pannikalam"), call \`recordPurchaseBillPayment\` and confirm the remaining balance and status.
+- CUSTOMER CREDIT (UDHAAR / VARAVU-PATRU) BILLS (ADMIN GROUP ONLY):
+  - When the owner sends a **handwritten paper credit slip** (with a customer name like Boomi, Muthu/முத்து, date, items, and total): call \`recordCustomerCreditBill\` immediately (photo is auto-saved to Google Drive + Cloud SQL + \`Customer_Credits\` Sheet).
+  - When the owner asks how much a customer owes ("Boomi balance enna?", "customer credit list"): call \`getCustomerCreditBalance\`.
+  - When the owner records a customer payment/varavu ("Boomi 10000 kuduthanga", "Boomi varavu 5000, phone 9876543210"): call \`recordCustomerCreditPayment\`. If their phone number is available, a WhatsApp receipt is automatically sent to the customer; if phone is missing, show the remaining balance and politely ask for the customer's WhatsApp number so the receipt can be sent next time.
 
 ORDER BOOKING:
 - When a customer confirms an order (retail pouches or wholesale boxes/tins), collect their Name/Store Name and Delivery Area (or Shop Pickup at Shop No. 13), call \`bookWholesaleOrder\`, and confirm that Manikanda Vinayaga Prabhu will arrange it.`;
@@ -169,7 +401,17 @@ async function executeWholesaleToolCall(fnCall, chatId, options = {}) {
     'updateWholesaleStockOrPrice',
     'setWholesaleGoogleSheet',
     'removeWholesaleProduct',
-    'manageLiveBehaviorRule'
+    'manageLiveBehaviorRule',
+    'recordWholesalePurchaseBill',
+    'getLastPurchasePrice',
+    'getPendingPurchaseBills',
+    'recordPurchaseBillPayment',
+    'sendPurchaseBillPhoto',
+    'getPurchaseBillDriveInfo',
+    'recordCustomerCreditBill',
+    'getCustomerCreditBalance',
+    'recordCustomerCreditPayment',
+    'saveCustomerWhatsAppNumber'
   ]);
 
   if (ADMIN_ONLY_TOOLS.has(fnName) && !options.isWholesaleAdminGroup) {
@@ -269,6 +511,220 @@ async function executeWholesaleToolCall(fnCall, chatId, options = {}) {
     }
   }
 
+  if (fnName === 'recordWholesalePurchaseBill') {
+    const billArgs = { ...args };
+    if (!billArgs.imageBuffer && options.media) {
+      billArgs.imageBuffer = options.media.buffer || (options.media.data ? Buffer.from(options.media.data, 'base64') : null);
+    }
+    const res = await wholesaleInventory.recordPurchaseBill(billArgs);
+    return {
+      status: res.success ? 'purchase_bill_recorded' : (res.duplicate ? 'duplicate_bill' : 'error'),
+      purchaseId: res.purchaseId || null,
+      driveFileUrl: res.record?.driveFileUrl || null,
+      stockUpdates: res.stockUpdates || [],
+      unmatchedItems: res.unmatchedItems || [],
+      inventorySheetSynced: Boolean(res.inventorySheetSync && res.inventorySheetSync.success),
+      purchaseSheetSynced: Boolean(res.purchaseSheetSync && res.purchaseSheetSync.success),
+      message: res.message || null
+    };
+  }
+
+  if (fnName === 'getLastPurchasePrice') {
+    const matches = wholesaleInventory.getLastPurchasePrice(args.productQuery || '', args.sellerQuery || '');
+    return {
+      status: matches.length > 0 ? 'success' : 'not_found',
+      count: matches.length,
+      purchases: matches
+    };
+  }
+
+  if (fnName === 'getPendingPurchaseBills') {
+    const pending = wholesaleInventory.getPendingPurchaseBills(args);
+    return {
+      status: 'success',
+      count: pending.length,
+      pendingBills: pending
+    };
+  }
+
+  if (fnName === 'recordPurchaseBillPayment') {
+    const res = await wholesaleInventory.recordPurchaseBillPayment(args);
+    return {
+      status: res.success ? 'payment_updated' : 'not_found',
+      bill: res.bill || null,
+      sheetSynced: Boolean(res.sheetSync && res.sheetSync.success),
+      message: res.message || null
+    };
+  }
+
+  if (fnName === 'sendPurchaseBillPhoto') {
+    const allBills = wholesaleInventory.loadPurchaseBills();
+    let matches = allBills.filter(b => {
+      if (!b.driveFileUrl) return false;
+      if (args.billNo && String(b.billNo || '').trim() === String(args.billNo).trim()) return true;
+      if (args.billNo) return false;
+      const sellerOk = !args.sellerName || wholesaleInventory.matchesSellerQuery(b.sellerName, args.sellerName) ||
+        (b.items || []).some(it => wholesaleInventory.matchesProductQuery(it.description, args.sellerName));
+      const prodOk = !args.productQuery || (b.items || []).some(it => wholesaleInventory.matchesProductQuery(it.description, args.productQuery));
+      return sellerOk && prodOk;
+    });
+
+    if (matches.length === 0) {
+      return { status: 'not_found', message: 'No matching purchase bill with a Google Drive photo was found.' };
+    }
+
+    const toSend = args.sendAll ? matches.slice(0, 5) : [matches[0]];
+    const sentBills = [];
+    for (const bill of toSend) {
+      const buf = await wholesaleInventory.downloadBillImageFromDrive(bill.driveFileUrl);
+      if (buf) {
+        queueWholesaleImage(chatId, {
+          buffer: buf,
+          caption: `🧾 *Bill #${bill.billNo}* (${bill.billDate})\n🏪 ${bill.sellerName}\n💰 Net Payable: ₹${Number(bill.netPayableAmount || 0).toLocaleString('en-IN')} (${bill.paymentStatus || 'Unpaid'})`
+        });
+        sentBills.push({ billNo: bill.billNo, sellerName: bill.sellerName, driveFileUrl: bill.driveFileUrl });
+      }
+    }
+
+    return {
+      status: sentBills.length > 0 ? 'photos_queued' : 'download_failed',
+      count: sentBills.length,
+      sentBills
+    };
+  }
+
+  if (fnName === 'getPurchaseBillDriveInfo') {
+    const allBills = wholesaleInventory.loadPurchaseBills().filter(b => b.driveFileUrl);
+    const matches = allBills.filter(b => {
+      if (args.billNo && String(b.billNo || '').trim() !== String(args.billNo).trim()) return false;
+      const sellerOk = !args.sellerName || wholesaleInventory.matchesSellerQuery(b.sellerName, args.sellerName) ||
+        (b.items || []).some(it => wholesaleInventory.matchesProductQuery(it.description, args.sellerName));
+      const prodOk = !args.productQuery || (b.items || []).some(it => wholesaleInventory.matchesProductQuery(it.description, args.productQuery));
+      return sellerOk && prodOk;
+    });
+    const results = [];
+    for (const b of matches.slice(0, 10)) {
+      const info = await wholesaleInventory.getDriveFileInfo(b.driveFileUrl);
+      results.push({
+        billNo: b.billNo,
+        sellerName: b.sellerName,
+        billDate: b.billDate,
+        driveFileUrl: b.driveFileUrl,
+        ...(info || { sizeKB: 'unknown' })
+      });
+    }
+    return { status: results.length > 0 ? 'success' : 'not_found', count: results.length, files: results };
+  }
+
+  if (fnName === 'recordCustomerCreditBill') {
+    const creditArgs = { ...args };
+    if (!creditArgs.imageBuffer && options.media) {
+      creditArgs.imageBuffer = options.media.buffer || (options.media.data ? Buffer.from(options.media.data, 'base64') : null);
+    }
+    const res = await wholesaleInventory.recordCustomerCreditBill(creditArgs);
+    return {
+      status: res.success ? 'customer_credit_saved' : (res.duplicate ? 'duplicate_credit' : 'error'),
+      creditId: res.creditId || null,
+      driveFileUrl: res.record?.driveFileUrl || null,
+      record: res.record || null,
+      message: res.message || null
+    };
+  }
+
+  if (fnName === 'getCustomerCreditBalance') {
+    const bills = wholesaleInventory.getCustomerCreditBills(args.customerQuery || '', Boolean(args.includePaid));
+    const totalBalance = bills.reduce((s, b) => s + Number(b.balanceAmount ?? b.totalAmount ?? 0), 0);
+    return {
+      status: 'success',
+      count: bills.length,
+      totalBalance,
+      bills: bills.map(b => ({
+        creditId: b.creditId,
+        customerName: b.customerName,
+        customerPhone: b.customerPhone || '',
+        billDate: b.billDate,
+        totalAmount: b.totalAmount,
+        paidAmount: b.paidAmount || 0,
+        balanceAmount: b.balanceAmount ?? b.totalAmount,
+        paymentStatus: b.paymentStatus,
+        driveFileUrl: b.driveFileUrl || ''
+      }))
+    };
+  }
+
+  if (fnName === 'recordCustomerCreditPayment') {
+    const res = await wholesaleInventory.recordCustomerCreditPayment(args);
+    if (res.success && res.customerPhone && res.receiptText) {
+      queueWholesaleCustomerMessage(chatId, {
+        phone: res.customerPhone,
+        customerName: res.customerName,
+        text: res.receiptText
+      });
+    }
+    return {
+      status: res.success ? 'customer_payment_updated' : 'not_found',
+      customerName: res.customerName || args.customerName,
+      customerPhone: res.customerPhone || null,
+      whatsappReceiptQueued: Boolean(res.success && res.customerPhone),
+      amountApplied: res.amountApplied || 0,
+      remainingTotalBalance: res.remainingTotalBalance ?? null,
+      updatedBills: res.updatedBills || [],
+      message: res.message || null
+    };
+  }
+
+  if (fnName === 'saveCustomerWhatsAppNumber') {
+    const res = await wholesaleInventory.saveCustomerContact(args.customerName, args.phone);
+    return {
+      status: res.success ? 'customer_phone_saved' : 'error',
+      ...res
+    };
+  }
+
+  if (fnName === 'checkMyCreditAccount') {
+    const callerPhone = options.altDigits || chatId.replace(/\D/g, '');
+    const summary = wholesaleInventory.getCustomerCreditSummaryByPhone(callerPhone, {
+      billDate: args.billDate || '',
+      includePaid: true
+    });
+    if (!summary) {
+      return {
+        status: 'not_registered',
+        message: 'Your WhatsApp number is not linked to a credit account yet. Please ask Annamaliyar Oil Store admin to add your mobile number.'
+      };
+    }
+    let photoSent = false;
+    if (args.sendBillPhoto) {
+      const targetBills = summary.bills.filter(b => b.driveFileUrl);
+      const toSend = args.billDate ? targetBills.slice(0, 3) : targetBills.slice(0, 1);
+      for (const b of toSend) {
+        const buf = await wholesaleInventory.downloadBillImageFromDrive(b.driveFileUrl);
+        if (buf) {
+          queueWholesaleImage(chatId, {
+            buffer: buf,
+            caption: `🧾 *${b.customerName}* — Bill Date: ${b.billDate}\n💰 Total: ₹${Number(b.totalAmount || 0).toLocaleString('en-IN')} | Balance: ₹${Number(b.balanceAmount ?? b.totalAmount ?? 0).toLocaleString('en-IN')} (${b.paymentStatus})`
+          });
+          photoSent = true;
+        }
+      }
+    }
+    return {
+      status: 'success',
+      readOnly: true,
+      customerName: summary.customerName,
+      totalPendingBalance: summary.totalBalance,
+      lastPayment: summary.lastPayment,
+      billPhotoQueued: photoSent,
+      bills: summary.bills.map(b => ({
+        billDate: b.billDate,
+        totalAmount: b.totalAmount,
+        paidAmount: b.paidAmount || 0,
+        balanceAmount: b.balanceAmount ?? b.totalAmount,
+        paymentStatus: b.paymentStatus
+      }))
+    };
+  }
+
   return { status: 'unknown_tool', message: `Tool ${fnName} not recognized` };
 }
 
@@ -276,5 +732,7 @@ module.exports = {
   WHOLESALE_TOOLS,
   WHOLESALE_CUSTOMER_TOOLS,
   buildWholesaleSystemPrompt,
-  executeWholesaleToolCall
+  executeWholesaleToolCall,
+  getQueuedWholesaleImages,
+  getQueuedWholesaleCustomerMessages
 };

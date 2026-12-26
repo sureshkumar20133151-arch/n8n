@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { buildSystemPrompt } = require('./knowledgeBase');
 const personaManager = require('./personaManager');
+const agentMetrics = require('./agentMetrics');
 const { WHOLESALE_TOOLS, WHOLESALE_CUSTOMER_TOOLS, buildWholesaleSystemPrompt, executeWholesaleToolCall } = require('./wholesalePersona');
 const { RESTAURANT_TOOLS, buildRestaurantSystemPrompt, executeRestaurantToolCall } = require('./restaurantPersona');
 const { BUILDER_TOOLS, buildBuilderSystemPrompt, executeBuilderToolCall } = require('./builderPersona');
@@ -581,7 +582,7 @@ class GeminiService {
     const mode = overrideMode || personaManager.getActiveMode();
 
     if (mode === 'wholesale') {
-      return await executeWholesaleToolCall(fnCall, chatId, options);
+      return await executeWholesaleToolCall(fnCall, chatId, { ...options, media });
     }
 
     if (mode === 'restaurant') {
@@ -806,7 +807,12 @@ The customer shared a house construction / elevation video or reel (${media.seco
 
         if (mode === 'wholesale') {
           if (options.isWholesaleAdminGroup) {
-            contextualText = `[AUTHORIZED ADMIN GROUP: Annamaiyar oil group. If adding/updating a product, changing price, removing a product/price, marking stock = 0 (Out of Stock), sharing a Google Sheet link, or changing agent behavior rules, call upsertWholesaleProduct, updateWholesaleStockOrPrice, removeWholesaleProduct, setWholesaleGoogleSheet, or manageLiveBehaviorRule immediately and reply with a clear confirmation in Tamil. IMPORTANT: Whenever a price is added/updated WITHOUT explicitly mentioning stock availability/quantity, update the price first and ALWAYS ask at the end of your reply whether stock is available (how much) or Out of Stock so you can update stock too]: ${contextualText}`;
+            const billPhotoHint = (media && !media.isAudio && !media.isVideo)
+              ? `\n[ADMIN GROUP PHOTO ATTACHED]: Inspect this image carefully.
+- If it is a printed SUPPLIER TAX INVOICE / PURCHASE BILL (from a distributor like Anandam Store, Sri Chitra Traders): IMMEDIATELY extract billNo, billDate, sellerName, netPayableAmount, and ALL line items, and call "recordWholesalePurchaseBill" immediately!
+- If it is a HANDWRITTEN CUSTOMER CREDIT SLIP (manual paper note with customer name like Boomi, Muthu/முத்து, date, items, and grand total): IMMEDIATELY extract customerName, billDate, totalAmount, and items, and call "recordCustomerCreditBill" immediately (even if there is no caption)!`
+              : '';
+            contextualText = `[AUTHORIZED ADMIN GROUP: Annamaiyar oil group. If adding/updating a product, changing price, removing a product/price, marking stock = 0 (Out of Stock), sharing a Google Sheet link, recording a purchase bill, checking last purchase price, checking pending bills, recording a bill payment/deferral, or changing agent behavior rules, call the matching tool immediately and reply with a clear confirmation in Tamil. IMPORTANT: Whenever a price is added/updated WITHOUT explicitly mentioning stock availability/quantity, update the price first and ALWAYS ask at the end of your reply whether stock is available (how much) or Out of Stock so you can update stock too]: ${contextualText || 'Analyze attached image and execute the matching admin action.'}${billPhotoHint}`;
           } else {
             contextualText = `[Annamaliyar Oil Store Customer Inquiry - Mattuthavani Vegetable Market, Shop No. 13, Madurai (Open 4 AM - 3 PM / up to 5 PM, closed on Market Leave days). Retail (1-2 pouches) & Wholesale (boxes/tins) both available. STRICT FIXED PRICES from Google Sheet — NEVER accept customer bargaining or price changes. Only mention asked products. If stock is 0, say out of stock and only mention last sold price if asked]: ${contextualText}`;
           }
@@ -998,6 +1004,12 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
 3. If ANY critical detail (like total amount) is unreadable or missing:
    Politely ask Suresh in Tamil/Tanglish for the missing detail (e.g. "அண்ணா, பில்லில் மொத்த அமவுண்ட் தெளிவாக தெரியவில்லை, எவ்வளவு ஆச்சுன்னு சொல்றீங்களா?").`;
           userParts.push({ text: financeImageDirective });
+        } else if (mode === 'wholesale' && options.isWholesaleAdminGroup) {
+          userParts.push({ text: `[AUTHORIZED ADMIN GROUP: Annamaiyar oil group — BILL / CREDIT PHOTO WITHOUT CAPTION]:
+Inspect this image carefully:
+- If it is a printed SUPPLIER TAX INVOICE / PURCHASE BILL: IMMEDIATELY extract billNo, billDate, sellerName, netPayableAmount, and ALL line items, and call "recordWholesalePurchaseBill"!
+- If it is a HANDWRITTEN CUSTOMER CREDIT SLIP (manual paper note with customer name like Boomi, Muthu/முத்து, date, items, and grand total): IMMEDIATELY extract customerName, billDate, totalAmount, and items, and call "recordCustomerCreditBill"!
+Then confirm in Tamil with Name/Supplier, Date, Total Amount, and Google Drive / Cloud SQL status.` });
         } else {
           userParts.push({ text: "Please analyze this image and explain what you see in detail." });
         }
@@ -1059,8 +1071,9 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             config: requestConfig
           });
 
-          // 35s timeout for agentic PA multi-tool chains, 20s for admin audio, 12s for standard chat
-          const timeoutMs = isAgenticPa ? 35000 : (isAdminAudio ? 20000 : 12000);
+          // 35s timeout for agentic PA multi-tool chains, 25s for admin audio/images, 12s for standard chat
+          const isAdminMedia = Boolean(media && (options.isWholesaleAdminGroup || mode === 'dhanam_internal'));
+          const timeoutMs = isAgenticPa ? 35000 : (isAdminMedia ? 25000 : 12000);
           const timeoutPromise = new Promise((_, reject) =>
             setTimeout(() => reject(new Error(`Timeout after ${timeoutMs}ms on model ${m}`)), timeoutMs)
           );
@@ -1068,6 +1081,7 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
           response = await Promise.race([genPromise, timeoutPromise]);
           if (response) {
             chosenModel = m;
+            agentMetrics.recordGeminiUsage(mode, response.usageMetadata);
             break;
           }
         } catch (err) {
@@ -1203,6 +1217,9 @@ The user sent an image or screenshot (Google Pay receipt, PhonePe, Paytm, Bank a
             setTimeout(() => reject(new Error(`Follow-up call timed out after ${followTimeoutMs}ms`)), followTimeoutMs)
           );
           response = await Promise.race([followupPromise, followTimeout]);
+          if (response) {
+            agentMetrics.recordGeminiUsage(mode, response.usageMetadata);
+          }
         } catch (followupErr) {
           console.warn(`[Tool Follow-up Error on ${chosenModel}]:`, followupErr.message);
           // If follow-up fails, break tool loop to avoid crashing

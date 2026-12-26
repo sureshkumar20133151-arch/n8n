@@ -3,6 +3,13 @@ const dns = require('dns');
 if (typeof dns.setDefaultResultOrder === 'function') {
   dns.setDefaultResultOrder('ipv4first');
 }
+
+process.on('uncaughtException', (err) => {
+  console.error('🛡️ [UncaughtException Guard - Bot Kept Alive]:', err && err.message ? err.message : err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('🛡️ [UnhandledRejection Guard - Bot Kept Alive]:', reason && reason.message ? reason.message : reason);
+});
 const {
   default: makeWASocket,
   useMultiFileAuthState,
@@ -21,6 +28,7 @@ const fs = require('fs');
 const GeminiService = require('./geminiService');
 const adminRules = require('./adminRulesManager');
 const personaManager = require('./personaManager');
+const agentMetrics = require('./agentMetrics');
 const wholesaleInventory = require('./wholesaleInventoryService');
 const restaurantMenu = require('./restaurantMenuService');
 const restaurantCart = require('./restaurantCartService');
@@ -896,6 +904,36 @@ async function connectToWhatsApp() {
               console.warn('[Photo Dispatch] Warning:', imgDispatchErr.message);
             }
 
+            // If Annamaliyar Oil Store purchase bill photos were requested from Google Drive, dispatch them directly to WhatsApp!
+            try {
+              const { getQueuedWholesaleImages, getQueuedWholesaleCustomerMessages } = require('./wholesalePersona');
+              let wsImgs = getQueuedWholesaleImages(replyJid);
+              if (!wsImgs || wsImgs.length === 0) {
+                wsImgs = getQueuedWholesaleImages(remoteJid);
+              }
+              for (const wsImg of (wsImgs || [])) {
+                if (wsImg && wsImg.buffer) {
+                  await sendBotMessage(sock, replyJid, { image: wsImg.buffer, caption: wsImg.caption || '🧾 Purchase Bill' }, quoteOption);
+                  console.log(`🧾 [Wholesale Bill Photo Dispatched] Sent Drive bill image to ${replyJid}`);
+                }
+              }
+
+              // Dispatch any customer payment confirmation (varavu) receipts directly to the customer's WhatsApp
+              let wsCustMsgs = getQueuedWholesaleCustomerMessages(replyJid);
+              if (!wsCustMsgs || wsCustMsgs.length === 0) {
+                wsCustMsgs = getQueuedWholesaleCustomerMessages(remoteJid);
+              }
+              for (const cm of (wsCustMsgs || [])) {
+                if (cm && cm.phone && cm.text) {
+                  const custJid = cm.phone.includes('@') ? cm.phone : `${cm.phone.replace(/\D/g, '')}@s.whatsapp.net`;
+                  await sendBotMessage(sock, custJid, { text: cm.text });
+                  console.log(`📩 [Customer Credit Receipt Sent] Dispatched WhatsApp receipt to ${cm.customerName} (${custJid})`);
+                }
+              }
+            } catch (wsImgErr) {
+              console.warn('[Wholesale Photo Dispatch] Warning:', wsImgErr.message);
+            }
+
             // If SMT Wholesale Bill PDFs were generated or requested, dispatch all queued PDF documents directly to WhatsApp!
             try {
               const { getQueuedBillPdfs } = require('./meenakshiTradersPersona');
@@ -1472,8 +1510,17 @@ const server = http.createServer(async (req, res) => {
         requestsRemaining: Math.max(0, 1500 - geminiRequestCountToday),
         tokensPerMinuteLimit: '1,000,000 TPM',
         cost: '₹0.00 / Month (Free Tier)'
-      }
+      },
+      agentMetrics: agentMetrics.getSummary()
     }));
+  }
+
+  if (req.url === '/api/metrics' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': allowedOrigin
+    });
+    return res.end(JSON.stringify({ success: true, ...agentMetrics.getSummary() }));
   }
 
   // Multi-Persona API: GET current active persona & catalog of all personas
