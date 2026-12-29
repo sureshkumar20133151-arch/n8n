@@ -643,7 +643,7 @@ async function connectToWhatsApp() {
                 groupSubject = meta?.subject || '';
                 if (groupSubject) global.__groupSubjectCache.set(remoteJid, groupSubject);
               }
-              if (activeMode === 'wholesale' && /annam[ai]l[ai]?y?ar|oil\s*store/i.test(groupSubject)) {
+              if (activeMode === 'wholesale' && /annam[ai]l[ai]?y?ar|oil\s*store|m\.?\s*m\.?\s*tasty/i.test(groupSubject)) {
                 isWholesaleAdminGroup = true;
               }
               if (activeMode === 'amazon_seller' && /amazon\s*seller\s*assistant/i.test(groupSubject)) {
