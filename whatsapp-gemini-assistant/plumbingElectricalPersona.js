@@ -594,6 +594,11 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
           date: {
             type: 'STRING',
             description: 'Date on bill (defaults to today YYYY-MM-DD)'
+          },
+          trade: {
+            type: 'STRING',
+            enum: ['Electrical', 'Plumbing', 'Common'],
+            description: 'Trade for profit split: Electrical, Plumbing, or Common (default Common)'
           }
         },
         required: ['siteName', 'amount']
@@ -878,6 +883,11 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
           allowExtra: {
             type: 'BOOLEAN',
             description: 'Set true ONLY if Suresh explicitly approves another top-up even when balance > 0'
+          },
+          trade: {
+            type: 'STRING',
+            enum: ['Electrical', 'Plumbing', 'Common'],
+            description: 'Trade for profit split: Electrical, Plumbing, or Common (default Common)'
           }
         },
         required: ['siteName', 'teaCashHolder', 'amount']
@@ -972,6 +982,22 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
             type: 'STRING',
             enum: ['Active', 'Completed', 'On Hold'],
             description: 'Site status (default Active)'
+          },
+          electricalRate: {
+            type: 'NUMBER',
+            description: 'Optional Electrical-only sq.ft rate in INR (e.g. 70)'
+          },
+          plumbingRate: {
+            type: 'NUMBER',
+            description: 'Optional Plumbing-only sq.ft rate in INR (e.g. 50)'
+          },
+          electricalBudget: {
+            type: 'NUMBER',
+            description: 'Optional Electrical-only fixed contract amount in INR (e.g. 105000)'
+          },
+          plumbingBudget: {
+            type: 'NUMBER',
+            description: 'Optional Plumbing-only fixed contract amount in INR (e.g. 75000)'
           }
         },
         required: ['siteName']
@@ -1031,6 +1057,11 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
           date: {
             type: 'STRING',
             description: 'Date in YYYY-MM-DD format (defaults to today IST)'
+          },
+          trade: {
+            type: 'STRING',
+            enum: ['Electrical', 'Plumbing', 'Common'],
+            description: 'Trade for this payment: Electrical, Plumbing, or Common (default Common)'
           }
         },
         required: ['engineerName', 'totalAmount']
@@ -1069,6 +1100,11 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
           date: {
             type: 'STRING',
             description: 'YYYY-MM-DD (defaults to today IST)'
+          },
+          trade: {
+            type: 'STRING',
+            enum: ['Electrical', 'Plumbing', 'Common'],
+            description: 'Trade for profit split: Electrical, Plumbing, or Common (default Common)'
           }
         },
         required: ['amount']
@@ -1140,8 +1176,9 @@ function buildPlumbingElectricalSystemPrompt(senderName = 'Friend', isOwner = fa
     - Track Drilling Machine, கடப்பாறை, மம்பட்டி, Chaser, Ladder checkouts, returns/left-at-site, and missing tools.
 11. **Tea Cash Wallet (\`logSiteTeaExpense\`, \`querySiteTeaExpenses\`, \`manageTeaCashHolder\`):**
     - \`Cash_Given\` (top-up, blocked if balance > 0), \`Expense_Spent\` (\`Tea_Snacks\` with \`Morning\`/\`Afternoon\`/\`Evening\`/\`Night\`), and \`Site_Material_Bill\` (deducts tea wallet + logs Pending bill in \`Site_Bills_Log\`).
-12. **3 Work Types, Profit & Staged Payments (\`manageSiteMaster\`, \`getSiteProfitReport\`, \`recordSitePayment\`):**
-    - Support \`Sqft_Contract\`, \`Daily_Salary\`, \`Fixed_LumpSum\` (\`Buyer\` vs \`Self\` material).
+12. **3 Work Types, Trade-Wise Profit & Staged Payments (\`manageSiteMaster\`, \`getSiteProfitReport\`, \`recordSitePayment\`):**
+    - Support \`Sqft_Contract\`, \`Daily_Salary\`, \`Fixed_LumpSum\` (\`Buyer\` vs \`Self\` material). Also capture separate \`electricalRate\`/\`plumbingRate\` or \`electricalBudget\`/\`plumbingBudget\` when given.
+    - Pass \`trade\` (\`"Electrical"\` / \`"Plumbing"\` / \`"Common"\`) on \`recordSiteBill\`, \`recordGeneralExpense\`, \`logSiteTeaExpense\`, \`recordSitePayment\` so site-wise Electrical & Plumbing profit stay accurate.
     - Profit report: call \`getSiteProfitReport\`.
     - Stage payments: call \`recordSitePayment\` (if contractor has multiple sites & no split given, ask Suresh how to split first).
 13. **Photo Proof Guard:**
@@ -1799,7 +1836,8 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       billOwedBy,
       amount,
       collectionStatus,
-      details
+      details,
+      trade: args.trade || 'Common'
     }, imageBuffer, fileName);
 
     if (res && res.success) {
@@ -2137,7 +2175,8 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       billOwedBy: args.billOwedBy || 'Contractor',
       amount,
       notes: args.notes || (entryType === 'Cash_Given' ? 'Petty Cash Top-Up' : 'Tea & Snacks'),
-      allowExtra: Boolean(args.allowExtra)
+      allowExtra: Boolean(args.allowExtra),
+      trade: args.trade || 'Common'
     });
 
     if (res && res.unaccountedBalanceBlocked && res.wallet) {
@@ -2254,6 +2293,12 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     const fixedBudgetAmount = Number(args.fixedBudgetAmount) || 0;
     const materialPaidBy = args.materialPaidBy || 'Buyer';
     const status = args.status || 'Active';
+    const electricalContract = Number(args.electricalBudget) > 0
+      ? Number(args.electricalBudget)
+      : (sqftArea > 0 && Number(args.electricalRate) > 0 ? sqftArea * Number(args.electricalRate) : 0);
+    const plumbingContract = Number(args.plumbingBudget) > 0
+      ? Number(args.plumbingBudget)
+      : (sqftArea > 0 && Number(args.plumbingRate) > 0 ? sqftArea * Number(args.plumbingRate) : 0);
 
     const res = await googleDriveService.upsertSiteMaster({
       siteName,
@@ -2263,7 +2308,9 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       sqftRate,
       fixedBudgetAmount,
       materialPaidBy,
-      status
+      status,
+      electricalContract,
+      plumbingContract
     });
 
     if (!res || !res.success) {
@@ -2306,6 +2353,25 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
         : (s.workType === 'Fixed_LumpSum'
           ? `💼 Fixed Budget: *₹${s.totalContractAmount.toLocaleString('en-IN')}* (மெட்டீரியல்: ${s.materialPaidBy})`
           : `🛠️ சில்லறை / Daily Salary வேலை (பில்: *₹${s.totalContractAmount.toLocaleString('en-IN')}*)`);
+      const elecPct = s.electricalContract > 0 ? ((s.electricalProfit / s.electricalContract) * 100).toFixed(1) : null;
+      const plumbPct = s.plumbingContract > 0 ? ((s.plumbingProfit / s.plumbingContract) * 100).toFixed(1) : null;
+      const totalTaggedExp = (s.electricalExpense || 0) + (s.plumbingExpense || 0);
+      const totalAllExp = (s.teaExpense || 0) + (s.petrolExpense || 0) + (s.materialCostByUs || 0);
+      const commonExp = Math.max(0, totalAllExp - totalTaggedExp);
+
+      const tradeBlock = (s.electricalContract > 0 || s.plumbingContract > 0 || totalTaggedExp > 0)
+        ? `\n   ━━━━━━━━━━━━━━━━━━━━\n` +
+          `   ⚡ *Electrical:* ` +
+          (s.electricalContract > 0 ? `ஒப்பந்தம் ₹${s.electricalContract.toLocaleString('en-IN')} | ` : '') +
+          `லேபர் ₹${s.electricalLaborCost.toLocaleString('en-IN')} | செலவு ₹${(s.electricalExpense || 0).toLocaleString('en-IN')}` +
+          (s.electricalContract > 0 ? ` | *Profit: ₹${(s.electricalProfit || 0).toLocaleString('en-IN')} (${elecPct}%)*` : '') + `\n` +
+          `   🔧 *Plumbing:* ` +
+          (s.plumbingContract > 0 ? `ஒப்பந்தம் ₹${s.plumbingContract.toLocaleString('en-IN')} | ` : '') +
+          `லேபர் ₹${s.plumbingLaborCost.toLocaleString('en-IN')} | செலவு ₹${(s.plumbingExpense || 0).toLocaleString('en-IN')}` +
+          (s.plumbingContract > 0 ? ` | *Profit: ₹${(s.plumbingProfit || 0).toLocaleString('en-IN')} (${plumbPct}%)*` : '') + `\n` +
+          (commonExp > 0 ? `   🤝 *Common (பொது செலவு):* ₹${commonExp.toLocaleString('en-IN')}\n` : '')
+        : '';
+
       return `${idx + 1}. 📍 *${s.siteName}* (${s.engineerName}) [${s.status}]\n` +
         `   ${rateInfo}\n` +
         `   💵 இதுவரை வாங்கியது: ₹${s.amountReceived.toLocaleString('en-IN')} | பாக்கி: ₹${s.balanceReceivable.toLocaleString('en-IN')}\n` +
@@ -2315,7 +2381,8 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
         `   ☕ டீ செலவு: ₹${s.teaExpense.toLocaleString('en-IN')}\n` +
         (s.petrolExpense > 0 ? `   ⛽ பெட்ரோல் / இதர செலவு: ₹${s.petrolExpense.toLocaleString('en-IN')}\n` : '') +
         (s.materialCostByUs > 0 ? `   🧱 நமது மெட்டீரியல் செலவு: ₹${s.materialCostByUs.toLocaleString('en-IN')}\n` : '') +
-        `   ✨ *நிகர ப்ராஃபிட் (Net Profit): ₹${s.netProfit.toLocaleString('en-IN')} (${s.profitPercent}%)*`;
+        tradeBlock +
+        `   ✨ *மொத்த நிகர ப்ராஃபிட் (Whole Site Net Profit): ₹${s.netProfit.toLocaleString('en-IN')} (${s.profitPercent}%)*`;
     }).join('\n\n');
 
     return {
@@ -2346,7 +2413,8 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
           splits: [{ siteName: singleSite, amount: totalAmount }],
           paymentMode,
           stageNotes,
-          date: dateStr
+          date: dateStr,
+          trade: args.trade || 'Common'
         });
         return {
           success: Boolean(saveRes && saveRes.success),
@@ -2385,7 +2453,8 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       splits,
       paymentMode,
       stageNotes,
-      date: dateStr
+      date: dateStr,
+      trade: args.trade || 'Common'
     });
 
     const splitLines = splits.map(s => `• 📍 *${s.siteName}:* ₹${Number(s.amount).toLocaleString('en-IN')}`).join('\n');
@@ -2407,7 +2476,7 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     const notes = args.notes || '';
     const date = args.date || getISTDateString();
 
-    const res = await googleDriveService.recordGeneralExpense({ date, category, workerName, siteName, amount, paidBy, notes });
+    const res = await googleDriveService.recordGeneralExpense({ date, category, workerName, siteName, amount, paidBy, notes, trade: args.trade || 'Common' });
     if (!res || !res.success) {
       return { success: false, messageTamil: `⚠️ செலவு பதிவு செய்வதில் சிக்கல்: ${res && res.error ? res.error : 'Unknown error'}` };
     }

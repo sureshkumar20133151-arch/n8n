@@ -160,14 +160,21 @@ class ArasanDb {
         notes TEXT DEFAULT '',
         created_at TIMESTAMPTZ DEFAULT NOW()
       );
+
+      ALTER TABLE arasan_sites_master ADD COLUMN IF NOT EXISTS electrical_contract NUMERIC DEFAULT 0;
+      ALTER TABLE arasan_sites_master ADD COLUMN IF NOT EXISTS plumbing_contract NUMERIC DEFAULT 0;
+      ALTER TABLE arasan_general_expenses ADD COLUMN IF NOT EXISTS trade TEXT DEFAULT 'Common';
+      ALTER TABLE arasan_site_bills ADD COLUMN IF NOT EXISTS trade TEXT DEFAULT 'Common';
+      ALTER TABLE arasan_tea_expenses ADD COLUMN IF NOT EXISTS trade TEXT DEFAULT 'Common';
+      ALTER TABLE arasan_site_payments ADD COLUMN IF NOT EXISTS trade TEXT DEFAULT 'Common';
     `);
   }
 
-  async upsertSiteMaster({ siteName, workType, engineerName, sqftArea, sqftRate, fixedBudgetAmount, materialPaidBy, status }) {
+  async upsertSiteMaster({ siteName, workType, engineerName, sqftArea, sqftRate, fixedBudgetAmount, materialPaidBy, status, electricalContract = 0, plumbingContract = 0 }) {
     if (!(await this.ensureReady())) return false;
     await this.pool.query(
-      `INSERT INTO arasan_sites_master (site_name, work_type, engineer_contractor, sqft_area, sqft_rate, fixed_budget_amount, material_paid_by, status, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+      `INSERT INTO arasan_sites_master (site_name, work_type, engineer_contractor, sqft_area, sqft_rate, fixed_budget_amount, material_paid_by, status, electrical_contract, plumbing_contract, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
        ON CONFLICT (site_name) DO UPDATE SET
          work_type = EXCLUDED.work_type,
          engineer_contractor = EXCLUDED.engineer_contractor,
@@ -176,28 +183,30 @@ class ArasanDb {
          fixed_budget_amount = EXCLUDED.fixed_budget_amount,
          material_paid_by = EXCLUDED.material_paid_by,
          status = EXCLUDED.status,
+         electrical_contract = EXCLUDED.electrical_contract,
+         plumbing_contract = EXCLUDED.plumbing_contract,
          updated_at = NOW()`,
-      [siteName, workType || 'Sqft_Contract', engineerName || '', Number(sqftArea) || 0, Number(sqftRate) || 0, Number(fixedBudgetAmount) || 0, materialPaidBy || 'Buyer', status || 'Active']
+      [siteName, workType || 'Sqft_Contract', engineerName || '', Number(sqftArea) || 0, Number(sqftRate) || 0, Number(fixedBudgetAmount) || 0, materialPaidBy || 'Buyer', status || 'Active', Number(electricalContract) || 0, Number(plumbingContract) || 0]
     );
     return true;
   }
 
-  async insertSitePayment({ date, engineerName, siteName, amount, paymentMode, stageNotes }) {
+  async insertSitePayment({ date, engineerName, siteName, amount, paymentMode, stageNotes, trade = 'Common' }) {
     if (!(await this.ensureReady())) return false;
     await this.pool.query(
-      `INSERT INTO arasan_site_payments (payment_date, engineer_contractor, site_name, amount_inr, payment_mode, stage_notes)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [date, engineerName || 'Contractor', siteName, Number(amount) || 0, paymentMode || 'Cash/UPI', stageNotes || '']
-    );
-    return true;
-  }
-
-  async insertGeneralExpense({ date, category, workerName, siteName, amount, paidBy, notes }) {
-    if (!(await this.ensureReady())) return false;
-    await this.pool.query(
-      `INSERT INTO arasan_general_expenses (exp_date, category, worker_name, site_name, amount_inr, paid_by, notes)
+      `INSERT INTO arasan_site_payments (payment_date, engineer_contractor, site_name, amount_inr, payment_mode, stage_notes, trade)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [date, category || 'Petrol', workerName || 'Team', siteName || 'General', Number(amount) || 0, paidBy || 'Self', notes || '']
+      [date, engineerName || 'Contractor', siteName, Number(amount) || 0, paymentMode || 'Cash/UPI', stageNotes || '', trade || 'Common']
+    );
+    return true;
+  }
+
+  async insertGeneralExpense({ date, category, workerName, siteName, amount, paidBy, notes, trade = 'Common' }) {
+    if (!(await this.ensureReady())) return false;
+    await this.pool.query(
+      `INSERT INTO arasan_general_expenses (exp_date, category, worker_name, site_name, amount_inr, paid_by, notes, trade)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [date, category || 'Petrol', workerName || 'Team', siteName || 'General', Number(amount) || 0, paidBy || 'Self', notes || '', trade || 'Common']
     );
     return true;
   }
@@ -238,22 +247,22 @@ class ArasanDb {
     return true;
   }
 
-  async insertSiteBill({ date, siteName, workerName, paidOutBy, billOwedBy, amount, collectionStatus, receivedDate, details, driveLink }) {
+  async insertSiteBill({ date, siteName, workerName, paidOutBy, billOwedBy, amount, collectionStatus, receivedDate, details, driveLink, trade = 'Common' }) {
     if (!(await this.ensureReady())) return false;
     await this.pool.query(
-      `INSERT INTO arasan_site_bills (bill_date, site_name, worker_name, paid_out_by, bill_owed_by, bill_amount, collection_status, received_date, bill_details, drive_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [date, siteName || 'General Site', workerName || 'Worker', paidOutBy || 'Arasan Owner', billOwedBy || 'Contractor', Number(amount) || 0, collectionStatus || 'Pending Collection', receivedDate || '', details || '', driveLink || '']
+      `INSERT INTO arasan_site_bills (bill_date, site_name, worker_name, paid_out_by, bill_owed_by, bill_amount, collection_status, received_date, bill_details, drive_url, trade)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [date, siteName || 'General Site', workerName || 'Worker', paidOutBy || 'Arasan Owner', billOwedBy || 'Contractor', Number(amount) || 0, collectionStatus || 'Pending Collection', receivedDate || '', details || '', driveLink || '', trade || 'Common']
     );
     return true;
   }
 
-  async insertTeaExpense({ date, entryType, category, timeSlot, siteName, holderName, cashGiven, expenseSpent, notes }) {
+  async insertTeaExpense({ date, entryType, category, timeSlot, siteName, holderName, cashGiven, expenseSpent, notes, trade = 'Common' }) {
     if (!(await this.ensureReady())) return false;
     await this.pool.query(
-      `INSERT INTO arasan_tea_expenses (exp_date, entry_type, category, time_slot, site_name, holder_name, cash_given_inr, expense_spent_inr, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [date, entryType || 'Expense_Spent', category || 'Tea_Snacks', timeSlot || 'Morning', siteName || 'General', holderName || '', Number(cashGiven) || 0, Number(expenseSpent) || 0, notes || '']
+      `INSERT INTO arasan_tea_expenses (exp_date, entry_type, category, time_slot, site_name, holder_name, cash_given_inr, expense_spent_inr, notes, trade)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [date, entryType || 'Expense_Spent', category || 'Tea_Snacks', timeSlot || 'Morning', siteName || 'General', holderName || '', Number(cashGiven) || 0, Number(expenseSpent) || 0, notes || '', trade || 'Common']
     );
     return true;
   }
