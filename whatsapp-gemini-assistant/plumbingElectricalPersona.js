@@ -230,6 +230,8 @@ function findLaborerByName(name) {
   // 4. Substring fallback (min 4 chars)
   for (const l of laborers) {
     const lEng = l.name.toLowerCase();
+    // Never let bare "pandi" accidentally match "Paal Pandi"
+    if (cleanInput === 'pandi' && lEng.includes('paal')) continue;
     if (cleanInput.length >= 4 && lEng.includes(cleanInput)) return l;
     if (cleanTamilInput.length >= 4 && l.name.includes(cleanTamilInput)) return l;
   }
@@ -239,6 +241,7 @@ function findLaborerByName(name) {
 
 function getDefaultDailyRate(role) {
   const r = (role || '').toLowerCase();
+  if (r.includes('owner') || r.includes('உரிமையாளர்')) return 0;
   if (r.includes('supervisor')) return 1100;
   if (r.includes('helper')) return 550;
   return 850; // default fitter / technician
@@ -1472,7 +1475,9 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     const laborId = workerObj ? workerObj.id : '';
     const baseRate = Number(args.dailyRate) || (workerObj ? getDefaultDailyRate(workerObj.role) : 850);
     const statusLower = String(status).toLowerCase();
-    const dailyRate = statusLower.includes('absent')
+    // Store FULL daily base rate in Column E — Half Day (0.5x) & Absent (0x) multipliers are applied in summary & Sheet SUMIFS formulas
+    const dailyRate = statusLower.includes('absent') ? 0 : baseRate;
+    const effectiveWage = statusLower.includes('absent')
       ? 0
       : (statusLower.includes('half') ? Math.round(baseRate * 0.5) : baseRate);
 
@@ -1511,7 +1516,7 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     return {
       success: true,
       entry,
-      messageTamil: `📋 *தினசரி வருகை & சைட் ஒதுக்கீடு பதிவு செய்யப்பட்டது!*\n\n👷 *பெயர்:* ${entry.name} (${entry.role})\n📍 *ஒதுக்கப்பட்ட சைட்:* ${siteName}\n📅 *தேதி:* ${date}\n🔘 *வருகை நிலை:* ${status}\n💰 *தினக்கூலி:* ₹${dailyRate}${advanceMsg}\n\n📊 *Google Sheet:* \`Daily_Attendance_Site_Log\` ஷீட்டில் பாதுகாப்பாகச் சேர்க்கப்பட்டது.`
+      messageTamil: `📋 *தினசரி வருகை & சைட் ஒதுக்கீடு பதிவு செய்யப்பட்டது!*\n\n👷 *பெயர்:* ${entry.name} (${entry.role})\n📍 *ஒதுக்கப்பட்ட சைட்:* ${siteName}\n📅 *தேதி:* ${date}\n🔘 *வருகை நிலை:* ${status}\n💰 *தினக்கூலி:* ₹${effectiveWage}${statusLower.includes('half') ? ` (முழு நாள் ₹${baseRate} × 0.5)` : ''}${advanceMsg}\n\n📊 *Google Sheet:* \`Daily_Attendance_Site_Log\` ஷீட்டில் பாதுகாப்பாகச் சேர்க்கப்பட்டது.`
     };
   }
 
@@ -1569,23 +1574,25 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
     let summaryTextTamil = `💰 *அரசன் எலக்ட்ரிக்கல் & பிளம்பிங் - வார சம்பள செட்டில்மென்ட் (${weekPeriod})*\n━━━━━━━━━━━━━━━━━━━━━━\n`;
 
     for (const item of summaryList) {
+      const workerObj = findLaborerByName(item.name);
+      const roleLabel = item.role || (workerObj ? workerObj.role : '');
       if (autoRecord) {
         await googleDriveService.recordWeeklySalarySettlement({
           weekPeriod,
           laborId: item.laborId,
           name: item.name,
-          role: item.role,
+          role: roleLabel,
           daysWorked: item.daysWorked,
           dailyRate: item.dailyRate,
           grossSalary: item.grossSalary,
           totalAdvanceDeducted: item.totalAdvanceDeducted,
           netPayable: item.netPayable,
-          paymentStatus: 'Calculated / Due'
+          paymentStatus: 'Pending'
         });
         recordedEntries.push(item);
       }
 
-      summaryTextTamil += `\n👷 *${item.name}* (${item.role})\n`;
+      summaryTextTamil += `\n👷 *${item.name}*${roleLabel ? ` (${roleLabel})` : ''}\n`;
       summaryTextTamil += `   📍 *பணிபுரிந்த சைட்டுகள்:* ${item.sitesVisited}\n`;
       summaryTextTamil += `   📅 *பணிபுரிந்த நாட்கள்:* ${item.daysWorked} நாட்கள்\n`;
       summaryTextTamil += `   💵 *தினக்கூலி:* ₹${item.dailyRate}\n`;
@@ -1594,7 +1601,7 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       summaryTextTamil += `   ━━━━━━━━━━━━━━━━━━━━\n`;
       summaryTextTamil += `   ✨ *வழங்க வேண்டிய நிகர தொகை (Net Payable):* *₹${item.netPayable}*\n`;
       if (item.advanceDetails && item.advanceDetails.length > 0) {
-        const advList = item.advanceDetails.map(a => `     • ${a.date}: ₹${a.amount} (${a.notes})`).join('\n');
+        const advList = item.advanceDetails.map(a => `     • ${a.date}: ₹${a.amount}${a.notes ? ` (${a.notes})` : ''}`).join('\n');
         summaryTextTamil += `   _அட்வான்ஸ் விபரம்:_\n${advList}\n`;
       }
     }
@@ -2306,6 +2313,7 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
         `   🔧 Plumbing லேபர்: ₹${s.plumbingLaborCost.toLocaleString('en-IN')}\n` +
         (s.otherLaborCost > 0 ? `   👷 General லேபர்: ₹${s.otherLaborCost.toLocaleString('en-IN')}\n` : '') +
         `   ☕ டீ செலவு: ₹${s.teaExpense.toLocaleString('en-IN')}\n` +
+        (s.petrolExpense > 0 ? `   ⛽ பெட்ரோல் / இதர செலவு: ₹${s.petrolExpense.toLocaleString('en-IN')}\n` : '') +
         (s.materialCostByUs > 0 ? `   🧱 நமது மெட்டீரியல் செலவு: ₹${s.materialCostByUs.toLocaleString('en-IN')}\n` : '') +
         `   ✨ *நிகர ப்ராஃபிட் (Net Profit): ₹${s.netProfit.toLocaleString('en-IN')} (${s.profitPercent}%)*`;
     }).join('\n\n');

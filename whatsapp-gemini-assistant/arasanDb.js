@@ -228,13 +228,53 @@ class ArasanDb {
     return true;
   }
 
+  async insertAttendance({ date, laborId, name, siteAllocated, dailyRate, attendanceStatus, advanceAmount, workType }) {
+    if (!(await this.ensureReady())) return false;
+    await this.pool.query(
+      `INSERT INTO arasan_daily_attendance (att_date, labor_id, worker_name, site_name, daily_salary, attendance_status, advance_inr, work_type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [date, String(laborId || ''), name || 'Worker', siteAllocated || 'General Site', Number(dailyRate) || 0, attendanceStatus || 'Present', Number(advanceAmount) || 0, workType || 'General']
+    );
+    return true;
+  }
+
+  async insertSiteBill({ date, siteName, workerName, paidOutBy, billOwedBy, amount, collectionStatus, receivedDate, details, driveLink }) {
+    if (!(await this.ensureReady())) return false;
+    await this.pool.query(
+      `INSERT INTO arasan_site_bills (bill_date, site_name, worker_name, paid_out_by, bill_owed_by, bill_amount, collection_status, received_date, bill_details, drive_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [date, siteName || 'General Site', workerName || 'Worker', paidOutBy || 'Arasan Owner', billOwedBy || 'Contractor', Number(amount) || 0, collectionStatus || 'Pending Collection', receivedDate || '', details || '', driveLink || '']
+    );
+    return true;
+  }
+
+  async insertTeaExpense({ date, entryType, category, timeSlot, siteName, holderName, cashGiven, expenseSpent, notes }) {
+    if (!(await this.ensureReady())) return false;
+    await this.pool.query(
+      `INSERT INTO arasan_tea_expenses (exp_date, entry_type, category, time_slot, site_name, holder_name, cash_given_inr, expense_spent_inr, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [date, entryType || 'Expense_Spent', category || 'Tea_Snacks', timeSlot || 'Morning', siteName || 'General', holderName || '', Number(cashGiven) || 0, Number(expenseSpent) || 0, notes || '']
+    );
+    return true;
+  }
+
+  async insertToolLog({ date, siteName, responsiblePerson, toolName, quantity, status, returnDate, notes }) {
+    if (!(await this.ensureReady())) return false;
+    await this.pool.query(
+      `INSERT INTO arasan_tools_log (log_date, site_name, responsible_person, tool_name, quantity, status, return_date, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [date, siteName || 'General Site', responsiblePerson || '', toolName || 'Tool', Number(quantity) || 1, status || 'Out at Site', returnDate || '', notes || '']
+    );
+    return true;
+  }
+
   async getGeneralExpenses({ category = null, workerName = null, siteName = null, days = 7 } = {}) {
     if (!(await this.ensureReady())) return null;
     const params = [];
     const clauses = [];
     if (days > 0) {
       params.push(days - 1);
-      clauses.push(`exp_date >= (CURRENT_DATE - ($${params.length} * INTERVAL '1 day'))`);
+      clauses.push(`exp_date >= ((NOW() AT TIME ZONE 'Asia/Kolkata')::date - ($${params.length} * INTERVAL '1 day'))`);
     }
     if (category) {
       params.push(category.toLowerCase());

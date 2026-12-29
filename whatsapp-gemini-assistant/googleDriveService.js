@@ -485,6 +485,18 @@ class GoogleDriveService {
         }
       }, appendBody);
       console.log(`📋 [GoogleSheet] Appended attendance/site log for ${entry.name} (${entry.siteAllocated})`);
+      if (arasanDb) {
+        arasanDb.insertAttendance({
+          date: dateStr,
+          laborId: entry.laborId,
+          name: entry.name,
+          siteAllocated: entry.siteAllocated,
+          dailyRate: entry.dailyRate,
+          attendanceStatus: entry.attendanceStatus,
+          advanceAmount: entry.advanceAmount,
+          workType: entry.workType
+        }).catch(() => {});
+      }
       return JSON.parse(res);
     } catch (e) {
       console.warn('[GoogleSheet] Error appending attendance:', e.message);
@@ -492,14 +504,20 @@ class GoogleDriveService {
     }
   }
 
-  async getAttendanceAndAdvanceSummary(laborName = null) {
+  async getAttendanceAndAdvanceSummary(laborName = null, days = 7) {
     try {
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
-      const resData = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A2:G`, {
+      const resData = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A2:H`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(resData).values || [];
+
+      const cutoffDate = days > 0 ? (() => {
+        const d = new Date(Date.now() + 5.5 * 3600 * 1000);
+        d.setUTCDate(d.getUTCDate() - (days - 1));
+        return d.toISOString().split('T')[0];
+      })() : null;
 
       // Group by laborer
       const summaryMap = new Map();
@@ -508,7 +526,10 @@ class GoogleDriveService {
       for (const r of rows) {
         const [date, laborId, name, site, rateStr, status, advanceStr] = r;
         if (!name) continue;
+        const rDate = String(date || '').trim();
+        if (cutoffDate && rDate && rDate < cutoffDate) continue;
         const normName = name.trim();
+        if (cleanTarget === 'pandi' && normName.toLowerCase().includes('paal')) continue;
         if (cleanTarget && cleanTarget !== 'all' && !normName.toLowerCase().includes(cleanTarget) && !cleanTarget.includes(normName.toLowerCase())) {
           continue;
         }
@@ -550,7 +571,7 @@ class GoogleDriveService {
         const adv = Number(advanceStr) || 0;
         if (adv > 0) {
           item.totalAdvance += adv;
-          item.advanceDetails.push({ date, amount: adv });
+          item.advanceDetails.push({ date, amount: adv, notes: (status && status !== 'Present' ? status : 'Advance') });
         }
       }
 
@@ -666,7 +687,7 @@ class GoogleDriveService {
       const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/General_Expenses_Log!A2:H`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const rows = (res && res.values) ? res.values : [];
+      const rows = JSON.parse(res).values || [];
 
       const cutoffDate = days > 0 ? (() => {
         const d = new Date(Date.now() + 5.5 * 3600 * 1000);
@@ -719,10 +740,11 @@ class GoogleDriveService {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const name = (row[2] || '').trim();
-        const currentStatus = row[8] || 'Pending';
+        const currentStatus = (row[8] || 'Pending').trim();
+        if (cleanTarget === 'pandi' && name.toLowerCase().includes('paal')) continue;
         const isMatch = (cleanTarget === 'all' || cleanTarget === '' || name.toLowerCase().includes(cleanTarget) || cleanTarget.includes(name.toLowerCase()));
 
-        if (isMatch && currentStatus !== 'Leave') {
+        if (isMatch && currentStatus !== 'Leave' && currentStatus !== 'Paid') {
           const rowIndex = i + 2; // 1-based, skipping header
           const updateBody = JSON.stringify({ values: [['Paid', actualPaidDate]] });
           await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Weekly_Salary_Settlement!I${rowIndex}:J${rowIndex}?valueInputOption=USER_ENTERED`, {
@@ -739,6 +761,9 @@ class GoogleDriveService {
       }
 
       console.log(`✅ [GoogleSheet] Marked ${updatedCount} worker(s) salary as Paid on ${actualPaidDate}`);
+      if (arasanDb && updatedCount > 0) {
+        arasanDb.markWeeklySalaryPaid(workerName, actualPaidDate).catch(() => {});
+      }
       return { success: true, updatedCount, updatedStatusList, paidDate: actualPaidDate };
     } catch (e) {
       console.warn('[GoogleSheet] Error marking salary paid:', e.message);
@@ -750,7 +775,7 @@ class GoogleDriveService {
     try {
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
-      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A2:G`, {
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A2:H`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(res).values || [];
@@ -762,10 +787,13 @@ class GoogleDriveService {
 
       const matchedRows = [];
       for (const r of rows) {
-        const [rDate, laborId, name, site, salary, status, advance] = r;
+        const [rDate, laborId, name, site, salary, status, advance, workType] = r;
         if (!name) continue;
 
         if (cleanDate && cleanDate !== 'all' && rDate !== cleanDate) {
+          continue;
+        }
+        if (cleanWorker === 'pandi' && name.toLowerCase().includes('paal')) {
           continue;
         }
         if (cleanWorker && cleanWorker !== 'all' && !name.toLowerCase().includes(cleanWorker) && !cleanWorker.includes(name.toLowerCase())) {
@@ -785,7 +813,8 @@ class GoogleDriveService {
           site: (site || '-').trim(),
           salary: salary || '0',
           status: (status || 'Present').trim(),
-          advance: advance || '0'
+          advance: advance || '0',
+          workType: (workType || 'General').trim()
         });
       }
 
@@ -803,7 +832,7 @@ class GoogleDriveService {
       const cleanDate = date || this.getISTDateString();
       const cleanTarget = (targetWorker || '').toLowerCase().trim();
 
-      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A2:G`, {
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A2:H`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(res).values || [];
@@ -815,6 +844,7 @@ class GoogleDriveService {
         const r = rows[i];
         const rDate = (r[0] || '').trim();
         const rName = (r[2] || '').trim().toLowerCase();
+        if (cleanTarget === 'pandi' && rName.includes('paal')) continue;
 
         if (rDate === cleanDate && (rName.includes(cleanTarget) || cleanTarget.includes(rName))) {
           updatedRowIndex = i + 2; // 1-based, skipping header
@@ -834,11 +864,12 @@ class GoogleDriveService {
         updates.site || existingRow[3],
         String(updates.dailyRate !== undefined ? updates.dailyRate : existingRow[4]),
         updates.status || existingRow[5],
-        String(updates.advance !== undefined ? updates.advance : existingRow[6])
+        String(updates.advance !== undefined ? updates.advance : existingRow[6]),
+        updates.workType || existingRow[7] || 'General'
       ];
 
       const putBody = JSON.stringify({ values: [newRow] });
-      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A${updatedRowIndex}:G${updatedRowIndex}?valueInputOption=USER_ENTERED`, {
+      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily_Attendance_Site_Log!A${updatedRowIndex}:H${updatedRowIndex}?valueInputOption=USER_ENTERED`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -902,6 +933,20 @@ class GoogleDriveService {
       }, appendBody);
 
       console.log(`🧾 [GoogleSheet] Appended bill of ₹${entry.amount} for ${entry.siteName} (Paid out: ${entry.paidOutBy || entry.paidBy}, Owed by: ${entry.billOwedBy}, Status: ${entry.collectionStatus || 'Pending Collection'})`);
+      if (arasanDb) {
+        arasanDb.insertSiteBill({
+          date: dateStr,
+          siteName: entry.siteName,
+          workerName: entry.workerName,
+          paidOutBy: entry.paidOutBy || entry.paidBy,
+          billOwedBy: entry.billOwedBy,
+          amount: entry.amount,
+          collectionStatus: entry.collectionStatus || 'Pending Collection',
+          receivedDate: entry.receivedDate || (entry.collectionStatus === 'Received' ? dateStr : ''),
+          details: entry.details,
+          driveLink: driveLink || entry.driveLink || ''
+        }).catch(() => {});
+      }
       return { success: true, row, driveLink, fileId, status: entry.collectionStatus || 'Pending Collection' };
     } catch (e) {
       console.warn('[GoogleSheet] Error recording bill:', e.message);
@@ -1416,6 +1461,20 @@ class GoogleDriveService {
       }, appendBody);
 
       console.log(`🧰 [GoogleSheet] Logged ${rows.length} tool(s) for ${entry.siteName} (${entry.responsiblePerson})`);
+      if (arasanDb) {
+        for (const r of rows) {
+          arasanDb.insertToolLog({
+            date: r[0],
+            siteName: r[1],
+            responsiblePerson: r[2],
+            toolName: r[3],
+            quantity: r[4],
+            status: r[5],
+            returnDate: r[6],
+            notes: r[7]
+          }).catch(() => {});
+        }
+      }
       return { success: true, count: rows.length };
     } catch (err) {
       console.warn('[GoogleSheet] Error logging tools checkout:', err.message);
@@ -1619,17 +1678,30 @@ class GoogleDriveService {
       const newBalance = newGiven - newSpent;
 
       // If emergency material bill was paid out of Tea Cash, also log to Site_Bills_Log as Pending recovery!
+      if (arasanDb) {
+        arasanDb.insertTeaExpense({
+          date: dateStr,
+          entryType,
+          category,
+          timeSlot,
+          siteName: cleanSite,
+          holderName: cleanHolder,
+          cashGiven: cashGivenVal,
+          expenseSpent: expenseSpentVal,
+          notes: row[10]
+        }).catch(() => {});
+      }
       let billSynced = false;
       if (entryType === 'Expense_Spent' && category === 'Site_Material_Bill' && amount > 0) {
         const billRes = await this.recordSiteBill({
           date: dateStr,
           siteName: cleanSite,
-          worker: cleanHolder,
+          workerName: cleanHolder,
           paidOutBy: `Tea Cash (${cleanHolder})`,
           billOwedBy: entry.billOwedBy || 'Contractor',
-          billAmount: amount,
-          collectionStatus: 'Pending',
-          billDetails: entry.notes || 'Emergency site material paid from tea petty cash'
+          amount,
+          collectionStatus: 'Pending Collection',
+          details: entry.notes || 'Emergency site material paid from tea petty cash'
         });
         billSynced = Boolean(billRes && billRes.success);
       }
@@ -1785,6 +1857,18 @@ class GoogleDriveService {
 
         const totalContract = finalWorkType === 'Sqft_Contract' ? (finalSqft * finalRate) : finalBudget;
         console.log(`🏗️ [GoogleSheet] Updated site "${cleanSite}" (${finalWorkType}) in Sites_Master_Profit (row ${rowNum})`);
+        if (arasanDb) {
+          arasanDb.upsertSiteMaster({
+            siteName: cleanSite,
+            workType: finalWorkType,
+            engineerName: finalEng,
+            sqftArea: finalSqft,
+            sqftRate: finalRate,
+            fixedBudgetAmount: finalBudget,
+            materialPaidBy: finalMatPaidBy,
+            status: finalStatus
+          }).catch(() => {});
+        }
         return {
           success: true,
           action: 'updated',
@@ -1815,16 +1899,17 @@ class GoogleDriveService {
         `=I${nextRow}+J${nextRow}+K${nextRow}`,
         `=SUMIFS(Site_Tea_Expense_Log!J:J, Site_Tea_Expense_Log!E:E, "*"&A${nextRow}&"*", Site_Tea_Expense_Log!B:B, "Expense_Spent", Site_Tea_Expense_Log!C:C, "Tea_Snacks")`,
         `=IF(G${nextRow}="Self", SUMIFS(Site_Bills_Log!F:F, Site_Bills_Log!B:B, "*"&A${nextRow}&"*", Site_Bills_Log!E:E, "*Self*"), 0)`,
-        `=H${nextRow}-L${nextRow}-M${nextRow}-N${nextRow}`,
+        `=H${nextRow}-L${nextRow}-M${nextRow}-N${nextRow}-U${nextRow}`,
         `=IF(H${nextRow}>0, ROUND((O${nextRow}/H${nextRow})*100, 1), 0)`,
         status || 'Active',
         `=SUMIFS(Site_Payments_Received_Log!D:D, Site_Payments_Received_Log!B:B, "*"&A${nextRow}&"*")`,
         `=H${nextRow}-R${nextRow}`,
-        `=R${nextRow}-L${nextRow}-M${nextRow}-N${nextRow}`
+        `=R${nextRow}-L${nextRow}-M${nextRow}-N${nextRow}-U${nextRow}`,
+        `=SUMIFS(General_Expenses_Log!E:E, General_Expenses_Log!D:D, "*"&A${nextRow}&"*")`
       ];
 
       const appendBody = JSON.stringify({ values: [newRow] });
-      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A:T:append?valueInputOption=USER_ENTERED`, {
+      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A:U:append?valueInputOption=USER_ENTERED`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1835,6 +1920,18 @@ class GoogleDriveService {
 
       const totalContract = (workType === 'Sqft_Contract') ? ((Number(sqftArea) || 0) * (Number(sqftRate) || 0)) : (Number(fixedBudgetAmount) || 0);
       console.log(`🏗️ [GoogleSheet] Added new site "${cleanSite}" (${workType}) to Sites_Master_Profit (row ${nextRow})`);
+      if (arasanDb) {
+        arasanDb.upsertSiteMaster({
+          siteName: cleanSite,
+          workType,
+          engineerName,
+          sqftArea,
+          sqftRate,
+          fixedBudgetAmount,
+          materialPaidBy,
+          status
+        }).catch(() => {});
+      }
       return {
         success: true,
         action: 'created',
@@ -1861,13 +1958,13 @@ class GoogleDriveService {
         'Electrical_Labor_Cost', 'Plumbing_Labor_Cost', 'Other_Labor_Cost',
         'Total_Labor_Cost', 'Tea_Expense', 'Material_Cost_By_Us',
         'Net_Profit', 'Profit_Percent', 'Status',
-        'Amount_Received', 'Balance_Receivable', 'Cash_Balance_On_Site'
+        'Amount_Received', 'Balance_Receivable', 'Cash_Balance_On_Site', 'Petrol_General_Expense'
       ];
       await this.ensureSheetTab('Sites_Master_Profit', headers);
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
 
-      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A2:T`, {
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Sites_Master_Profit!A2:U`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const rows = JSON.parse(res).values || [];
@@ -1901,7 +1998,8 @@ class GoogleDriveService {
           status: r[16] || 'Active',
           amountReceived: Number(r[17]) || 0,
           balanceReceivable: Number(r[18]) || 0,
-          cashBalanceOnSite: Number(r[19]) || 0
+          cashBalanceOnSite: Number(r[19]) || 0,
+          petrolExpense: Number(r[20]) || 0
         });
       }
       return { success: true, sites };

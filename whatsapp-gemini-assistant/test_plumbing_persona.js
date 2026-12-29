@@ -47,7 +47,7 @@ async function runTests() {
 
   console.log('\n--- 5. Testing System Prompt Generation ---');
   const prompt = buildPlumbingElectricalSystemPrompt('Suresh', true);
-  console.log('Prompt contains 10-member team:', prompt.includes('Muthuvel') && prompt.includes('Mani'));
+  console.log('Prompt contains current team:', prompt.includes('Prabhu') && prompt.includes('Sathish'));
   console.log('Prompt length:', prompt.length, 'characters');
 
   console.log('\n✅ ALL 5 TESTS PASSED SUCCESSFULLY!');
