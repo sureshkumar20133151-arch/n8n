@@ -96,8 +96,10 @@ class SessionPersistence {
         return true;
       }
 
-      // 1. Try restoring from SESSION_DATA environment variable
-      if (process.env.SESSION_DATA && process.env.SESSION_DATA.trim().length > 20) {
+      const isCustomBundle = Boolean(process.env.SESSION_BUNDLE_ID && process.env.SESSION_BUNDLE_ID !== 'baileys_auth_bundle_v1');
+
+      // 1. Try restoring from SESSION_DATA environment variable (primary instance only)
+      if (!isCustomBundle && process.env.SESSION_DATA && process.env.SESSION_DATA.trim().length > 20) {
         try {
           const raw = Buffer.from(process.env.SESSION_DATA.trim(), 'base64').toString('utf8');
           JSON.parse(raw);
@@ -138,16 +140,18 @@ class SessionPersistence {
           }
         }
 
-        // 3. Fallback to legacy creds.json row
-        const res = await db.query(
-          'SELECT creds_data FROM baileys_sessions WHERE session_id = $1 LIMIT 1',
-          [LEGACY_SESSION_ID]
-        );
-        if (res.rows?.[0]?.creds_data) {
-          fs.writeFileSync(credsFilePath, res.rows[0].creds_data, 'utf8');
-          console.log('🐘 [Session Restore] Restored legacy creds.json from Neon PostgreSQL.');
-          this.isRestored = true;
-          return true;
+        // 3. Fallback to legacy creds.json row (primary instance only)
+        if (!isCustomBundle) {
+          const res = await db.query(
+            'SELECT creds_data FROM baileys_sessions WHERE session_id = $1 LIMIT 1',
+            [LEGACY_SESSION_ID]
+          );
+          if (res.rows?.[0]?.creds_data) {
+            fs.writeFileSync(credsFilePath, res.rows[0].creds_data, 'utf8');
+            console.log('🐘 [Session Restore] Restored legacy creds.json from Neon PostgreSQL.');
+            this.isRestored = true;
+            return true;
+          }
         }
       }
 
