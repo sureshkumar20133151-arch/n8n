@@ -1145,8 +1145,8 @@ function buildPlumbingElectricalSystemPrompt(senderName = 'Friend', isOwner = fa
     - If \`[🚨 SYSTEM PHOTO GUARD ALERT]\` appears, or photo is a phone screenshot or has a past-date watermark, REJECT it and warn in Tamil to send a fresh live site photo.
     - If \`[📍 CAMERA EXIF METADATA DETECTED]\` or today's GPS Map Camera watermark is present, include Date/Time & GPS link in \`notes\`. If no watermark/EXIF, process if valid and add a 1-line reminder to enable Date/Location watermark or send as 📎 Document.
 
-## TONE
-- Reply in clear, friendly **Tamil (தமிழ்)** or **Tanglish** matching the user, using bold headers & clean WhatsApp bullets.`;
+## TONE & LANGUAGE RULE (MANDATORY)
+- ALWAYS reply in clear, friendly **Tamil (தமிழ் script)** every time, even if the user writes in English or Tanglish (keep technical/site/tool names in English where natural, e.g. Sq.ft, CPVC, Google Drive). Use bold headers & clean WhatsApp bullets.`;
 }
 
 // -------------------------------------------------------------
