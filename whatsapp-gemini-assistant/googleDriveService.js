@@ -609,6 +609,87 @@ class GoogleDriveService {
     }
   }
 
+  async recordGeneralExpense({ date, category = 'Petrol', workerName = 'Team', siteName = 'General', amount = 0, paidBy = 'Self', notes = '' }) {
+    try {
+      const token = await this.getAccessToken();
+      const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
+      const headers = ['Date', 'Category', 'Worker_Or_Person', 'Site_Name', 'Amount_INR', 'Paid_By', 'Notes', 'Logged_At'];
+      await this.ensureSheetTab('General_Expenses_Log', headers);
+
+      const dateStr = date || this.getISTDateString();
+      const loggedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const row = [
+        dateStr,
+        String(category || 'Petrol'),
+        String(workerName || 'Team'),
+        String(siteName || 'General'),
+        Number(amount) || 0,
+        String(paidBy || 'Self'),
+        String(notes || ''),
+        loggedAt
+      ];
+
+      const appendBody = JSON.stringify({ values: [row] });
+      await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/General_Expenses_Log!A:H:append?valueInputOption=USER_ENTERED`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(appendBody)
+        }
+      }, appendBody);
+      console.log(`⛽ [GoogleSheet] Logged ${category} expense: ₹${amount} (${workerName} / ${siteName})`);
+      return { success: true, date: dateStr, category, workerName, siteName, amount: Number(amount) || 0, paidBy, notes };
+    } catch (e) {
+      console.warn('[GoogleSheet] Error recording general expense:', e.message);
+      return { success: false, error: e.message };
+    }
+  }
+
+  async getGeneralExpenses({ category = null, workerName = null, siteName = null, days = 7 } = {}) {
+    try {
+      const token = await this.getAccessToken();
+      const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
+      const headers = ['Date', 'Category', 'Worker_Or_Person', 'Site_Name', 'Amount_INR', 'Paid_By', 'Notes', 'Logged_At'];
+      await this.ensureSheetTab('General_Expenses_Log', headers);
+
+      const res = await this._makeHttpRequest(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/General_Expenses_Log!A2:H`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const rows = (res && res.values) ? res.values : [];
+
+      const cutoffDate = days > 0 ? (() => {
+        const d = new Date(Date.now() + 5.5 * 3600 * 1000);
+        d.setUTCDate(d.getUTCDate() - (days - 1));
+        return d.toISOString().split('T')[0];
+      })() : null;
+
+      const filtered = [];
+      for (const r of rows) {
+        const rDate = String(r[0] || '').trim();
+        const rCat = String(r[1] || '').trim();
+        const rWorker = String(r[2] || '').trim();
+        const rSite = String(r[3] || '').trim();
+        const rAmt = Number(String(r[4] || '0').replace(/[^\d.-]/g, '')) || 0;
+        const rPaidBy = String(r[5] || '').trim();
+        const rNotes = String(r[6] || '').trim();
+
+        if (cutoffDate && rDate && rDate < cutoffDate) continue;
+        if (category && rCat.toLowerCase() !== category.toLowerCase()) continue;
+        if (workerName && !rWorker.toLowerCase().includes(workerName.toLowerCase())) continue;
+        if (siteName && !rSite.toLowerCase().includes(siteName.toLowerCase())) continue;
+
+        filtered.push({ date: rDate, category: rCat, workerName: rWorker, siteName: rSite, amount: rAmt, paidBy: rPaidBy, notes: rNotes });
+      }
+
+      const totalAmount = filtered.reduce((sum, x) => sum + x.amount, 0);
+      return { success: true, expenses: filtered, totalAmount };
+    } catch (e) {
+      console.warn('[GoogleSheet] Error reading general expenses:', e.message);
+      return { success: false, expenses: [], totalAmount: 0, error: e.message };
+    }
+  }
+
   async markWeeklySalaryPaid(workerName = 'All', paidDate = null) {
     try {
       const token = await this.getAccessToken();

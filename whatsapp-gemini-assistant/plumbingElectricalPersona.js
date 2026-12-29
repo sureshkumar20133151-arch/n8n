@@ -1059,6 +1059,69 @@ const PLUMBING_ELECTRICAL_TOOLS = [{
         },
         required: ['engineerName', 'totalAmount']
       }
+    },
+    {
+      name: 'recordGeneralExpense',
+      description: 'Log Petrol, Bike Travel, Tools Repair, Office Rent, Food, or general business expenses into General_Expenses_Log (also shown in Weekend Salary Settlement).',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          category: {
+            type: 'STRING',
+            description: 'Category: Petrol, Bike_Travel, Tools_Repair, Office_Rent, Food_Misc, Other (default Petrol)'
+          },
+          amount: {
+            type: 'NUMBER',
+            description: 'Expense amount in INR'
+          },
+          workerName: {
+            type: 'STRING',
+            description: 'Person / worker name (e.g. Prabhu, Vicky, Suresh, Team)'
+          },
+          siteName: {
+            type: 'STRING',
+            description: 'Related site name or General (default General)'
+          },
+          paidBy: {
+            type: 'STRING',
+            description: 'Self (Owner paid), Worker_Reimburse (worker paid and needs reimbursement at weekend salary), or Tea_Cash'
+          },
+          notes: {
+            type: 'STRING',
+            description: 'Short description (e.g. Bike petrol for Ponmeni site)'
+          },
+          date: {
+            type: 'STRING',
+            description: 'YYYY-MM-DD (defaults to today IST)'
+          }
+        },
+        required: ['amount']
+      }
+    },
+    {
+      name: 'queryGeneralExpenses',
+      description: 'Query Petrol, Travel, Tools Repair, or General expenses for the week/month from General_Expenses_Log.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          category: {
+            type: 'STRING',
+            description: 'Optional filter: Petrol, Bike_Travel, Tools_Repair, Office_Rent, Food_Misc, Other'
+          },
+          workerName: {
+            type: 'STRING',
+            description: 'Optional filter by person/worker name'
+          },
+          siteName: {
+            type: 'STRING',
+            description: 'Optional filter by site name'
+          },
+          days: {
+            type: 'NUMBER',
+            description: 'Lookback days (default 7 for this week, 30 for month, 0 for all)'
+          }
+        }
+      }
     }
   ]
 }];
@@ -1683,7 +1746,25 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       }
     }
 
-    summaryTextTamil += `\n━━━━━━━━━━━━━━━━━━━━━━\n📊 *Google Sheet:* \`Weekly_Salary_Settlement\` ஷீட்டில் அனைத்து கணக்குகளும் துல்லியமாகச் சேமிக்கப்பட்டுவிட்டன!`;
+    const totalNetSalary = summaryList.reduce((sum, item) => sum + (Number(item.netPayable) || 0), 0);
+    const expRes = await googleDriveService.getGeneralExpenses({ days: 7, workerName: targetWorker !== 'All' ? targetWorker : null });
+    const weeklyExpenses = (expRes && expRes.expenses) ? expRes.expenses : [];
+    const totalWeeklyExpenses = expRes ? (Number(expRes.totalAmount) || 0) : 0;
+
+    if (weeklyExpenses.length > 0) {
+      summaryTextTamil += `\n⛽ *இந்த வார பெட்ரோல் & இதர செலவுகள் (Last 7 Days):*\n`;
+      for (const e of weeklyExpenses) {
+        summaryTextTamil += `   • ${e.date} | *${e.category}* (${e.workerName} - ${e.siteName}): *₹${e.amount}* [${e.paidBy}]${e.notes ? ` — ${e.notes}` : ''}\n`;
+      }
+      summaryTextTamil += `   🧾 *மொத்த பெட்ரோல்/இதர செலவு:* ₹${totalWeeklyExpenses.toLocaleString('en-IN')}\n`;
+    }
+
+    summaryTextTamil += `\n💵 *மொத்த சம்பளம் (Total Net Salary):* ₹${totalNetSalary.toLocaleString('en-IN')}`;
+    if (totalWeeklyExpenses > 0) {
+      summaryTextTamil += `\n💰 *மொத்த வார இறுதி செலவு (Salary + Petrol/Expenses):* *₹${(totalNetSalary + totalWeeklyExpenses).toLocaleString('en-IN')}*`;
+    }
+
+    summaryTextTamil += `\n━━━━━━━━━━━━━━━━━━━━━━\n📊 *Google Sheet:* \`Weekly_Salary_Settlement\` & \`General_Expenses_Log\` ஷீட்டுகளில் சேமிக்கப்பட்டது!`;
 
     return {
       success: true,
@@ -2452,6 +2533,51 @@ async function executePlumbingElectricalToolCall(fnCall, chatId = '', media = nu
       messageTamil: (saveRes && saveRes.success)
         ? `✅ *சைட் வாரியாக ஸ்டேஜ் பேமெண்ட் பிரித்துப் பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n👷‍♂️ *கான்ட்ராக்டர்:* ${engineerName}\n💰 *மொத்த தொகை:* ₹${totalAmount.toLocaleString('en-IN')} (${paymentMode})\n${splitLines}\n📅 *தேதி:* ${dateStr}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`Site_Payments_Received_Log\` & \`Sites_Master_Profit\` ஷீட்டில் அப்டேட் செய்யப்பட்டது._`
         : `⚠️ பேமெண்ட் பதிவு செய்வதில் சிக்கல்: ${saveRes && saveRes.error ? saveRes.error : 'Unknown error'}`
+    };
+  }
+
+  // 26. Record General / Petrol Expense
+  if (fnName === 'recordGeneralExpense') {
+    const category = args.category || 'Petrol';
+    const amount = Number(args.amount) || 0;
+    const workerName = args.workerName || 'Team';
+    const siteName = args.siteName || lastActiveSiteName || 'General';
+    const paidBy = args.paidBy || 'Self';
+    const notes = args.notes || '';
+    const date = args.date || getISTDateString();
+
+    const res = await googleDriveService.recordGeneralExpense({ date, category, workerName, siteName, amount, paidBy, notes });
+    if (!res || !res.success) {
+      return { success: false, messageTamil: `⚠️ செலவு பதிவு செய்வதில் சிக்கல்: ${res && res.error ? res.error : 'Unknown error'}` };
+    }
+    return {
+      success: true,
+      ...res,
+      messageTamil: `⛽ *செலவு வெற்றிகரமாகப் பதிவு செய்யப்பட்டது!*\n━━━━━━━━━━━━━━━━━━━━━━\n🏷️ *வகை:* ${res.category}\n💰 *தொகை:* ₹${res.amount.toLocaleString('en-IN')}\n👷 *நபர்:* ${res.workerName}\n📍 *சைட்:* ${res.siteName}\n💳 *கொடுத்தது:* ${res.paidBy}\n📅 *தேதி:* ${res.date}${res.notes ? `\n📝 *குறிப்பு:* ${res.notes}` : ''}\n━━━━━━━━━━━━━━━━━━━━━━\n_\`General_Expenses_Log\` ஷீட்டில் பதிவு செய்யப்பட்டது — வார சம்பள செட்டில்மெண்டிலும் தானாகக் காட்டும்!_`
+    };
+  }
+
+  // 27. Query General / Petrol Expenses
+  if (fnName === 'queryGeneralExpenses') {
+    const days = args.days !== undefined ? Number(args.days) : 7;
+    const res = await googleDriveService.getGeneralExpenses({
+      category: args.category || null,
+      workerName: args.workerName || null,
+      siteName: args.siteName || null,
+      days
+    });
+    if (!res || !res.success) {
+      return { success: false, messageTamil: `⚠️ செலவு விபரம் எடுப்பதில் சிக்கல்.` };
+    }
+    if (res.expenses.length === 0) {
+      return { success: true, totalAmount: 0, messageTamil: `ℹ️ கடந்த ${days || 'அனைத்து'} நாட்களில் \`General_Expenses_Log\`-ல் பெட்ரோல்/இதர செலவுகள் எதுவும் இல்லை.` };
+    }
+    const lines = res.expenses.map((e, i) => `${i + 1}. ${e.date} | *${e.category}* (${e.workerName} - ${e.siteName}): *₹${e.amount.toLocaleString('en-IN')}* [${e.paidBy}]${e.notes ? ` — ${e.notes}` : ''}`).join('\n');
+    return {
+      success: true,
+      totalAmount: res.totalAmount,
+      expenses: res.expenses,
+      messageTamil: `⛽ *பெட்ரோல் & இதர செலவுகள் (${days > 0 ? `கடந்த ${days} நாட்கள்` : 'முழு பட்டியல்'}):*\n━━━━━━━━━━━━━━━━━━━━━━\n${lines}\n━━━━━━━━━━━━━━━━━━━━━━\n💰 *மொத்த செலவு:* *₹${res.totalAmount.toLocaleString('en-IN')}*`
     };
   }
 
