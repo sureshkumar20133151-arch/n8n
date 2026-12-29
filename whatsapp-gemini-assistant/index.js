@@ -995,6 +995,7 @@ function escapeHtml(str) {
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://wa.34.131.44.146.sslip.io',
+  'https://arasan.34.131.44.146.sslip.io',
   'https://solodeveloper.pro',
   'https://www.solodeveloper.pro'
 ];
