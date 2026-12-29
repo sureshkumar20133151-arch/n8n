@@ -83,6 +83,10 @@ class ChannelControls {
   }
 
   getBackendPersona() {
+    const locked = (process.env.LOCKED_PERSONA || '').trim().toLowerCase();
+    if (locked && VALID_MODES.includes(locked)) {
+      return locked;
+    }
     if (this.state.syncBackendPersona !== false) {
       return personaManager.getActiveMode();
     }

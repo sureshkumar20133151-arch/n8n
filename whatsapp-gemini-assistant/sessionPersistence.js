@@ -4,7 +4,7 @@ const zlib = require('zlib');
 
 const authDir = path.resolve(__dirname, '.baileys_auth');
 const credsFilePath = path.join(authDir, 'creds.json');
-const BUNDLE_SESSION_ID = 'baileys_auth_bundle_v1';
+const BUNDLE_SESSION_ID = process.env.SESSION_BUNDLE_ID || 'baileys_auth_bundle_v1';
 const LEGACY_SESSION_ID = 'default_session';
 
 class SessionPersistence {

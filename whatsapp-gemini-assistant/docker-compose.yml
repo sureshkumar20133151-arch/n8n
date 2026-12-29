@@ -13,3 +13,20 @@ services:
       # Persist Baileys WhatsApp session & data across restarts
       - ./.baileys_auth:/app/.baileys_auth
       - ./data:/app/data
+
+  whatsapp-arasan-bot:
+    build: .
+    container_name: whatsapp-arasan-bot
+    restart: unless-stopped
+    ports:
+      - "10001:10000"
+    env_file:
+      - .env
+    environment:
+      - PORT=10000
+      - LOCKED_PERSONA=plumber
+      - SESSION_BUNDLE_ID=baileys_auth_arasan_v1
+    volumes:
+      # Persist separate Baileys WhatsApp session & data for Arasan Electrical & Plumbing
+      - ./.baileys_auth_arasan:/app/.baileys_auth
+      - ./data_arasan:/app/data

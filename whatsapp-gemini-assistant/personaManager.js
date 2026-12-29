@@ -116,6 +116,14 @@ class PersonaManager {
   }
 
   loadState() {
+    const locked = (process.env.LOCKED_PERSONA || '').trim().toLowerCase();
+    if (locked && PERSONAS[locked]) {
+      this.currentMode = locked;
+      this.lastUpdated = new Date().toISOString();
+      this.updatedBy = 'env_locked_persona';
+      console.log(`🔒 [PersonaManager] Locked persona via LOCKED_PERSONA: "${this.currentMode}" (${PERSONAS[this.currentMode].name})`);
+      return;
+    }
     try {
       let data = null;
       if (fs.existsSync(STATE_FILE_PATH)) {
@@ -171,7 +179,15 @@ class PersonaManager {
   }
 
   setMode(targetMode, updatedBy = 'user') {
+    const locked = (process.env.LOCKED_PERSONA || '').trim().toLowerCase();
     const normalized = (targetMode || '').toLowerCase().trim();
+    if (locked && PERSONAS[locked] && normalized !== locked) {
+      return {
+        success: false,
+        currentMode: locked,
+        error: `This bot instance is locked to "${PERSONAS[locked].name}" (${locked}).`
+      };
+    }
     let selectedKey = null;
 
     if (normalized === 'wholesale' || normalized === 'oil' || normalized === 'annamaliyar' || normalized === 'shop' || normalized === 'b2b') {
