@@ -111,15 +111,6 @@ const DEFAULT_LABORERS = [
     assignedSite: "All Sites / On Call"
   },
   {
-    id: 2,
-    name: "Pandi (பாண்டி)",
-    role: "Fitter (ஃபிட்டர்)",
-    skill: "Concealed Conduit & Piping",
-    phone: "8695410060",
-    status: "Off Duty (Off)",
-    assignedSite: "All Sites"
-  },
-  {
     id: 3,
     name: "Paal Pandi (பால் பாண்டி)",
     role: "Helper (ஹெல்பர்)",
@@ -165,24 +156,6 @@ const DEFAULT_LABORERS = [
     assignedSite: "All Sites / On Call"
   },
   {
-    id: 9,
-    name: "Kumareson (குமரேசன்)",
-    role: "Fitter (ஃபிட்டர்)",
-    skill: "Electrical Wiring & Conduit Laying",
-    phone: "7010124382",
-    status: "Active (On)",
-    assignedSite: "All Sites / On Call"
-  },
-  {
-    id: 10,
-    name: "Aswin (அஸ்வின்)",
-    role: "Helper (ஹெல்பர்)",
-    skill: "Concrete Pipe & Chasing Support",
-    phone: "9159779787",
-    status: "Active (On)",
-    assignedSite: "All Sites / On Call"
-  },
-  {
     id: 11,
     name: "Muthu (முத்து)",
     role: "Fitter (ஃபிட்டர்)",
@@ -192,13 +165,13 @@ const DEFAULT_LABORERS = [
     assignedSite: "All Sites / On Call"
   },
   {
-    id: 12,
-    name: "Dhilip (திலீப்)",
-    role: "Supervisor (சூப்பர்வைசர்)",
-    skill: "Site Supervision & Inspection",
-    phone: "8883332499",
-    status: "Off Duty (Off)",
-    assignedSite: "Head Office / Roving"
+    id: 13,
+    name: "Sathish (சதீஷ்)",
+    role: "Owner (உரிமையாளர்)",
+    skill: "Owner / Site Management & Supervision",
+    phone: "",
+    status: "Active (On)",
+    assignedSite: "All Sites / Owner"
   }
 ];
 
