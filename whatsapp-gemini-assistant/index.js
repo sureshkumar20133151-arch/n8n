@@ -33,6 +33,7 @@ const wholesaleInventory = require('./wholesaleInventoryService');
 const restaurantMenu = require('./restaurantMenuService');
 const restaurantCart = require('./restaurantCartService');
 const sessionPersistence = require('./sessionPersistence');
+const arasanDb = require('./arasanDb');
 const instagramService = require('./instagramService');
 const channelControls = require('./channelControls');
 const MultiSessionManager = require('./multiSessionManager');
@@ -2380,6 +2381,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`📡 Web service listening on port ${PORT}`);
+  arasanDb.ensureReady().catch(() => {});
 
   // Connect SoloDeveloper Personal Assistant WhatsApp sender to active Baileys socket
   solodevPa.setWhatsAppSender(async (rawPhone, messageText, opts = {}) => {

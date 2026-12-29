@@ -2,6 +2,8 @@ const crypto = require('crypto');
 const https = require('https');
 const path = require('path');
 const fs = require('fs');
+let arasanDb = null;
+try { arasanDb = require('./arasanDb'); } catch (_) {}
 
 const KEY_FILE = path.resolve(__dirname, 'google_drive_key.json');
 
@@ -602,6 +604,7 @@ class GoogleDriveService {
         }
       }, appendBody);
       console.log(`💰 [GoogleSheet] Appended weekly salary settlement for ${record.name}: Net ₹${record.netPayable}`);
+      if (arasanDb) arasanDb.insertWeeklySalary(record).catch(() => {});
       return true;
     } catch (e) {
       console.warn('[GoogleSheet] Error recording salary settlement:', e.message);
@@ -639,6 +642,7 @@ class GoogleDriveService {
         }
       }, appendBody);
       console.log(`⛽ [GoogleSheet] Logged ${category} expense: ₹${amount} (${workerName} / ${siteName})`);
+      if (arasanDb) arasanDb.insertGeneralExpense({ date: dateStr, category, workerName, siteName, amount, paidBy, notes }).catch(() => {});
       return { success: true, date: dateStr, category, workerName, siteName, amount: Number(amount) || 0, paidBy, notes };
     } catch (e) {
       console.warn('[GoogleSheet] Error recording general expense:', e.message);
@@ -648,6 +652,12 @@ class GoogleDriveService {
 
   async getGeneralExpenses({ category = null, workerName = null, siteName = null, days = 7 } = {}) {
     try {
+      if (arasanDb && arasanDb.isConfigured()) {
+        const sqlRes = await arasanDb.getGeneralExpenses({ category, workerName, siteName, days });
+        if (sqlRes && sqlRes.success && sqlRes.expenses.length > 0) {
+          return sqlRes;
+        }
+      }
       const token = await this.getAccessToken();
       const sheetId = '1dH7K9IYVSSCAqznNxjz5j-Sv62i-vnw40I8t_3Ep5kc';
       const headers = ['Date', 'Category', 'Worker_Or_Person', 'Site_Name', 'Amount_INR', 'Paid_By', 'Notes', 'Logged_At'];
@@ -1936,6 +1946,13 @@ class GoogleDriveService {
       }, appendBody);
 
       console.log(`💰 [GoogleSheet] Logged ${rows.length} site payment split(s) from ${engineerName}`);
+      if (arasanDb) {
+        for (const s of splits) {
+          if (s && s.siteName && Number(s.amount) > 0) {
+            arasanDb.insertSitePayment({ date, engineerName, siteName: s.siteName, amount: s.amount, paymentMode, stageNotes }).catch(() => {});
+          }
+        }
+      }
       return { success: true, count: rows.length };
     } catch (err) {
       console.warn('[GoogleSheet] Error logging site payment splits:', err.message);
