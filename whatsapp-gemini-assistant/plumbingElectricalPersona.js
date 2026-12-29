@@ -169,7 +169,7 @@ const DEFAULT_LABORERS = [
     name: "Sathish (சதீஷ்)",
     role: "Owner (உரிமையாளர்)",
     skill: "Owner / Site Management & Supervision",
-    phone: "",
+    phone: "9944256525",
     status: "Active (On)",
     assignedSite: "All Sites / Owner"
   }
