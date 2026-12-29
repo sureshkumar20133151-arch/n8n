@@ -1006,7 +1006,7 @@ function getAllowedOrigin(req) {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const allowlist = envOrigins.length > 0 ? envOrigins : DEFAULT_ALLOWED_ORIGINS;
+  const allowlist = Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins]));
   if (origin && (allowlist.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
     return origin;
   }
