@@ -628,8 +628,10 @@ async function connectToWhatsApp() {
 
           // Decide whether to reply
           let isWholesaleAdminGroup = false;
+          let isArasanGroup = false;
           let isAmazonSellerGroup = false;
           let isMetaAdsGroup = false;
+          let groupSubject = '';
           if (isGroup) {
             if (!modeIntentEarly && !channelControls.isBackendEnabled()) {
               console.log(`⏸️ [Backend Group AI PAUSED via Toggle] Ignored group message in ${remoteJid}`);
@@ -638,14 +640,28 @@ async function connectToWhatsApp() {
             const activeMode = channelControls.getBackendPersona();
             try {
               if (!global.__groupSubjectCache) global.__groupSubjectCache = new Map();
-              let groupSubject = global.__groupSubjectCache.get(remoteJid);
+              groupSubject = global.__groupSubjectCache.get(remoteJid) || '';
               if (!groupSubject) {
                 const meta = await sock.groupMetadata(remoteJid).catch(() => null);
                 groupSubject = meta?.subject || '';
                 if (groupSubject) global.__groupSubjectCache.set(remoteJid, groupSubject);
               }
-              if (activeMode === 'wholesale' && /annam[ai]l[ai]?y?ar|oil\s*store|m\.?\s*m\.?\s*tasty/i.test(groupSubject)) {
+              const extraWholesaleGroups = (process.env.ALLOWED_WHOLESALE_GROUPS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+              const extraArasanGroups = (process.env.ALLOWED_ARASAN_GROUPS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+              const lowerSubject = groupSubject.toLowerCase();
+              const lowerJid = String(remoteJid || '').toLowerCase();
+
+              if (activeMode === 'wholesale' && (
+                /annam[ai]l[ai]?y?ar|oil\s*store|m\.?\s*m\.?\s*tasty/i.test(groupSubject) ||
+                extraWholesaleGroups.some(g => g === lowerJid || (g && lowerSubject.includes(g)))
+              )) {
                 isWholesaleAdminGroup = true;
+              }
+              if (activeMode === 'plumber' && (
+                /arasan|அரசன்|electrical\s*(&|and)?\s*plumbing|plumbing\s*(&|and)?\s*electrical/i.test(groupSubject) ||
+                extraArasanGroups.some(g => g === lowerJid || (g && lowerSubject.includes(g)))
+              )) {
+                isArasanGroup = true;
               }
               if (activeMode === 'amazon_seller' && /amazon\s*seller\s*assistant/i.test(groupSubject)) {
                 isAmazonSellerGroup = true;
@@ -655,11 +671,20 @@ async function connectToWhatsApp() {
               }
             } catch (e) {}
 
+            // STRICT GROUP LOCKS: Prevent AI agents from ever replying in unrelated groups (e.g. eCom Master Business / Family)
+            if (activeMode === 'plumber' && !isArasanGroup && !modeIntentEarly) {
+              console.log(`🔒 [Group Lock] Ignored message in non-Arasan group: "${groupSubject || remoteJid}"`);
+              continue;
+            }
+            if (activeMode === 'wholesale' && !isWholesaleAdminGroup && !isMetaAdsGroup && !modeIntentEarly) {
+              console.log(`🔒 [Group Lock] Ignored message in non-Wholesale group: "${groupSubject || remoteJid}"`);
+              continue;
+            }
             if (activeMode === 'amazon_seller' && !isAmazonSellerGroup && !isMetaAdsGroup && !modeIntentEarly) {
               continue;
             }
 
-            if (!enableGroups && !modeIntentEarly && !isWholesaleAdminGroup && !isAmazonSellerGroup && !isMetaAdsGroup) continue;
+            if (!enableGroups && !modeIntentEarly && !isWholesaleAdminGroup && !isArasanGroup && !isAmazonSellerGroup && !isMetaAdsGroup) continue;
             
             // Smart Personal Assistant Group Bypass: Auto-reply to site photos, audio voice notes, quotes, mentions, any question/inquiry, greetings, or site/worker queries
             const isPlumberOrDhanamMode = (activeMode === 'plumber' || activeMode === 'dhanam_internal');
@@ -673,7 +698,7 @@ async function connectToWhatsApp() {
 
             const hasPlumbingKeyword = /போட்டோ|போட்டோஸ்|படம்|படங்கள்|பைப்|கார்டி|பிளம்பிங்|எலக்ட்ரிக்|எலக்ட்ரிக்கல்|ஒயரிங்|கான்கிரீட்|ரூஃப்|பாத்ரூம்|சுவர்|தரை|டைல்ஸ்|டிரைனேஜ்|சேம்பர்|மெயின்\s*டிபி|எர்திங்|லேபர்|லேபர்ஸ்|ஆட்கள்|ஆள்|தொழிலாளி|வேலை|விவரம்|விபரம்|லிஸ்ட்|டிரைவ்|கூகுள்|ஷீட்|லிங்க்|ஃபோல்டர்|அப்டேட்|ஸ்டேட்டஸ்|செக்|அரசன்|சாட்|பழைய|மெசேஜ்|படி|காட்டு|அனுப்பு|உதவி|எப்படி|என்ன|எங்கே|அட்டெண்டன்ஸ்|வருகை|சம்பளம்|கூலி|அட்வான்ஸ்|கழிவு|கழி|வார|வாரம்|செட்டில்|செட்டில்மெண்ட்|கணக்கு|கொடுத்தாச்சு|கொடுத்தேன்|போட்டாச்சு|பில்|பில்கள்|ரசீது|செலவு|பொருட்கள்|மாத்து|திருத்து|தவறு|photo|pic|picture|pipe|plumb|electr|wir|roof|concrete|slab|chasing|wall|floor|tile|bath|drain|sewage|chamber|main\s*db|earth|mcb|labor|labour|worker|fitter|helper|supervisor|team|site|staff|contact|phone|mobile|number|details|list|drive|google|sheet|link|folder|update|status|check|add|added|save|saved|store|stored|record|archive|doc|file|arasan|mep|chat|chats|old|history|read|view|send|show|tell|help|how|what|where|who|can\s*u|can\s*you|able|super|attendance|salary|wage|wages|advance|deduct|deduction|weekend|settle|settlement|paid|settled|bill|bills|receipt|invoice|expense|expenses|material|materials|purchase|bought|correct|mistake|fix/i.test(body);
 
-            const allowGroupBypass = isWholesaleAdminGroup || isAmazonSellerGroup || isMetaAdsGroup || (isPlumberOrDhanamMode && (
+            const allowGroupBypass = isWholesaleAdminGroup || isArasanGroup || isAmazonSellerGroup || isMetaAdsGroup || (isPlumberOrDhanamMode && (
               Boolean(mediaPayload) ||
               isQuotingBot ||
               isMentioningBot ||
